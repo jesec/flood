@@ -406,6 +406,7 @@ $torrent-details--tags--foreground: #1a2028;
   }
 
   &__trackers {
+    &--enabled,
     &--tier,
     &--type {
       white-space: nowrap;
