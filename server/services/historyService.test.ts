@@ -1,7 +1,9 @@
 import type {UserInDatabase} from '@shared/schema/Auth';
 import type {TransferSummary} from '@shared/types/TransferData';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 
+import migrateHistoryEra from '../bin/migrations/02-HistoryEra';
+import Users from '../models/Users';
 import HistoryService, {accumulateTotals} from './historyService';
 
 const rtorrent = {client: 'rTorrent', type: 'socket', version: 1, socket: '/tmp/a.sock'} as const;
@@ -45,7 +47,9 @@ describe('HistoryService transfer totals', () => {
     expect(await poll(service, 10, 0)).toEqual([110, 50]);
     await service.destroy(false);
 
-    // Flood restarted, client kept running
+    // Flood restarted, client kept running. Startup migrations run first.
+    vi.spyOn(Users, 'listUsers').mockResolvedValueOnce([user]);
+    await migrateHistoryEra();
     service = await start();
     expect(await poll(service, 20, 5)).toEqual([120, 55]);
 

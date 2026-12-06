@@ -58,7 +58,8 @@ class HistoryService extends BaseService<HistoryServiceEvents> {
   private totalsLastPersisted = 0;
   private totalsDB = new Datastore({
     autoload: true,
-    filename: path.join(config.dbPath, this.user._id, 'history', 'totals.db'),
+    // Not under history/: migration 02 wipes that directory on every startup
+    filename: path.join(config.dbPath, this.user._id, 'totals.db'),
   });
 
   private transferSummary: TransferSummary = {
