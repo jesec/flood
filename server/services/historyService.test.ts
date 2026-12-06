@@ -62,6 +62,11 @@ describe('HistoryService transfer totals', () => {
     service = await start();
     expect(await poll(service, 30, 6)).toEqual([30, 6]);
     expect(await poll(service, 0, 0)).toEqual([30, 6]);
+
+    // client restarting right after a reset starts from the new session
+    expect(await poll(service, 4, 2)).toEqual([34, 8]);
+    await service.resetTransferTotals();
+    expect(await poll(service, 2, 1)).toEqual([2, 1]);
     await service.destroy(false);
 
     // another instance of the same client type starts over

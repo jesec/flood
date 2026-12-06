@@ -105,9 +105,10 @@ class HistoryService extends BaseService<HistoryServiceEvents> {
   };
 
   async resetTransferTotals(): Promise<void> {
-    this.totals = {downBase: 0, upBase: 0, downLast: this.totals.downLast, upLast: this.totals.upLast};
+    const {downLast, upLast} = this.totals;
+    this.totals = {downBase: 0, upBase: 0, downLast: 0, upLast: 0};
     await this.persistTotals();
-    this.transferSummary = {...this.transferSummary, downTotal: this.totals.downLast, upTotal: this.totals.upLast};
+    this.transferSummary = {...this.transferSummary, downTotal: downLast, upTotal: upLast};
     this.emit('TRANSFER_SUMMARY_FULL_UPDATE', {summary: this.transferSummary, id: Date.now()});
   }
 
