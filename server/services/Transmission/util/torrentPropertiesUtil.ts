@@ -17,7 +17,6 @@ const getTorrentStatus = (
       statuses.push('checking');
       break;
     case TransmissionTorrentStatus.TR_STATUS_DOWNLOAD:
-    case TransmissionTorrentStatus.TR_STATUS_DOWNLOAD_WAIT:
       statuses.push('downloading');
       if (rateDownload > 0) {
         statuses.push('active');
@@ -25,14 +24,19 @@ const getTorrentStatus = (
         statuses.push('inactive');
       }
       break;
+    case TransmissionTorrentStatus.TR_STATUS_DOWNLOAD_WAIT:
+      statuses.push('queued', 'inactive');
+      break;
     case TransmissionTorrentStatus.TR_STATUS_SEED:
-    case TransmissionTorrentStatus.TR_STATUS_SEED_WAIT:
       statuses.push('seeding');
       if (rateUpload > 0) {
         statuses.push('active');
       } else {
         statuses.push('inactive');
       }
+      break;
+    case TransmissionTorrentStatus.TR_STATUS_SEED_WAIT:
+      statuses.push('queued', 'inactive');
       break;
     case TransmissionTorrentStatus.TR_STATUS_STOPPED:
       statuses.push('stopped', 'inactive');

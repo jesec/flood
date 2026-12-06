@@ -137,6 +137,7 @@
   "filter.status.error": "Error",
   "filter.status.inactive": "Inactive",
   "filter.status.moving": "Moving",
+  "filter.status.queued": "Queued",
   "filter.status.warning": "Warning",
   "filter.status.seeding": "Seeding",
   "filter.status.stopped": "Stopped",

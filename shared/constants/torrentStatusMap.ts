@@ -1,5 +1,6 @@
 const torrentStatusMap = [
   'downloading',
+  'queued',
   'seeding',
   'checking',
   'complete',

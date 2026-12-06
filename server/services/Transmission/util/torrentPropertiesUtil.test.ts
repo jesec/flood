@@ -35,4 +35,26 @@ describe('getTorrentStatus', () => {
       }),
     ).toEqual(['seeding', 'inactive', 'complete']);
   });
+
+  it('reports a torrent queued for download as queued instead of downloading', () => {
+    expect(
+      torrentPropertiesUtil.getTorrentStatus({
+        ...downloading,
+        status: TransmissionTorrentStatus.TR_STATUS_DOWNLOAD_WAIT,
+        haveValid: 512,
+        totalSize: 1024,
+      }),
+    ).toEqual(['queued', 'inactive']);
+  });
+
+  it('reports a torrent queued for seeding as queued and complete', () => {
+    expect(
+      torrentPropertiesUtil.getTorrentStatus({
+        ...downloading,
+        status: TransmissionTorrentStatus.TR_STATUS_SEED_WAIT,
+        haveValid: 1024,
+        totalSize: 1024,
+      }),
+    ).toEqual(['queued', 'inactive', 'complete']);
+  });
 });
