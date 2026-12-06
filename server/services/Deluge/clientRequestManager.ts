@@ -82,22 +82,31 @@ class ClientRequestManager {
     const requestId = this.requestId++;
 
     return await new Promise<RencodableData>((resolve, reject) => {
+      this.requestQueue[requestId] = [resolve, reject];
+
       deflate(encode([[requestId, ...request]]), (err, payloadBuf) => {
         if (err) {
+          delete this.requestQueue[requestId];
           reject(err);
           return;
         }
 
         const {length} = payloadBuf;
         if (length > 0xff_ff_ff_ff) {
+          delete this.requestQueue[requestId];
           reject(new Error('Payload is too large.'));
+          return;
+        }
+
+        if (this.activeSocket !== rpc) {
+          delete this.requestQueue[requestId];
+          reject(new Error('RPC is not connected.', {cause: this.connectionError}));
           return;
         }
 
         const lengthBuf = Buffer.alloc(4);
         lengthBuf.writeUInt32BE(length, 0);
 
-        this.requestQueue[requestId] = [resolve, reject];
         rpc.write(Buffer.concat([protocolVerBuf, lengthBuf, payloadBuf]));
       });
     });
