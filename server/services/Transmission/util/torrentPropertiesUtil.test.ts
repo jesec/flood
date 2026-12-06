@@ -58,7 +58,7 @@ describe('getTorrentStatus', () => {
     ).toEqual(['seeding', 'queued', 'inactive', 'complete']);
   });
 
-  it('reports a checking torrent as inactive', () => {
+  it('reports a checking torrent without an activity label', () => {
     expect(
       torrentPropertiesUtil.getTorrentStatus({
         ...downloading,
@@ -66,10 +66,10 @@ describe('getTorrentStatus', () => {
         haveValid: 512,
         totalSize: 1024,
       }),
-    ).toEqual(['checking', 'inactive']);
+    ).toEqual(['checking']);
   });
 
-  it('reports a torrent queued for checking as queued', () => {
+  it('reports a torrent queued for checking as queued without an activity label', () => {
     expect(
       torrentPropertiesUtil.getTorrentStatus({
         ...downloading,
@@ -77,7 +77,7 @@ describe('getTorrentStatus', () => {
         haveValid: 512,
         totalSize: 1024,
       }),
-    ).toEqual(['checking', 'queued', 'inactive']);
+    ).toEqual(['checking', 'queued']);
   });
 
   it('reports a downloading torrent as active when it is only uploading', () => {

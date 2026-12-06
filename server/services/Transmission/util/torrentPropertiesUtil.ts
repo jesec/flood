@@ -37,10 +37,12 @@ const getTorrentStatus = (
       break;
   }
 
-  if (rateDownload > 0 || rateUpload > 0) {
-    statuses.push('active');
-  } else {
-    statuses.push('inactive');
+  // Checking is a local operation, not a transfer state: it is neither active nor inactive.
+  if (
+    status !== TransmissionTorrentStatus.TR_STATUS_CHECK &&
+    status !== TransmissionTorrentStatus.TR_STATUS_CHECK_WAIT
+  ) {
+    statuses.push(rateDownload > 0 || rateUpload > 0 ? 'active' : 'inactive');
   }
 
   if (error !== TransmissionTorrentError.TR_STAT_OK) {
