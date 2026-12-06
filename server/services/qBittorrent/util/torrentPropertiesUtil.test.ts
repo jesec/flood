@@ -48,6 +48,11 @@ describe('getTorrentStatusFromState', () => {
       expect(getTorrentStatusFromState('queuedDL', '', true)).toEqual(['inactive', 'downloading', 'queued']);
     });
 
+    it('reports checking torrents without an activity label', () => {
+      expect(getTorrentStatusFromState('checkingUP', '', false)).toEqual(['complete', 'checking']);
+      expect(getTorrentStatusFromState('checkingDL', '', false)).toEqual(['checking']);
+    });
+
     it('keeps stopped torrents inactive regardless of rate', () => {
       expect(getTorrentStatusFromState('stoppedUP', '', true)).toEqual(['complete', 'inactive', 'stopped']);
       expect(getTorrentStatusFromState('stoppedDL', '', true)).toEqual(['inactive', 'stopped']);

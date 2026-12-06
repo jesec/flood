@@ -36,10 +36,12 @@ export const getTorrentStatusFromStatuses = ({
     result.push('complete');
   }
 
-  if (download_payload_rate > 0 || upload_payload_rate > 0) {
-    result.push('active');
-  } else {
-    result.push('inactive');
+  if (state !== 'Checking') {
+    if (download_payload_rate > 0 || upload_payload_rate > 0) {
+      result.push('active');
+    } else {
+      result.push('inactive');
+    }
   }
 
   return result;

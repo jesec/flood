@@ -77,7 +77,6 @@ export const getTorrentStatusFromState = (
       break;
     case 'checkingUP':
       statuses.push('complete');
-      statuses.push('active');
       statuses.push('checking');
       break;
     case 'allocating':
@@ -108,7 +107,6 @@ export const getTorrentStatusFromState = (
       statuses.push('downloading');
       break;
     case 'checkingDL':
-      statuses.push('active');
       statuses.push('checking');
       break;
     case 'moving':
