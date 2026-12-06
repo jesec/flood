@@ -9,6 +9,7 @@ interface LocationFilter {
 interface StatusFilter {
   type: 'status';
   filter: TorrentStatus[];
+  matchAll?: boolean;
 }
 
 interface TrackerFilter {
@@ -31,7 +32,11 @@ function filterTorrents(
     }
 
     if (opts.type === 'status') {
-      return torrentList.filter((torrent) => torrent.status.some((status) => opts.filter.includes(status)));
+      return torrentList.filter((torrent) =>
+        opts.matchAll
+          ? opts.filter.every((status) => torrent.status.includes(status))
+          : torrent.status.some((status) => opts.filter.includes(status)),
+      );
     }
 
     if (opts.type === 'tracker') {
