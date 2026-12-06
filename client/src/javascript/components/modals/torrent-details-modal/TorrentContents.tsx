@@ -1,6 +1,6 @@
 import classnames from 'classnames';
 import {observer} from 'mobx-react-lite';
-import {FC, useEffect, useState} from 'react';
+import {FC, useEffect, useRef, useState} from 'react';
 import {Trans, useLingui} from '@lingui/react';
 
 import {Button, Checkbox, Form, FormRow, FormRowItem, Select, SelectItem} from '@client/ui';
@@ -11,7 +11,12 @@ import TorrentActions from '@client/actions/TorrentActions';
 import TorrentStore from '@client/stores/TorrentStore';
 import UIStore from '@client/stores/UIStore';
 
-import type {TorrentContent, TorrentContentSelection, TorrentContentSelectionTree} from '@shared/types/TorrentContent';
+import type {
+  TorrentContent,
+  TorrentContentPriority,
+  TorrentContentSelection,
+  TorrentContentSelectionTree,
+} from '@shared/types/TorrentContent';
 
 import DirectoryTree from '../../general/filesystem/DirectoryTree';
 
@@ -19,6 +24,8 @@ const TorrentContents: FC = observer(() => {
   const [contents, setContents] = useState<TorrentContent[]>([]);
   const [itemsTree, setItemsTree] = useState<TorrentContentSelectionTree>({});
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
+  const [prioritySelectToken, setPrioritySelectToken] = useState<number>(0);
+  const contentsReloadToken = useRef<number>(0);
   const {i18n} = useLingui();
 
   useEffect(() => {
@@ -37,6 +44,32 @@ const TorrentContents: FC = observer(() => {
   }
 
   const {hash} = UIStore.activeModal;
+
+  const setPriority = (indices: number[], priority: TorrentContentPriority) => {
+    if (indices.length === 0) {
+      return;
+    }
+
+    const updatedIndices = new Set(indices);
+    const optimisticContents = contents.map((content) =>
+      updatedIndices.has(content.index) ? {...content, priority} : content,
+    );
+
+    setContents(optimisticContents);
+    setItemsTree((currentItemsTree) => selectionTree.applyContents(currentItemsTree, optimisticContents));
+
+    // Only the latest reload may overwrite the state; earlier responses can arrive out of order.
+    const reloadToken = ++contentsReloadToken.current;
+
+    TorrentActions.setFilePriority(hash, {indices, priority})
+      .then(() => TorrentActions.fetchTorrentContents(hash))
+      .then((fetchedContents) => {
+        if (fetchedContents != null && reloadToken === contentsReloadToken.current) {
+          setContents(fetchedContents);
+          setItemsTree((currentItemsTree) => selectionTree.applyContents(currentItemsTree, fetchedContents));
+        }
+      });
+  };
 
   let directoryHeadingIconContent = null;
   let fileDetailContent = null;
@@ -80,6 +113,7 @@ const TorrentContents: FC = observer(() => {
           setItemsTree(newItemsTree);
           setSelectedIndices(selectionTree.getSelectedItems(newItemsTree));
         }}
+        onPriorityChange={(index, priority) => setPriority([index], priority)}
         hash={hash}
         path={[]}
         itemsTree={itemsTree}
@@ -122,10 +156,8 @@ const TorrentContents: FC = observer(() => {
         if (event.target != null && (event.target as HTMLInputElement).name === 'file-priority') {
           const inputElement = event.target as HTMLInputElement;
           if (inputElement.value) {
-            TorrentActions.setFilePriority(hash, {
-              indices: selectedIndices,
-              priority: Number(inputElement.value),
-            });
+            setPriority(selectedIndices, Number(inputElement.value));
+            setPrioritySelectToken((token) => token + 1);
           }
         }
       }}
@@ -167,7 +199,7 @@ const TorrentContents: FC = observer(() => {
               }}
             />
           </Button>
-          <Select id="file-priority" persistentPlaceholder shrink={false} defaultID="">
+          <Select id="file-priority" key={prioritySelectToken} persistentPlaceholder shrink={false} defaultID="">
             <SelectItem id={-1} isPlaceholder>
               <Trans id="torrents.details.selected.files.set.priority" />
             </SelectItem>
