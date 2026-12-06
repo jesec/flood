@@ -36,7 +36,7 @@ describe('getTorrentStatus', () => {
     ).toEqual(['seeding', 'inactive', 'complete']);
   });
 
-  it('reports a torrent queued for download as queued instead of downloading', () => {
+  it('reports a torrent queued for download as queued in addition to downloading', () => {
     expect(
       torrentPropertiesUtil.getTorrentStatus({
         ...downloading,
@@ -44,10 +44,10 @@ describe('getTorrentStatus', () => {
         haveValid: 512,
         totalSize: 1024,
       }),
-    ).toEqual(['queued', 'inactive']);
+    ).toEqual(['downloading', 'queued', 'inactive']);
   });
 
-  it('reports a torrent queued for seeding as queued and complete', () => {
+  it('reports a torrent queued for seeding as queued in addition to seeding', () => {
     expect(
       torrentPropertiesUtil.getTorrentStatus({
         ...downloading,
@@ -55,6 +55,51 @@ describe('getTorrentStatus', () => {
         haveValid: 1024,
         totalSize: 1024,
       }),
-    ).toEqual(['queued', 'inactive', 'complete']);
+    ).toEqual(['seeding', 'queued', 'inactive', 'complete']);
+  });
+
+  it('reports a checking torrent as inactive', () => {
+    expect(
+      torrentPropertiesUtil.getTorrentStatus({
+        ...downloading,
+        status: TransmissionTorrentStatus.TR_STATUS_CHECK,
+        haveValid: 512,
+        totalSize: 1024,
+      }),
+    ).toEqual(['checking', 'inactive']);
+  });
+
+  it('reports a torrent queued for checking as queued', () => {
+    expect(
+      torrentPropertiesUtil.getTorrentStatus({
+        ...downloading,
+        status: TransmissionTorrentStatus.TR_STATUS_CHECK_WAIT,
+        haveValid: 512,
+        totalSize: 1024,
+      }),
+    ).toEqual(['checking', 'queued', 'inactive']);
+  });
+
+  it('reports a downloading torrent as active when it is only uploading', () => {
+    expect(
+      torrentPropertiesUtil.getTorrentStatus({
+        ...downloading,
+        rateUpload: 10,
+        haveValid: 512,
+        totalSize: 1024,
+      }),
+    ).toEqual(['downloading', 'active']);
+  });
+
+  it('reports a seeding torrent as active when it is only downloading', () => {
+    expect(
+      torrentPropertiesUtil.getTorrentStatus({
+        ...downloading,
+        status: TransmissionTorrentStatus.TR_STATUS_SEED,
+        rateDownload: 10,
+        haveValid: 1024,
+        totalSize: 1024,
+      }),
+    ).toEqual(['seeding', 'active', 'complete']);
   });
 });

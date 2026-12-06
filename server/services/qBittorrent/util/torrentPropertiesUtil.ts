@@ -62,6 +62,7 @@ export const getTorrentStatusFromState = (
     case 'queuedUP':
       statuses.push('complete');
       statuses.push('inactive');
+      statuses.push('seeding');
       statuses.push('queued');
       break;
     case 'stalledUP':
@@ -99,6 +100,7 @@ export const getTorrentStatusFromState = (
       break;
     case 'queuedDL':
       statuses.push('inactive');
+      statuses.push('downloading');
       statuses.push('queued');
       break;
     case 'stalledDL':
