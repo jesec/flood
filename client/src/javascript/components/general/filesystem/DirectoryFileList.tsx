@@ -95,7 +95,7 @@ const DirectoryFiles: FC<DirectoryFilesProps> = ({
             file__detail--priority"
           >
             <PriorityMeter
-              key={`${file.index}-${file.filename}-${file.priority}`}
+              key={`${file.index}-${file.filename}`}
               level={file.priority}
               id={file.index}
               maxLevel={2}

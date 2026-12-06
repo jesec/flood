@@ -1,6 +1,6 @@
 import classnames from 'classnames';
 import {observer} from 'mobx-react-lite';
-import {FC, useEffect, useState} from 'react';
+import {FC, useEffect, useRef, useState} from 'react';
 import {Trans, useLingui} from '@lingui/react';
 
 import {Button, Checkbox, Form, FormRow, FormRowItem, Select, SelectItem} from '@client/ui';
@@ -25,6 +25,7 @@ const TorrentContents: FC = observer(() => {
   const [itemsTree, setItemsTree] = useState<TorrentContentSelectionTree>({});
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [prioritySelectToken, setPrioritySelectToken] = useState<number>(0);
+  const contentsReloadToken = useRef<number>(0);
   const {i18n} = useLingui();
 
   useEffect(() => {
@@ -49,10 +50,21 @@ const TorrentContents: FC = observer(() => {
       return;
     }
 
+    const updatedIndices = new Set(indices);
+    const optimisticContents = contents.map((content) =>
+      updatedIndices.has(content.index) ? {...content, priority} : content,
+    );
+
+    setContents(optimisticContents);
+    setItemsTree((currentItemsTree) => selectionTree.applyContents(currentItemsTree, optimisticContents));
+
+    // Only the latest reload may overwrite the state; earlier responses can arrive out of order.
+    const reloadToken = ++contentsReloadToken.current;
+
     TorrentActions.setFilePriority(hash, {indices, priority})
       .then(() => TorrentActions.fetchTorrentContents(hash))
       .then((fetchedContents) => {
-        if (fetchedContents != null) {
+        if (fetchedContents != null && reloadToken === contentsReloadToken.current) {
           setContents(fetchedContents);
           setItemsTree((currentItemsTree) => selectionTree.applyContents(currentItemsTree, fetchedContents));
         }
