@@ -136,6 +136,7 @@
   "filter.status.downloading": "Downloading",
   "filter.status.error": "Error",
   "filter.status.inactive": "Inactive",
+  "filter.status.matchAll": "Require all selected statuses",
   "filter.status.moving": "Moving",
   "filter.status.queued": "Queued",
   "filter.status.warning": "Warning",
