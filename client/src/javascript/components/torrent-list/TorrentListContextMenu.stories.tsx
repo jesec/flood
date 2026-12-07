@@ -17,16 +17,19 @@ const ContextMenuItemsHarness = observer(() => {
   const {i18n} = useLingui();
   const hashes = Object.keys(TorrentStore.torrents);
   const hashKey = hashes.join(',');
+  const selectionValid =
+    TorrentStore.selectedTorrents.length > 0 &&
+    TorrentStore.selectedTorrents.every((hash) => TorrentStore.torrents[hash] != null);
 
   useEffect(() => {
-    if (hashes.length > 0 && !TorrentStore.selectedTorrents.every((hash) => TorrentStore.torrents[hash] != null)) {
+    if (hashes.length > 0 && !selectionValid) {
       TorrentStore.selectAllTorrents();
     }
-  }, [hashKey, hashes.length]);
+  }, [hashKey, hashes.length, selectionValid]);
 
   const torrent = hashes.length > 0 ? TorrentStore.torrents[hashes[0]] : null;
 
-  if (torrent == null || !TorrentStore.selectedTorrents.every((hash) => TorrentStore.torrents[hash] != null)) {
+  if (torrent == null || !selectionValid) {
     return <div>Loading torrents</div>;
   }
 

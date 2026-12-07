@@ -15,17 +15,17 @@ import MoveTorrentsModal from './MoveTorrentsModal';
 const MoveTorrentsHarness = observer(() => {
   const hashes = Object.keys(TorrentStore.torrents);
   const hashKey = hashes.join(',');
+  const selectionValid =
+    TorrentStore.selectedTorrents.length > 0 &&
+    TorrentStore.selectedTorrents.every((hash) => TorrentStore.torrents[hash] != null);
 
   useEffect(() => {
-    if (hashes.length > 0 && !TorrentStore.selectedTorrents.every((hash) => TorrentStore.torrents[hash] != null)) {
+    if (hashes.length > 0 && !selectionValid) {
       TorrentStore.selectAllTorrents();
     }
-  }, [hashKey, hashes.length]);
+  }, [hashKey, hashes.length, selectionValid]);
 
-  if (
-    TorrentStore.selectedTorrents.length === 0 ||
-    !TorrentStore.selectedTorrents.every((hash) => TorrentStore.torrents[hash] != null)
-  ) {
+  if (!selectionValid) {
     return <div>Loading torrents</div>;
   }
 
