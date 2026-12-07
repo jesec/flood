@@ -9,6 +9,7 @@ import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import fastify, {LogController} from 'fastify';
 import supertest from 'supertest';
+import tar from 'tar-fs';
 import {beforeAll, describe, expect, it} from 'vitest';
 
 import config from '../../../config';
@@ -83,6 +84,7 @@ const testTrackers = [
 
 let torrentHash = '';
 let createdTorrentHash = '';
+const createdTorrentHashes: Array<string> = [];
 
 const watchTorrentList = (op: 'add' | 'remove' | 'replace' | 'move' | 'copy' | 'test'): Promise<void> => {
   return new Promise((resolve) => {
@@ -352,6 +354,7 @@ describe('POST /api/torrents/create', () => {
     await Promise.all(
       addedTorrents.map(async (torrent) => {
         createdTorrentHash = torrent.hash;
+        createdTorrentHashes.push(torrent.hash);
         expect(torrent.isPrivate).toBe(false);
 
         if (config.configUser?.client === 'Transmission') {
@@ -425,6 +428,51 @@ describe('GET /api/torrents/{hash}/contents', () => {
     const contents: Array<TorrentContent> = res.body;
 
     expect(Array.isArray(contents)).toBe(true);
+  });
+
+  it('Downloads contents of multiple torrents as a single archive', async () => {
+    const res = await request
+      .get(`/api/torrents/${createdTorrentHashes.join(',')}/contents/all/data`)
+      .set('Cookie', [authToken])
+      .buffer(true)
+      .parse((response, callback) => {
+        const chunks: Array<Buffer> = [];
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
+        response.on('end', () => callback(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+
+    expect(res.headers['content-disposition']).toMatch(/\.tar/);
+    expect(Buffer.isBuffer(res.body)).toBe(true);
+
+    const extractDirectory = path.join(tempDirectory, 'extracted-contents');
+    fs.rmSync(extractDirectory, {recursive: true, force: true});
+    fs.mkdirSync(extractDirectory, {recursive: true});
+
+    await new Promise<void>((resolve, reject) => {
+      stream.Readable.from(res.body as Buffer)
+        .pipe(tar.extract(extractDirectory))
+        .on('finish', resolve)
+        .on('error', reject);
+    });
+
+    const extractedFiles: Array<string> = [];
+    const collectFiles = (directory: string) => {
+      for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
+        const entryPath = path.join(directory, entry.name);
+        if (entry.isDirectory()) {
+          collectFiles(entryPath);
+        } else {
+          extractedFiles.push(path.relative(extractDirectory, entryPath));
+        }
+      }
+    };
+    collectFiles(extractDirectory);
+
+    expect(extractedFiles.sort()).toEqual(
+      expect.arrayContaining([expect.stringMatching(/(^|\/)dummy$/), expect.stringMatching(/(^|\/)dummy2$/)]),
+    );
+    expect(extractedFiles).toHaveLength(3);
   });
 });
 
