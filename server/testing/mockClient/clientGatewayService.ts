@@ -25,7 +25,7 @@ import type {ClientSettings} from '@shared/types/ClientSettings';
 import type {TorrentProperties} from '@shared/types/Torrent';
 import type {TorrentContent} from '@shared/types/TorrentContent';
 import type {TorrentPeer} from '@shared/types/TorrentPeer';
-import {type TorrentTracker,TorrentTrackerType} from '@shared/types/TorrentTracker';
+import {type TorrentTracker, TorrentTrackerType} from '@shared/types/TorrentTracker';
 import type {TransferSummary} from '@shared/types/TransferData';
 import parseTorrent from 'parse-torrent';
 
