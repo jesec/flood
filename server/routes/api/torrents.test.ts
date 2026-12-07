@@ -12,7 +12,6 @@ import supertest from 'supertest';
 import tar from 'tar-fs';
 import {beforeAll, describe, expect, it} from 'vitest';
 
-import config from '../../../config';
 import {buildPaths as paths} from '../../../shared/config/buildPaths';
 import type {TorrentStatus} from '../../../shared/constants/torrentStatusMap';
 import type {AddTorrentByFileOptions, AddTorrentByURLOptions} from '../../../shared/schema/api/torrents';
@@ -356,12 +355,6 @@ describe('POST /api/torrents/create', () => {
         createdTorrentHash = torrent.hash;
         createdTorrentHashes.push(torrent.hash);
         expect(torrent.isPrivate).toBe(false);
-
-        if (config.configUser?.client === 'Transmission') {
-          // TODO: Test skipped as Transmission does not support isCompleted and isBasePath
-          return;
-        }
-
         expect(torrent.percentComplete).toBe(100);
       }),
     );
