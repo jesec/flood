@@ -2,6 +2,7 @@ import {makeAutoObservable} from 'mobx';
 
 import {defaultFloodSettings} from '@shared/schema/FloodSettings';
 
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {ClientSettings} from '@shared/types/ClientSettings';
 import type {FloodSettings} from '@shared/types/FloodSettings';
 
@@ -11,6 +12,7 @@ class SettingStore {
     floodSettingsFetched: false,
   };
 
+  clientCapabilities: ClientCapabilities | null = null;
   clientSettings: ClientSettings | null = null;
 
   // Default settings are overridden by settings stored in database.
@@ -30,6 +32,10 @@ class SettingStore {
 
   constructor() {
     makeAutoObservable(this);
+  }
+
+  handleClientCapabilitiesFetchSuccess(capabilities: ClientCapabilities) {
+    this.clientCapabilities = capabilities;
   }
 
   handleClientSettingsFetchSuccess(settings: ClientSettings) {

@@ -1,3 +1,5 @@
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
+import {clientCapabilitiesSchema} from '@shared/schema/ClientCapabilities';
 import {clientSettingsSchema, setClientSettingsSchema} from '@shared/schema/ClientSettings';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 import type {ClientSettings} from '@shared/types/ClientSettings';
@@ -32,6 +34,25 @@ const clientRoutes = async (fastify: FastifyInstance) => {
       const authedContext = getRequiredAuthContext(req);
       await authedContext.services.clientGatewayService.testGateway();
       return {isConnected: true};
+    },
+  );
+
+  typedFastify.get(
+    '/capabilities',
+    {
+      schema: {
+        summary: 'Get client capabilities',
+        description: 'Fetch the capabilities of the connected torrent client.',
+        tags: ['Client'],
+        security: [{User: []}],
+        response: {
+          200: clientCapabilitiesSchema,
+        },
+      },
+    },
+    async (req): Promise<ClientCapabilities> => {
+      const authedContext = getRequiredAuthContext(req);
+      return authedContext.services.clientGatewayService.getCapabilities();
     },
   );
 

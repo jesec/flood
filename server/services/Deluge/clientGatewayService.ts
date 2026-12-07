@@ -8,6 +8,7 @@ import type {
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {DelugeConnectionSettings} from '@shared/schema/ClientConnectionSettings';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 import type {
@@ -32,6 +33,7 @@ import type {TransferSummary} from '@shared/types/TransferData';
 
 import {fetchUrls} from '../../util/fetchUtil';
 import BaseClientGatewayService, {type ClientGatewayService} from '../clientGatewayService';
+import {delugeCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
 import {DelugeCoreTorrentFilePriority} from './types/DelugeCoreMethods';
 import {getTorrentStatusFromStatuses, processTorrentTracker} from './util/torrentPropertiesUtil';
@@ -220,7 +222,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
   }
 
   async setTorrentsPriority(_options: SetTorrentsPriorityOptions): Promise<void> {
-    return;
+    throw new Error('Deluge does not support torrent priority.');
   }
 
   async setTorrentsSequential({hashes, isSequential}: SetTorrentsSequentialOptions): Promise<void> {
@@ -230,7 +232,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
   }
 
   async setTorrentsTags(_options: SetTorrentsTagsOptions): Promise<void> {
-    return;
+    throw new Error('Deluge does not support tags.');
   }
 
   async setTorrentsTrackers({hashes, trackers}: SetTorrentsTrackersOptions): Promise<void> {
@@ -449,6 +451,10 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
         throttleMinPeersSeed: -1,
         trackersNumWant: -1,
       }));
+  }
+
+  async getCapabilities(): Promise<ClientCapabilities> {
+    return delugeCapabilities;
   }
 
   async setClientSettings(settings: SetClientSettingsOptions): Promise<void> {

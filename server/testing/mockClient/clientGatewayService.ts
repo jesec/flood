@@ -8,6 +8,7 @@ import type {
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 import type {
   CheckTorrentsOptions,
@@ -64,6 +65,17 @@ const defaultClientSettings: ClientSettings = {
 type MockTorrent = {
   properties: TorrentProperties;
   contents: Array<TorrentContent>;
+};
+
+export const mockCapabilities: ClientCapabilities = {
+  client: 'rTorrent',
+  tags: true,
+  initialSeeding: true,
+  sequential: true,
+  torrentPriority: 'levels',
+  add: {url: true, magnet: true, basePath: true},
+  move: {files: true, checkHash: true, basePath: true},
+  clientSettings: Object.keys(defaultClientSettings) as Array<keyof ClientSettings>,
 };
 
 class MockClientGatewayService extends ClientGatewayService {
@@ -397,6 +409,10 @@ class MockClientGatewayService extends ClientGatewayService {
 
   async getClientSessionDirectory(): Promise<{path: string; case: 'lower' | 'upper'}> {
     return {path: this.sessionDirectory, case: 'upper'};
+  }
+
+  async getCapabilities(): Promise<ClientCapabilities> {
+    return mockCapabilities;
   }
 
   async getClientSettings(): Promise<ClientSettings> {
