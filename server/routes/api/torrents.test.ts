@@ -431,6 +431,31 @@ describe('GET /api/torrents/{hash}/contents', () => {
   });
 
   it('Downloads contents of multiple torrents as a single archive', async () => {
+    const torrentListResponse = await request
+      .get('/api/torrents')
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+    const torrentList: TorrentList = torrentListResponse.body.torrents;
+
+    // Clients differ in how they interpret isBasePath, so create the files at
+    // the locations the client actually reports rather than assuming where
+    // the create endpoint put them.
+    for (const hash of createdTorrentHashes) {
+      const contentsResponse = await request
+        .get(`/api/torrents/${hash}/contents`)
+        .set('Cookie', [authToken])
+        .set('Accept', 'application/json')
+        .expect(200);
+      const contents: Array<TorrentContent> = contentsResponse.body;
+
+      for (const content of contents) {
+        const filePath = path.join(torrentList[hash].directory, content.path);
+        fs.mkdirSync(path.dirname(filePath), {recursive: true});
+        fs.writeFileSync(filePath, 'test');
+      }
+    }
+
     const res = await request
       .get(`/api/torrents/${createdTorrentHashes.join(',')}/contents/all/data`)
       .set('Cookie', [authToken])
