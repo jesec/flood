@@ -14,14 +14,18 @@ import MoveTorrentsModal from './MoveTorrentsModal';
 
 const MoveTorrentsHarness = observer(() => {
   const hashes = Object.keys(TorrentStore.torrents);
+  const hashKey = hashes.join(',');
 
   useEffect(() => {
-    if (hashes.length > 0 && TorrentStore.selectedTorrents.length === 0) {
+    if (hashes.length > 0 && !TorrentStore.selectedTorrents.every((hash) => TorrentStore.torrents[hash] != null)) {
       TorrentStore.selectAllTorrents();
     }
-  }, [hashes.length]);
+  }, [hashKey, hashes.length]);
 
-  if (TorrentStore.selectedTorrents.length === 0) {
+  if (
+    TorrentStore.selectedTorrents.length === 0 ||
+    !TorrentStore.selectedTorrents.every((hash) => TorrentStore.torrents[hash] != null)
+  ) {
     return <div>Loading torrents</div>;
   }
 

@@ -73,7 +73,7 @@ export const RestrictedClient: Story = {
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
 
-    await waitFor(() => expect(canvas.queryByText('Slot Availability')).not.toBeInTheDocument());
+    await waitFor(() => expect(canvas.queryByText('Download Slots Per Torrent')).not.toBeInTheDocument());
     expect(canvas.getByText('Transfer Rate Throttles')).toBeInTheDocument();
 
     await userEvent.click(canvas.getByRole('button', {name: 'Connectivity'}));
