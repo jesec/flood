@@ -134,7 +134,7 @@ async function fetchAvailableMethodCalls(
     methodList,
     clientSetting: resolveMethodCallConfigs(clientSettingMethodCallConfigs, methodList),
     torrentContent: getAvailableMethodCalls(getMethodCalls(torrentContentMethodCallConfigs)),
-    torrentList: getAvailableMethodCalls(getMethodCalls(torrentListMethodCallConfigs)),
+    torrentList: getMethodCalls(torrentListMethodCallConfigs, methodList),
     torrentPeer: getAvailableMethodCalls(getMethodCalls(torrentPeerMethodCallConfigs)),
     torrentTracker: getAvailableMethodCalls(getMethodCalls(torrentTrackerMethodCallConfigs)),
     transferSummary: resolveMethodCallConfigs(transferSummaryMethodCallConfigs, methodList),

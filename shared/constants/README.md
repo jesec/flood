@@ -82,7 +82,7 @@ Activity is derived once from both rates for every state except the checking sta
 | `!isComplete && isOpen && !state` | `stopped`, `active`/`inactive`             |
 | `!isComplete && !isOpen`          | `stopped`, `active`/`inactive`             |
 
-`warning` / `error` come from `d.message` (`Tracker:` messages are warnings). rTorrent has no queue and no `moving` state.
+`error` comes from `d.message`. When `t.error_message`, `t.warning_message`, and `string.length` are available, tracker messages add `warning`: any message for a private torrent, and a message on every enabled non-DHT tracker for a public torrent. Without those commands, a `Tracker:`-prefixed `d.message` is a `warning` and any other non-empty `d.message` is an `error`. rTorrent has no queue and no `moving` state.
 
 ## Invariants
 
