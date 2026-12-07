@@ -1,27 +1,17 @@
-@use 'sass:map';
-
-@use '../tools/themes';
-
-$ratio--levels: poor, low, even, good, great;
-
+// Colors come from the user's ratio color levels, set per element by RatioValue.
 .ratio {
+  color: var(--ratio-color-light);
   font-weight: 600;
 
-  @each $level in $ratio--levels {
-    &--#{$level} {
-      @include themes.theme('color', 'ratio--#{$level}');
-    }
+  .dark & {
+    color: var(--ratio-color-dark);
   }
 }
 
 // The torrent details modal header is always dark, regardless of theme.
 .torrent-details__sub-heading {
   .ratio {
-    @each $level in $ratio--levels {
-      &--#{$level} {
-        color: map.get(map.get(themes.$themes, 'dark'), 'ratio--#{$level}');
-      }
-    }
+    color: var(--ratio-color-dark);
   }
 }
 

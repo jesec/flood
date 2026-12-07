@@ -2,24 +2,22 @@ import classnames from 'classnames';
 import {computed} from 'mobx';
 import {FC, useEffect, useState} from 'react';
 import {observer} from 'mobx-react-lite';
-import {Trans, useLingui} from '@lingui/react';
+import {Trans} from '@lingui/react';
 
 import {Clock, DownloadThick, Ratio, Start, Stop, UploadThick} from '@client/ui/icons';
 import TorrentActions from '@client/actions/TorrentActions';
-import {getRatioClassName} from '@client/util/ratio';
 import {torrentStatusClasses, torrentStatusEffective} from '@client/util/torrentStatus';
-import {formatNumber} from '@client/util/format';
 import SettingStore from '@client/stores/SettingStore';
 import TorrentStore from '@client/stores/TorrentStore';
 import UIStore from '@client/stores/UIStore';
 
 import Duration from '../../general/Duration';
+import RatioValue from '../../general/RatioValue';
 import PriorityMeter from '../../general/PriorityMeter';
 import ProgressBar from '../../general/ProgressBar';
 import Size from '../../general/Size';
 
 const TorrentHeading: FC = observer(() => {
-  const {i18n} = useLingui();
   const torrent =
     UIStore.activeModal?.id === 'torrent-details' ? TorrentStore.torrents[UIStore.activeModal.hash] : undefined;
   const [torrentStatus, setTorrentStatus] = useState<'start' | 'stop'>('stop');
@@ -65,7 +63,7 @@ const TorrentHeading: FC = observer(() => {
           </li>
           <li className="torrent-details__sub-heading__tertiary">
             <Ratio />
-            <span className={getRatioClassName(torrent.ratio)}>{formatNumber(i18n.locale, torrent.ratio)}</span>
+            <RatioValue ratio={torrent.ratio} />
           </li>
           <li className="torrent-details__sub-heading__tertiary">
             <Clock />

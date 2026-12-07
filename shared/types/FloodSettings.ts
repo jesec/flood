@@ -52,6 +52,15 @@ export interface FloodSettings {
 
   // Show/hide the tracker warning status level
   UITrackerWarningEnabled: boolean;
+
+  // Color the ratio based on configurable levels
+  UIRatioColorsEnabled: boolean;
+  // A ratio uses the level with the highest `min` that it reaches
+  UIRatioColorLevels: Array<{
+    min: number;
+    light: string;
+    dark: string;
+  }>;
 }
 
 export type FloodSetting = keyof FloodSettings;

@@ -1,33 +1,15 @@
-export type RatioLevel = 'poor' | 'low' | 'even' | 'good' | 'great';
+import type {FloodSettings} from '@shared/types/FloodSettings';
 
-// Thresholds from https://github.com/Flood-UI/flood/issues/408#issuecomment-317402822.
-// Anything at or above 10 stays at the deepest shade.
-export const getRatioLevel = (ratio: number): RatioLevel | null => {
+type RatioColorLevel = FloodSettings['UIRatioColorLevels'][number];
+
+// A ratio uses the level with the highest `min` it reaches, so levels can be stored in any order.
+export const getRatioColorLevel = (ratio: number, levels: Array<RatioColorLevel>): RatioColorLevel | null => {
   if (!Number.isFinite(ratio) || ratio < 0) {
     return null;
   }
 
-  if (ratio < 0.8) {
-    return 'poor';
-  }
-
-  if (ratio < 1) {
-    return 'low';
-  }
-
-  if (ratio < 2) {
-    return 'even';
-  }
-
-  if (ratio < 10) {
-    return 'good';
-  }
-
-  return 'great';
-};
-
-export const getRatioClassName = (ratio: number): string | undefined => {
-  const level = getRatioLevel(ratio);
-
-  return level == null ? undefined : `ratio ratio--${level}`;
+  return levels.reduce<RatioColorLevel | null>(
+    (match, level) => (ratio >= level.min && (match == null || level.min >= match.min) ? level : match),
+    null,
+  );
 };

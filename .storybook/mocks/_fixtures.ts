@@ -3,6 +3,7 @@
  */
 
 import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
+import {defaultRatioColorLevels} from '@shared/schema/FloodSettings';
 import type {ClientSettings} from '@shared/types/ClientSettings';
 import type {FloodSettings} from '@shared/types/FloodSettings';
 import type {Notification} from '@shared/types/Notification';
@@ -433,6 +434,8 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
   UISidebarFilterTracker: true,
   UISidebarFilterTag: true,
   UITrackerWarningEnabled: true,
+  UIRatioColorsEnabled: true,
+  UIRatioColorLevels: defaultRatioColorLevels,
 };
 
 /**
