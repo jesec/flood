@@ -30,11 +30,11 @@ const TorrentTrackers: FC = () => {
 
   const trackerDetails = trackers.map((tracker) => (
     <tr key={tracker.url}>
-      {hasTier ? <td>{tracker.tier ?? null}</td> : null}
+      {hasTier ? <td className="torrent-details__trackers--tier">{tracker.tier ?? null}</td> : null}
+      <td className="torrent-details__trackers--type">{trackerTypes[tracker.type - 1]}</td>
       <td className="torrent-details__trackers--url" title={tracker.url}>
         {tracker.url}
       </td>
-      <td>{trackerTypes[tracker.type - 1]}</td>
       {hasMessage ? (
         <td className="torrent-details__trackers--message" title={tracker.message ?? undefined}>
           {tracker.message ?? null}
@@ -49,16 +49,16 @@ const TorrentTrackers: FC = () => {
         <thead className="torrent-details__table__heading">
           <tr>
             {hasTier ? (
-              <th className="torrent-details__table__heading--secondary">
+              <th className="torrent-details__table__heading--secondary torrent-details__trackers--tier">
                 <Trans id="torrents.details.trackers.tier" />
               </th>
             ) : null}
+            <th className="torrent-details__table__heading--secondary torrent-details__trackers--type">
+              <Trans id="torrents.details.trackers.type" />
+            </th>
             <th className="torrent-details__table__heading--primary">
               <Trans id="torrents.details.trackers" />
               <Badge>{trackerCount}</Badge>
-            </th>
-            <th className="torrent-details__table__heading--secondary">
-              <Trans id="torrents.details.trackers.type" />
             </th>
             {hasMessage ? (
               <th className="torrent-details__table__heading--secondary">

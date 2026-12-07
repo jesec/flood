@@ -77,14 +77,14 @@ Neptune trackers SHALL include `tier` and `message`. Deluge trackers SHALL inclu
 - **WHEN** Deluge reports a tracker with tier 2 and a message
 - **THEN** the tracker entry contains tier 2 and that message, and no seeds, leechers, downloads, or nextAnnounce
 
-### Requirement: Trackers tab shows tier, URL, type and message
+### Requirement: Trackers tab shows tier, type, URL and message
 
-The torrent details Trackers tab SHALL show the tier, tracker URL, type and message columns in that order, showing tier and message only when at least one tracker provides the corresponding field. A list with neither SHALL show only the URL and type columns. Long URLs and messages SHALL be truncated with an ellipsis and expose their full value as a hover title.
+The torrent details Trackers tab SHALL show the tier, type, tracker URL and message columns in that order, showing tier and message only when at least one tracker provides the corresponding field. A list with neither SHALL show only the URL and type columns. Long URLs and messages SHALL be truncated with an ellipsis and expose their full value as a hover title.
 
 #### Scenario: Rich tracker data
 
 - **WHEN** the modal shows trackers that include tier and messages
-- **THEN** the tab renders the tier, URL, type and message columns with the corresponding values
+- **THEN** the tab renders the tier, type, URL and message columns with the corresponding values
 
 #### Scenario: Long tracker values
 
