@@ -6,7 +6,7 @@ See `proposal.md` for motivation and `specs/torrent-tracker-health/spec.md` for 
 
 Current rTorrent integration:
 
-- `fetchAvailableMethodCalls()` reads `system.listMethods` and replaces unsupported top-level methods with the `false=` sentinel. `getMethodCalls()` only checks the method name before the first `=`, so methods nested inside `cat="$t.multicall=..."` are not checked automatically.
+- `fetchAvailableMethodCalls()` reads `system.listMethods` and replaces unsupported methods with the `false=` sentinel. `getMethodCalls()` only checks the method name before the first `=`, so methods nested inside `cat="$t.multicall=..."` are not checked automatically. A config can now declare `requiredMethods` to make that dependency explicit.
 - `fetchTorrentList()` sends one `d.multicall2` request whose arguments are the `torrentListMethodCallConfigs` entries in declaration order; responses are matched positionally by `processMethodCallResponse()`.
 - Existing nested multicalls (`trackerURIs`, `seedsTotal`) use `cat="$t.multicall=d.hash=,...,cat={|||}"` and parse the `|||`-separated result.
 - rTorrent 0.16.29 registers `t.error_message` and `t.warning_message`. Later rTorrent versions (`33dbc718`) stop writing tracker errors to `d.message` while another enabled non-DHT tracker is working, so `d.message` alone can no longer signal every tracker problem.
@@ -33,15 +33,17 @@ Require `t.error_message`, `t.warning_message`, and `string.length`; the first t
 
 ### Add a conditional `trackerMessages` field to the torrent list request
 
-Declare a `trackerMessages` config with the `false=` sentinel so its position is reserved in the `d.multicall2` argument list. When both commands are present in `methodList`, replace that array entry with:
+Declare a `trackerMessages` config with the nested call and `requiredMethods: ['cat', 't.multicall', 't.is_enabled', 't.type', 'string.length', 't.error_message', 't.warning_message']`:
 
 ```
 cat="$t.multicall=d.hash=,t.is_enabled=,t.type=,string.length=(t.error_message),cat={|},string.length=(t.warning_message),cat={|||}"
 ```
 
+`getMethodCalls()` replaces the entry with `false=` when any required method is missing from `system.listMethods`, so the position stays reserved in the `d.multicall2` argument list and old rTorrent never receives an unknown command.
+
 `|||` separates trackers and `|` separates the two numeric lengths within one tracker. The separator literals come from `cat=` calls appended to the multicall, the same mechanism the existing nested multicalls use. Only lengths are transferred, never the message text, so arbitrary tracker content cannot collide with the separators.
 
-This keeps one request per refresh and avoids per-torrent `t.multicall` calls. The alternative — always including the nested multicall — would make the entire torrent list request fail on rTorrent versions that lack the commands. Detecting availability inside `getMethodCalls()` was rejected because that helper only understands top-level method names.
+This keeps one request per refresh and avoids per-torrent `t.multicall` calls. Always including the nested multicall would make the entire torrent list request fail on rTorrent versions that lack the commands, so the config declares its dependencies instead of relying on the top-level `cat` check.
 
 ### Parse the multicall into per-tracker message counts
 
@@ -49,15 +51,17 @@ Split records on `|||`, then split each record into the enabled flag, tracker ty
 
 Using `string.length` keeps message content out of the response entirely, so quotes, newlines, `|`, or `|||` inside a tracker message cannot break the parser. `string.length` predates `t.error_message`, so requiring it does not narrow the supported rTorrent versions.
 
+`transformValue` returns `undefined` for the `false=` sentinel response and a count summary for a string response, including the empty string produced when the torrent has no trackers. This makes command availability part of the parsed value instead of a separate flag.
+
 The total count is needed because public torrents only warn when every eligible tracker has a message. Counting disabled or DHT trackers would make that condition unreachable or meaningless.
 
 A message containing a literal `|||` would be split incorrectly. The existing tracker URI and seed-count multicalls accept the same limitation, and rTorrent tracker messages do not normally contain triple pipes.
 
-### Classify status by command availability and privacy
+### Classify status by parsed tracker counts and privacy
 
-`getTorrentStatusFromProperties()` takes a `hasTrackerMessageCommands` flag in addition to the parsed tracker counts, `isPrivate`, and `d.message`.
+`getTorrentStatusFromProperties()` branches on whether `trackerMessages` is present instead of taking a separate capability flag.
 
-When the commands are available:
+When `trackerMessages` is a summary (the commands were available):
 
 - Private torrent with at least one non-empty tracker message → `warning` (soft error).
 - Public torrent with at least one eligible tracker and a non-empty message on every eligible tracker → `warning`.
@@ -66,13 +70,13 @@ When the commands are available:
 
 The private/public split reflects tracker topology. A private torrent depends on its tracker, so any reported problem matters. A public torrent commonly lists dead backup trackers, and rTorrent's `33dbc718` stops writing tracker errors to `d.message` while another tracker works. Requiring every public tracker to report a message approximates "no tracker is working" without repeating that rTorrent-side decision for one failed backup. qBittorrent and Neptune warn on any per-tracker message, but they do not distinguish private from public torrents.
 
-When the commands are unavailable:
+When `trackerMessages` is `undefined` (the commands were unavailable):
 
 - Non-empty `d.message` starting with `Tracker:` → `warning`.
 - Any other non-empty `d.message` → `error`.
 - No tracker message is collected, so there is no second warning source.
 
-This preserves the current prefix heuristic only where it is still the only signal, and avoids guessing from `d.message` on instances that expose tracker messages explicitly. The flag comes from the same `system.listMethods` result that decides whether the nested multicall is added, so the request shape and the classification mode cannot drift apart.
+This preserves the current prefix heuristic only where it is still the only signal, and avoids guessing from `d.message` on instances that expose tracker messages explicitly. The same parsed value that says whether the nested multicall ran also selects the classification mode, so the request shape and the classification mode cannot drift apart.
 
 ## Risks / Trade-offs
 
