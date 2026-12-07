@@ -643,7 +643,7 @@ export const MOCK_TORRENT_TRACKER_LIST: TorrentTracker[] = [
     leechers: 37,
     downloads: 95412,
     nextAnnounce: Math.floor(Date.now() / 1000) + 1800,
-    message: 'Working',
+    message: 'Announce succeeded: 1842 seeders, 37 leechers and 95412 completed downloads reported',
   },
   {
     url: 'udp://tracker.openbittorrent.com:6969/announce',

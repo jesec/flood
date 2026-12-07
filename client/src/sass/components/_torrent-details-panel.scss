@@ -406,13 +406,20 @@ $torrent-details--tags--foreground: #1a2028;
   }
 
   &__trackers {
+    &--url,
+    &--message {
+      max-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     &--url {
-      overflow-wrap: anywhere;
-      text-wrap: balance;
+      width: 40%;
     }
 
     &--message {
-      overflow-wrap: anywhere;
+      width: 40%;
     }
   }
 }

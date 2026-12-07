@@ -31,14 +31,15 @@ export const Default: Story = {
       expect(canvas.getByText('Connection timed out')).toBeInTheDocument();
     });
 
-    expect(canvas.getByRole('columnheader', {name: 'Type'})).toBeInTheDocument();
     expect(canvas.getByRole('columnheader', {name: 'Tier'})).toBeInTheDocument();
-    expect(canvas.getByRole('columnheader', {name: 'Status'})).toBeInTheDocument();
-    expect(canvas.getByRole('columnheader', {name: 'Seeds'})).toBeInTheDocument();
-    expect(canvas.getByRole('columnheader', {name: 'Leeches'})).toBeInTheDocument();
-    expect(canvas.getByRole('columnheader', {name: 'Downloaded'})).toBeInTheDocument();
-    expect(canvas.getByRole('columnheader', {name: 'Next Announce'})).toBeInTheDocument();
+    expect(canvas.getByRole('columnheader', {name: /Trackers/})).toBeInTheDocument();
+    expect(canvas.getByRole('columnheader', {name: 'Type'})).toBeInTheDocument();
     expect(canvas.getByRole('columnheader', {name: 'Message'})).toBeInTheDocument();
+    expect(canvas.queryByRole('columnheader', {name: 'Status'})).not.toBeInTheDocument();
+    expect(canvas.queryByRole('columnheader', {name: 'Seeds'})).not.toBeInTheDocument();
+
+    expect(canvas.getByTitle('http://tracker.opentrackr.org:1337/announce')).toBeInTheDocument();
+    expect(canvas.getByTitle('Connection timed out')).toBeInTheDocument();
   },
 };
 
@@ -53,8 +54,6 @@ export const UrlOnly: Story = {
 
     expect(canvas.getByRole('columnheader', {name: 'Type'})).toBeInTheDocument();
     expect(canvas.queryByRole('columnheader', {name: 'Tier'})).not.toBeInTheDocument();
-    expect(canvas.queryByRole('columnheader', {name: 'Status'})).not.toBeInTheDocument();
-    expect(canvas.queryByRole('columnheader', {name: 'Seeds'})).not.toBeInTheDocument();
     expect(canvas.queryByRole('columnheader', {name: 'Message'})).not.toBeInTheDocument();
   },
 };
