@@ -3,7 +3,7 @@
 ## 1. Shared tracker contract
 
 - [x] 1.1 Add `TorrentTrackerStatus` enum and optional `tier`, `status`, `seeds`, `leechers`, `downloads`, `nextAnnounce`, `message` fields to `shared/types/TorrentTracker.ts`; verify `pnpm run check-types` passes.
-- [ ] 1.2 Add a `torrentTrackerSchema` to `shared/schema/api/torrents.ts` (optional fields, enum values) and use it for the `200` response of `GET /api/torrents/{hash}/trackers`; verify the route test still passes and `/api/openapi.json` documents the fields.
+- [x] 1.2 Add a `torrentTrackerSchema` to `shared/schema/api/torrents.ts` (optional fields, enum values) and use it for the `200` response of `GET /api/torrents/{hash}/trackers`; verify the route test still passes and `/api/openapi.json` documents the fields.
 
 ## 2. Client adapter mappings
 
