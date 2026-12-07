@@ -36,10 +36,16 @@ export const getTorrentPercentCompleteFromProperties = (
   return percentComplete;
 };
 
+export type TrackerMessageSummary = {
+  total: number;
+  withMessage: number;
+};
+
 export const getTorrentStatusFromProperties = (
   processingTorrentProperties: Record<string, unknown>,
 ): TorrentProperties['status'] => {
-  const {isHashing, isComplete, isOpen, upRate, downRate, state, message} = processingTorrentProperties;
+  const {isHashing, isComplete, isOpen, isPrivate, upRate, downRate, state, message, trackerMessages} =
+    processingTorrentProperties;
 
   const torrentStatus: Array<TorrentStatus> = [];
 
@@ -62,10 +68,22 @@ export const getTorrentStatusFromProperties = (
     torrentStatus.push('stopped');
   }
 
-  if (typeof message === 'string' && message.length) {
-    // rTorrent writes failed tracker announces to d.message as "Tracker: [...]",
-    // which can happen on dead backup trackers even while the torrent is healthy.
-    torrentStatus.push(message.startsWith('Tracker:') ? 'warning' : 'error');
+  if (trackerMessages === undefined) {
+    if (typeof message === 'string' && message.length) {
+      // rTorrent writes failed tracker announces to d.message as "Tracker: [...]",
+      // which can happen on dead backup trackers even while the torrent is healthy.
+      torrentStatus.push(message.startsWith('Tracker:') ? 'warning' : 'error');
+    }
+  } else {
+    const {total, withMessage} = trackerMessages as TrackerMessageSummary;
+
+    if (isPrivate ? withMessage > 0 : total > 0 && withMessage === total) {
+      torrentStatus.push('warning');
+    }
+
+    if (typeof message === 'string' && message.length) {
+      torrentStatus.push('error');
+    }
   }
 
   if (!isHashing) {

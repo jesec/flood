@@ -1,6 +1,9 @@
 export interface MethodCallConfig {
   readonly methodCall: string | readonly string[];
-  readonly transformValue: (value: unknown) => string | boolean | number | string[] | Record<string, unknown>;
+  readonly requiredMethods?: readonly string[];
+  readonly transformValue: (
+    value: unknown,
+  ) => string | boolean | number | string[] | Record<string, unknown> | undefined;
 }
 
 export type MethodCallConfigs = Readonly<{
@@ -32,6 +35,9 @@ export const getMethodCalls = (configs: MethodCallConfigs, methodList?: string[]
   return Object.values(configs).map((config) => {
     const methods = Array.isArray(config.methodCall) ? config.methodCall : [config.methodCall];
     if (methodList && methodList.length > 0) {
+      if (config.requiredMethods && !config.requiredMethods.every((method) => methodList.includes(method))) {
+        return 'false=';
+      }
       for (const method of methods) {
         if (methodList.includes(method.split('=')[0])) return method;
       }
