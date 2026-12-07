@@ -34,7 +34,7 @@ import {fetchUrls} from '../../util/fetchUtil';
 import {getDomainsFromURLs} from '../../util/torrentPropertiesUtil';
 import ClientGatewayService from '../clientGatewayService';
 import ClientRequestManager from './clientRequestManager';
-import {getTorrentStatusFromState, getTorrentTrackerTypeFromURL} from './util/torrentPropertiesUtil';
+import {getTorrentStatusFromState, processTorrentTracker} from './util/torrentPropertiesUtil';
 
 class NeptuneClientGatewayService extends ClientGatewayService {
   private clientRequestManager = new ClientRequestManager(this.user.client as NeptuneConnectionSettings);
@@ -156,11 +156,7 @@ class NeptuneClientGatewayService extends ClientGatewayService {
       .getTorrentTrackers(hash.toLowerCase())
       .then(this.processClientRequestSuccess, this.processClientRequestError)
       .then((response) => {
-        return response.trackers.map((tracker) => ({
-          url: tracker.url,
-          type: getTorrentTrackerTypeFromURL(tracker.url),
-          msg: tracker.message || '',
-        }));
+        return response.trackers.map(processTorrentTracker);
       });
   }
 
