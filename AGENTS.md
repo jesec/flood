@@ -72,15 +72,16 @@ pnpm run start:development:client  # Client Vite dev server (port 4200, with Pan
 ```bash
 pnpm test                        # Run all Vitest integration tests (spawns real torrent clients!)
 pnpm test:watch                  # Watch mode with Vitest
-pnpm test -- --project rtorrent server/routes/api/torrents.test.ts  # Run a specific server test against rTorrent
+pnpm exec vitest run --project rtorrent server/routes/api/torrents.test.ts  # Run a specific server test against rTorrent
 pnpm run test-storybook          # Run Storybook interaction tests
 pnpm run test-storybook          # Run Storybook interaction tests
 
 # Test specific torrent clients (runs relevant Vitest project):
-pnpm test -- --project rtorrent
-pnpm test -- --project qbittorrent
-pnpm test -- --project transmission
-pnpm test -- --project auth
+pnpm exec vitest run --project mock          # In-memory mock client, no real client required
+pnpm exec vitest run --project rtorrent
+pnpm exec vitest run --project qbittorrent
+pnpm exec vitest run --project transmission
+pnpm exec vitest run --project auth
 ```
 
 > **Note**: `vitest.config.mts` only configures backend (`server/`) integration test projects. The frontend (`client/`) does not use Vitest — frontend tests are covered by Storybook interaction tests (`pnpm run test-storybook`). Do not add Vitest projects or `.test.ts` unit tests for client code.
@@ -219,6 +220,11 @@ Integration tests spawn actual torrent clients:
 - 20-second timeouts for client startup
 - SSE stream testing via PassThrough streams
 - Mocks HTTP requests with axios-mock-adapter
+
+The `mock` Vitest project replaces the client gateway with an in-memory implementation in
+`server/testing/mockClient/`, wired up by `server/.jest/mock.setup.js`. Use it to test routes and
+application services without spawning a torrent client; keep the real-client projects for
+adapter-specific behavior.
 
 ### Fastify
 

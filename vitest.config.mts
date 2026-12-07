@@ -42,6 +42,18 @@ export default defineConfig({
         },
         test: {
           ...baseTestConfig,
+          name: 'mock',
+          setupFiles: ['server/.jest/mock.setup.js'],
+          include: ['server/**/*.test.ts'],
+          exclude: ['server/routes/api/auth.test.ts'],
+        },
+      }),
+      defineProject({
+        resolve: {
+          tsconfigPaths: true,
+        },
+        test: {
+          ...baseTestConfig,
           name: 'qbittorrent',
           setupFiles: ['server/.jest/qbittorrent.setup.js'],
           include: ['server/**/*.test.ts'],

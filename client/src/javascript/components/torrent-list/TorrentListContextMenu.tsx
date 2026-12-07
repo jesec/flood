@@ -133,17 +133,15 @@ export const getContextMenuItems = (torrent: TorrentProperties): Array<ContextMe
       clickHandler: (e) => {
         e.preventDefault();
 
-        TorrentStore.selectedTorrents.forEach((hash) => {
-          const link = document.createElement('a');
+        const link = document.createElement('a');
 
-          link.download = '';
-          link.href = `${ConfigStore.baseURI}api/torrents/${hash}/contents/all/data`;
-          link.style.display = 'none';
+        link.download = '';
+        link.href = `${ConfigStore.baseURI}api/torrents/${TorrentStore.selectedTorrents.join(',')}/contents/all/data`;
+        link.style.display = 'none';
 
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-        });
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
       },
     },
     {
