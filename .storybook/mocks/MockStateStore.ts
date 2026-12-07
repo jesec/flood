@@ -3,6 +3,7 @@
  * This provides a single source of truth for all mock data
  */
 
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {ClientSettings} from '@shared/types/ClientSettings';
 import type {Feed, Item, Rule} from '@shared/types/Feed';
 import type {FloodSettings} from '@shared/types/FloodSettings';
@@ -12,6 +13,7 @@ import type {TorrentProperties} from '@shared/types/Torrent';
 import type {TransferHistory, TransferSummary} from '@shared/types/TransferData';
 
 import {
+  MOCK_CLIENT_CAPABILITIES,
   MOCK_CLIENT_SETTINGS,
   MOCK_FEED_ITEMS,
   MOCK_FEED_RULES,
@@ -26,6 +28,7 @@ import {
 interface MockState {
   torrents: Record<string, TorrentProperties>;
   settings: FloodSettings;
+  clientCapabilities: ClientCapabilities;
   clientSettings: ClientSettings;
   speedLimits: {download: number; upload: number};
   notifications: Notification[];
@@ -55,6 +58,7 @@ class MockStateStore {
     this.state = {
       torrents: {...MOCK_TORRENT_STATES},
       settings: {...MOCK_FLOOD_SETTINGS},
+      clientCapabilities: {...MOCK_CLIENT_CAPABILITIES},
       clientSettings: {...MOCK_CLIENT_SETTINGS},
       speedLimits: {...MOCK_SPEED_LIMITS},
       notifications: [...MOCK_NOTIFICATIONS],
@@ -329,6 +333,7 @@ class MockStateStore {
     this.state = {
       torrents: defaultTorrents,
       settings: {...MOCK_FLOOD_SETTINGS},
+      clientCapabilities: {...MOCK_CLIENT_CAPABILITIES},
       clientSettings: {...MOCK_CLIENT_SETTINGS},
       speedLimits: {...MOCK_SPEED_LIMITS},
       notifications: [],

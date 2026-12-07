@@ -7,6 +7,7 @@ import type {
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {TransmissionConnectionSettings} from '@shared/schema/ClientConnectionSettings';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 import type {
@@ -33,6 +34,7 @@ import {fetchUrls} from '../../util/fetchUtil';
 import {getDomainsFromURLs} from '../../util/torrentPropertiesUtil';
 import BaseClientGatewayService, {type ClientGatewayService} from '../clientGatewayService';
 import * as geoip from '../geoip';
+import {resolveTransmissionCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
 import {TransmissionPriority, TransmissionTorrentsSetArguments} from './types/TransmissionTorrentsMethods';
 import torrentPropertiesUtil from './util/torrentPropertiesUtil';
@@ -522,6 +524,10 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
 
         return clientSettings;
       });
+  }
+
+  async getCapabilities(): Promise<ClientCapabilities> {
+    return resolveTransmissionCapabilities(await this.clientRequestManager.getRpcVersion());
   }
 
   async setClientSettings(settings: SetClientSettingsOptions): Promise<void> {

@@ -1,4 +1,5 @@
 import React, {FC, useState} from 'react';
+import {observer} from 'mobx-react-lite';
 import {Trans} from '@lingui/react';
 
 import {Form, FormRow, Textbox} from '@client/ui';
@@ -34,114 +35,147 @@ interface BandwidthTabProps {
   onClientSettingsChange: (changeSettings: Partial<ClientSettings>) => void;
 }
 
-const BandwidthTab: FC<BandwidthTabProps> = ({onSettingsChange, onClientSettingsChange}: BandwidthTabProps) => {
-  const [changedClientSettings, setChangedClientSettings] = useState<Partial<ClientSettings>>({});
+const BandwidthTab: FC<BandwidthTabProps> = observer(
+  ({onSettingsChange, onClientSettingsChange}: BandwidthTabProps) => {
+    const [changedClientSettings, setChangedClientSettings] = useState<Partial<ClientSettings>>({});
 
-  return (
-    <Form
-      onChange={({
-        event,
-        formData,
-      }: {
-        event: Event | React.SyntheticEvent<HTMLFormElement>;
-        formData: Record<string, unknown>;
-      }) => {
-        const inputElement = event.target as HTMLInputElement;
+    const supportedClientSettings = SettingStore.clientCapabilities?.clientSettings ?? [];
+    const isSupported = (key: keyof ClientSettings) => supportedClientSettings.includes(key);
 
-        if (inputElement.name === 'dropdownPresetDownload' || inputElement.name === 'dropdownPresetUpload') {
-          onSettingsChange({
-            speedLimits: {
-              download: processSpeedsForSave(formData.dropdownPresetDownload as string),
-              upload: processSpeedsForSave(formData.dropdownPresetUpload as string),
-            },
-          });
+    const hasSpeedSettings = isSupported('throttleGlobalDownSpeed') || isSupported('throttleGlobalUpSpeed');
+    const hasUploadSlotSettings = isSupported('throttleMaxUploads') || isSupported('throttleMaxUploadsGlobal');
+    const hasDownloadSlotSettings = isSupported('throttleMaxDownloads') || isSupported('throttleMaxDownloadsGlobal');
 
-          return;
-        }
+    return (
+      <Form
+        onChange={({
+          event,
+          formData,
+        }: {
+          event: Event | React.SyntheticEvent<HTMLFormElement>;
+          formData: Record<string, unknown>;
+        }) => {
+          const inputElement = event.target as HTMLInputElement;
 
-        const newChangedClientSettings = {
-          ...changedClientSettings,
-          ...handleClientSettingChange(event),
-        };
+          if (inputElement.name === 'dropdownPresetDownload' || inputElement.name === 'dropdownPresetUpload') {
+            onSettingsChange({
+              speedLimits: {
+                download: processSpeedsForSave(formData.dropdownPresetDownload as string),
+                upload: processSpeedsForSave(formData.dropdownPresetUpload as string),
+              },
+            });
 
-        setChangedClientSettings(newChangedClientSettings);
-        onClientSettingsChange(newChangedClientSettings);
-      }}
-    >
-      <ModalFormSectionHeader>
-        <Trans id="settings.bandwidth.transferrate.heading" />
-      </ModalFormSectionHeader>
-      <FormRow>
-        <Textbox
-          defaultValue={
-            SettingStore.floodSettings.speedLimits != null
-              ? processSpeedsForDisplay(SettingStore.floodSettings.speedLimits.download)
-              : 0
+            return;
           }
-          label={<Trans id="settings.bandwidth.transferrate.dropdown.preset.download.label" />}
-          id="dropdownPresetDownload"
-        />
-      </FormRow>
-      <FormRow>
-        <Textbox
-          defaultValue={
-            SettingStore.floodSettings.speedLimits != null
-              ? processSpeedsForDisplay(SettingStore.floodSettings.speedLimits.upload)
-              : 0
-          }
-          label={<Trans id="settings.bandwidth.transferrate.dropdown.preset.upload.label" />}
-          id="dropdownPresetUpload"
-        />
-      </FormRow>
-      <FormRow>
-        <Textbox
-          defaultValue={getChangedClientSetting(changedClientSettings, 'throttleGlobalDownSpeed')}
-          label={
-            <div>
-              <Trans id="settings.bandwidth.transferrate.global.throttle.download" /> <em className="unit">(B/s)</em>
-            </div>
-          }
-          id="throttleGlobalDownSpeed"
-        />
-        <Textbox
-          defaultValue={getChangedClientSetting(changedClientSettings, 'throttleGlobalUpSpeed')}
-          label={
-            <div>
-              <Trans id="settings.bandwidth.transferrate.global.throttle.upload" /> <em className="unit">(B/s)</em>
-            </div>
-          }
-          id="throttleGlobalUpSpeed"
-        />
-      </FormRow>
-      <ModalFormSectionHeader>
-        <Trans id="settings.bandwidth.slots.heading" />
-      </ModalFormSectionHeader>
-      <FormRow>
-        <Textbox
-          defaultValue={getChangedClientSetting(changedClientSettings, 'throttleMaxUploads')}
-          label={<Trans id="settings.bandwidth.slots.upload.label" />}
-          id="throttleMaxUploads"
-        />
-        <Textbox
-          defaultValue={getChangedClientSetting(changedClientSettings, 'throttleMaxUploadsGlobal')}
-          label={<Trans id="settings.bandwidth.slots.upload.global.label" />}
-          id="throttleMaxUploadsGlobal"
-        />
-      </FormRow>
-      <FormRow>
-        <Textbox
-          defaultValue={getChangedClientSetting(changedClientSettings, 'throttleMaxDownloads')}
-          label={<Trans id="settings.bandwidth.slots.download.label" />}
-          id="throttleMaxDownloads"
-        />
-        <Textbox
-          defaultValue={getChangedClientSetting(changedClientSettings, 'throttleMaxDownloadsGlobal')}
-          label={<Trans id="settings.bandwidth.slots.download.global.label" />}
-          id="throttleMaxDownloadsGlobal"
-        />
-      </FormRow>
-    </Form>
-  );
-};
+
+          const newChangedClientSettings = {
+            ...changedClientSettings,
+            ...handleClientSettingChange(event),
+          };
+
+          setChangedClientSettings(newChangedClientSettings);
+          onClientSettingsChange(newChangedClientSettings);
+        }}
+      >
+        <ModalFormSectionHeader>
+          <Trans id="settings.bandwidth.transferrate.heading" />
+        </ModalFormSectionHeader>
+        <FormRow>
+          <Textbox
+            defaultValue={
+              SettingStore.floodSettings.speedLimits != null
+                ? processSpeedsForDisplay(SettingStore.floodSettings.speedLimits.download)
+                : 0
+            }
+            label={<Trans id="settings.bandwidth.transferrate.dropdown.preset.download.label" />}
+            id="dropdownPresetDownload"
+          />
+        </FormRow>
+        <FormRow>
+          <Textbox
+            defaultValue={
+              SettingStore.floodSettings.speedLimits != null
+                ? processSpeedsForDisplay(SettingStore.floodSettings.speedLimits.upload)
+                : 0
+            }
+            label={<Trans id="settings.bandwidth.transferrate.dropdown.preset.upload.label" />}
+            id="dropdownPresetUpload"
+          />
+        </FormRow>
+        {hasSpeedSettings && (
+          <FormRow>
+            {isSupported('throttleGlobalDownSpeed') && (
+              <Textbox
+                defaultValue={getChangedClientSetting(changedClientSettings, 'throttleGlobalDownSpeed')}
+                label={
+                  <div>
+                    <Trans id="settings.bandwidth.transferrate.global.throttle.download" />{' '}
+                    <em className="unit">(B/s)</em>
+                  </div>
+                }
+                id="throttleGlobalDownSpeed"
+              />
+            )}
+            {isSupported('throttleGlobalUpSpeed') && (
+              <Textbox
+                defaultValue={getChangedClientSetting(changedClientSettings, 'throttleGlobalUpSpeed')}
+                label={
+                  <div>
+                    <Trans id="settings.bandwidth.transferrate.global.throttle.upload" />{' '}
+                    <em className="unit">(B/s)</em>
+                  </div>
+                }
+                id="throttleGlobalUpSpeed"
+              />
+            )}
+          </FormRow>
+        )}
+        {(hasUploadSlotSettings || hasDownloadSlotSettings) && (
+          <>
+            <ModalFormSectionHeader>
+              <Trans id="settings.bandwidth.slots.heading" />
+            </ModalFormSectionHeader>
+            {hasUploadSlotSettings && (
+              <FormRow>
+                {isSupported('throttleMaxUploads') && (
+                  <Textbox
+                    defaultValue={getChangedClientSetting(changedClientSettings, 'throttleMaxUploads')}
+                    label={<Trans id="settings.bandwidth.slots.upload.label" />}
+                    id="throttleMaxUploads"
+                  />
+                )}
+                {isSupported('throttleMaxUploadsGlobal') && (
+                  <Textbox
+                    defaultValue={getChangedClientSetting(changedClientSettings, 'throttleMaxUploadsGlobal')}
+                    label={<Trans id="settings.bandwidth.slots.upload.global.label" />}
+                    id="throttleMaxUploadsGlobal"
+                  />
+                )}
+              </FormRow>
+            )}
+            {hasDownloadSlotSettings && (
+              <FormRow>
+                {isSupported('throttleMaxDownloads') && (
+                  <Textbox
+                    defaultValue={getChangedClientSetting(changedClientSettings, 'throttleMaxDownloads')}
+                    label={<Trans id="settings.bandwidth.slots.download.label" />}
+                    id="throttleMaxDownloads"
+                  />
+                )}
+                {isSupported('throttleMaxDownloadsGlobal') && (
+                  <Textbox
+                    defaultValue={getChangedClientSetting(changedClientSettings, 'throttleMaxDownloadsGlobal')}
+                    label={<Trans id="settings.bandwidth.slots.download.global.label" />}
+                    id="throttleMaxDownloadsGlobal"
+                  />
+                )}
+              </FormRow>
+            )}
+          </>
+        )}
+      </Form>
+    );
+  },
+);
 
 export default BandwidthTab;

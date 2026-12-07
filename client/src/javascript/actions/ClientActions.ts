@@ -4,12 +4,23 @@ import ConfigStore from '@client/stores/ConfigStore';
 import SettingStore from '@client/stores/SettingStore';
 import AlertStore from '@client/stores/AlertStore';
 
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {ClientSetting, ClientSettings} from '@shared/types/ClientSettings';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 
 const {baseURI} = ConfigStore;
 
 const ClientActions = {
+  fetchCapabilities: async (): Promise<void> =>
+    axios.get<ClientCapabilities>(`${baseURI}api/client/capabilities`).then(
+      ({data}) => {
+        SettingStore.handleClientCapabilitiesFetchSuccess(data);
+      },
+      () => {
+        // do nothing.
+      },
+    ),
+
   fetchSettings: async (): Promise<void> =>
     axios.get<ClientSettings>(`${baseURI}api/client/settings`).then(
       ({data}) => {

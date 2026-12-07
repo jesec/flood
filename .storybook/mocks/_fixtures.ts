@@ -2,6 +2,8 @@
  * Test fixtures and utilities for Storybook stories
  */
 
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
+import type {ClientSettings} from '@shared/types/ClientSettings';
 import type {FloodSettings} from '@shared/types/FloodSettings';
 import type {Notification} from '@shared/types/Notification';
 import type {TorrentProperties} from '@shared/types/Torrent';
@@ -460,6 +462,20 @@ export const MOCK_CLIENT_SETTINGS = {
   throttleMinPeersNormal: 40,
   throttleMinPeersSeed: 10,
   trackersNumWant: 100,
+};
+
+/**
+ * Mock client capabilities, all supported so capability-gated UI stays visible
+ */
+export const MOCK_CLIENT_CAPABILITIES: ClientCapabilities = {
+  client: 'rTorrent',
+  tags: true,
+  initialSeeding: true,
+  sequential: true,
+  torrentPriority: 'levels',
+  add: {url: true, magnet: true, basePath: true},
+  move: {files: true, checkHash: true, basePath: true},
+  clientSettings: Object.keys(MOCK_CLIENT_SETTINGS) as Array<keyof ClientSettings>,
 };
 
 /**

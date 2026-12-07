@@ -8,6 +8,7 @@ import type {
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {RTorrentConnectionSettings} from '@shared/schema/ClientConnectionSettings';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 import type {
@@ -37,6 +38,7 @@ import {cleanupEmptyDirectories, isAllowedPath, removeDirectoryIfEmpty, sanitize
 import {getComment, setCompleted, setTrackers} from '../../util/torrentFileUtil';
 import BaseClientGatewayService, {type ClientGatewayService} from '../clientGatewayService';
 import * as geoip from '../geoip';
+import {resolveRTorrentCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
 import {
   clientSettingMethodCallConfigs,
@@ -228,6 +230,8 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
   }: Required<AddTorrentByFileOptions>): Promise<string[]> {
     await fs.promises.mkdir(destination, {recursive: true});
 
+    const {sequential} = await this.getCapabilities();
+
     let processedFiles: string[] = files;
     if (isCompleted) {
       processedFiles = (
@@ -246,7 +250,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
     const additionalCalls = getAddTorrentPropertiesCalls({
       destination,
       isBasePath,
-      isSequential,
+      isSequential: isSequential && sequential,
       isInitialSeeding,
       tags,
     });
@@ -302,6 +306,8 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
   }: Required<AddTorrentByURLOptions>): Promise<string[]> {
     await fs.promises.mkdir(destination, {recursive: true});
 
+    const {sequential} = await this.getCapabilities();
+
     const {files, urls} = await fetchUrls(inputUrls, cookies);
 
     if (!files[0] && !urls[0]) {
@@ -313,7 +319,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
     const additionalCalls = getAddTorrentPropertiesCalls({
       destination,
       isBasePath,
-      isSequential,
+      isSequential: isSequential && sequential,
       isInitialSeeding,
       tags,
     });
@@ -968,6 +974,10 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
       .methodCall('session.path', [''])
       .then(this.processClientRequestSuccess, this.processRTorrentRequestError)
       .then((response) => ({path: response, case: 'upper'}));
+  }
+
+  async getCapabilities(): Promise<ClientCapabilities> {
+    return resolveRTorrentCapabilities(this.availableMethodCalls);
   }
 
   async getClientSettings(): Promise<ClientSettings> {

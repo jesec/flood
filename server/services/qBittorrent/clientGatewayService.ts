@@ -9,6 +9,7 @@ import type {
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {QBittorrentConnectionSettings} from '@shared/schema/ClientConnectionSettings';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 import type {
@@ -37,6 +38,7 @@ import {TorrentTrackerType} from '../../../shared/types/TorrentTracker';
 import {fetchUrls} from '../../util/fetchUtil';
 import {getDomainsFromURLs} from '../../util/torrentPropertiesUtil';
 import BaseClientGatewayService, {type ClientGatewayService} from '../clientGatewayService';
+import {qBittorrentCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
 import {QBittorrentTorrentContentPriority, QBittorrentTorrentTrackerStatus} from './types/QBittorrentTorrentsMethods';
 import {isApiVersionAtLeast} from './util/apiVersionCheck';
@@ -552,6 +554,10 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
           trackersNumWant: 0,
         };
       });
+  }
+
+  async getCapabilities(): Promise<ClientCapabilities> {
+    return qBittorrentCapabilities;
   }
 
   async setClientSettings(settings: SetClientSettingsOptions): Promise<void> {

@@ -339,6 +339,8 @@
   "torrents.list.context.move": "Set Torrent Location",
   "torrents.list.context.pause": "Pause",
   "torrents.list.context.priority": "Priority",
+  "torrents.list.context.priority.move.bottom": "Move to Bottom",
+  "torrents.list.context.priority.move.top": "Move to Top",
   "torrents.list.context.reannounce": "Reannounce",
   "torrents.list.context.remove": "Remove",
   "torrents.list.context.sequential": "Sequential",
