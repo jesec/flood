@@ -40,6 +40,8 @@ import * as geoip from '../geoip';
 import ClientRequestManager from './clientRequestManager';
 import {
   clientSettingMethodCallConfigs,
+  getTorrentListMethodCalls,
+  hasTrackerMessageCommands,
   torrentContentMethodCallConfigs,
   torrentListMethodCallConfigs,
   torrentPeerMethodCallConfigs,
@@ -134,7 +136,7 @@ async function fetchAvailableMethodCalls(
     methodList,
     clientSetting: resolveMethodCallConfigs(clientSettingMethodCallConfigs, methodList),
     torrentContent: getAvailableMethodCalls(getMethodCalls(torrentContentMethodCallConfigs)),
-    torrentList: getAvailableMethodCalls(getMethodCalls(torrentListMethodCallConfigs)),
+    torrentList: getTorrentListMethodCalls(methodList, getAvailableMethodCalls),
     torrentPeer: getAvailableMethodCalls(getMethodCalls(torrentPeerMethodCallConfigs)),
     torrentTracker: getAvailableMethodCalls(getMethodCalls(torrentTrackerMethodCallConfigs)),
     transferSummary: resolveMethodCallConfigs(transferSummaryMethodCallConfigs, methodList),
@@ -874,6 +876,8 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
   }
 
   async fetchTorrentList(): Promise<TorrentListSummary> {
+    const trackerMessageCommandsAvailable = hasTrackerMessageCommands(this.availableMethodCalls.methodList);
+
     return this.fetchTorrentListResponses()
       .then((responses: string[][]) => {
         this.emit('PROCESS_TORRENT_LIST_START');
@@ -916,7 +920,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
                 seedsTotal: response.seedsTotal,
                 sizeBytes: response.sizeBytes,
                 selectedSizeBytes: effectiveSizeBytes,
-                status: getTorrentStatusFromProperties(response),
+                status: getTorrentStatusFromProperties(response, trackerMessageCommandsAvailable),
                 tags: response.tags,
                 trackerURIs: response.trackerURIs,
                 upRate: response.upRate,

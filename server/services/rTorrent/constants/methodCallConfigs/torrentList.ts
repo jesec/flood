@@ -1,5 +1,11 @@
 import {getDomainsFromURLs} from '../../../../util/torrentPropertiesUtil';
-import {booleanTransformer, numberTransformer, stringTransformer} from '../../util/rTorrentMethodCallUtil';
+import {
+  booleanTransformer,
+  getMethodCalls,
+  numberTransformer,
+  stringTransformer,
+} from '../../util/rTorrentMethodCallUtil';
+import type {TrackerMessageSummary} from '../../util/torrentPropertiesUtil';
 
 const torrentListMethodCallConfigs = {
   hash: {
@@ -189,6 +195,56 @@ const torrentListMethodCallConfigs = {
       return Number(value.substring(0, value.indexOf('|||')));
     },
   },
+  trackerMessages: {
+    methodCall: 'false=',
+    transformValue: (value: unknown): TrackerMessageSummary => {
+      if (typeof value !== 'string' || value.length === 0) {
+        return {total: 0, withMessage: 0};
+      }
+
+      return value.split('|||').reduce<TrackerMessageSummary>(
+        (summary, record) => {
+          if (record.length < 2 || record.charAt(0) !== '1') {
+            return summary;
+          }
+
+          if (Number(record.charAt(1)) === 3) {
+            return summary;
+          }
+
+          summary.total += 1;
+
+          const [errorLength, warningLength] = record.substring(2).split('|');
+          if (Number(errorLength) > 0 || Number(warningLength) > 0) {
+            summary.withMessage += 1;
+          }
+
+          return summary;
+        },
+        {total: 0, withMessage: 0},
+      );
+    },
+  },
 } as const;
+
+const TRACKER_MESSAGES_METHOD_CALL =
+  'cat="$t.multicall=d.hash=,t.is_enabled=,t.type=,string.length=(t.error_message),cat={|},string.length=(t.warning_message),cat={|||}"';
+
+export const hasTrackerMessageCommands = (methodList: Array<string>): boolean =>
+  methodList.includes('t.error_message') &&
+  methodList.includes('t.warning_message') &&
+  methodList.includes('string.length');
+
+export const getTorrentListMethodCalls = (
+  methodList: Array<string>,
+  applyAvailability: (methodCalls: Array<string>) => Array<string> = (methodCalls) => methodCalls,
+): Array<string> => {
+  const methodCalls = applyAvailability(getMethodCalls(torrentListMethodCallConfigs));
+  const trackerMessagesIndex = Object.keys(torrentListMethodCallConfigs).indexOf('trackerMessages');
+
+  methodCalls[trackerMessagesIndex] = hasTrackerMessageCommands(methodList) ? TRACKER_MESSAGES_METHOD_CALL : 'false=';
+
+  return methodCalls;
+};
 
 export default torrentListMethodCallConfigs;
