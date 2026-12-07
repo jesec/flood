@@ -28,7 +28,12 @@ function filterTorrents(
 ): TorrentProperties[] {
   if (opts.filter.length) {
     if (opts.type === 'location') {
-      return torrentList.filter((torrent) => opts.filter.some((directory) => torrent.directory.startsWith(directory)));
+      return torrentList.filter((torrent) => {
+        const separator = torrent.directory.includes('/') ? '/' : '\\';
+        return opts.filter.some(
+          (directory) => torrent.directory === directory || torrent.directory.startsWith(`${directory}${separator}`),
+        );
+      });
     }
 
     if (opts.type === 'status') {
