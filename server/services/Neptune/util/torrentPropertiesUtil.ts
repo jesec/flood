@@ -16,6 +16,22 @@ export const getTorrentTrackerTypeFromURL = (url: string): TorrentTracker['type'
   return TorrentTrackerType.DHT;
 };
 
+export const processTorrentTracker = (tracker: {url: string; tier: number; message: string}): TorrentTracker => {
+  const torrentTracker: TorrentTracker = {
+    url: tracker.url,
+    type: getTorrentTrackerTypeFromURL(tracker.url),
+  };
+
+  if (tracker.tier >= 0) {
+    torrentTracker.tier = tracker.tier;
+  }
+  if (tracker.message) {
+    torrentTracker.message = tracker.message;
+  }
+
+  return torrentTracker;
+};
+
 export const getTorrentStatusFromState = (
   state: (typeof TorrentState)[keyof typeof TorrentState],
   message = '',

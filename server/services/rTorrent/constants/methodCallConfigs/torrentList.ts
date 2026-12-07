@@ -1,5 +1,6 @@
 import {getDomainsFromURLs} from '../../../../util/torrentPropertiesUtil';
 import {booleanTransformer, numberTransformer, stringTransformer} from '../../util/rTorrentMethodCallUtil';
+import type {TrackerMessageSummary} from '../../util/torrentPropertiesUtil';
 
 const torrentListMethodCallConfigs = {
   hash: {
@@ -187,6 +188,46 @@ const torrentListMethodCallConfigs = {
         return 0;
       }
       return Number(value.substring(0, value.indexOf('|||')));
+    },
+  },
+  trackerMessages: {
+    methodCall:
+      'cat="$t.multicall=d.hash=,t.is_enabled=,t.type=,string.length=(t.error_message),cat={|},string.length=(t.warning_message),cat={|||}"',
+    requiredMethods: [
+      'cat',
+      't.multicall',
+      't.is_enabled',
+      't.type',
+      'string.length',
+      't.error_message',
+      't.warning_message',
+    ],
+    transformValue: (value: unknown): TrackerMessageSummary | undefined => {
+      if (typeof value !== 'string') {
+        return undefined;
+      }
+
+      return value.split('|||').reduce<TrackerMessageSummary>(
+        (summary, record) => {
+          if (record.length < 2 || record.charAt(0) !== '1') {
+            return summary;
+          }
+
+          if (Number(record.charAt(1)) === 3) {
+            return summary;
+          }
+
+          summary.total += 1;
+
+          const [errorLength, warningLength] = record.substring(2).split('|');
+          if (Number(errorLength) > 0 || Number(warningLength) > 0) {
+            summary.withMessage += 1;
+          }
+
+          return summary;
+        },
+        {total: 0, withMessage: 0},
+      );
     },
   },
 } as const;

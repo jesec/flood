@@ -26,7 +26,7 @@ import type {ClientSettings} from '@shared/types/ClientSettings';
 import type {TorrentProperties} from '@shared/types/Torrent';
 import type {TorrentContent} from '@shared/types/TorrentContent';
 import type {TorrentPeer} from '@shared/types/TorrentPeer';
-import {type TorrentTracker, TorrentTrackerType} from '@shared/types/TorrentTracker';
+import {type TorrentTracker, TorrentTrackerStatus, TorrentTrackerType} from '@shared/types/TorrentTracker';
 import type {TransferSummary} from '@shared/types/TransferData';
 import parseTorrent from 'parse-torrent';
 
@@ -268,7 +268,16 @@ class MockClientGatewayService extends ClientGatewayService {
       return [];
     }
 
-    return record.properties.trackerURIs.map((url) => ({url, type: TorrentTrackerType.HTTP}));
+    return record.properties.trackerURIs.map((url, index) => ({
+      url,
+      type: TorrentTrackerType.HTTP,
+      tier: index,
+      status: TorrentTrackerStatus.WORKING,
+      seeds: 100 + index,
+      leechers: 10 + index,
+      downloads: 1000 + index,
+      message: `Tracker ${index} is working`,
+    }));
   }
 
   async moveTorrents({hashes, destination, moveFiles, isBasePath}: MoveTorrentsOptions): Promise<void> {

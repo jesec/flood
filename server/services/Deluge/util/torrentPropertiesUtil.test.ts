@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 
-import {getTorrentStatusFromStatuses} from './torrentPropertiesUtil';
+import {TorrentTrackerType} from '../../../../shared/types/TorrentTracker';
+import {getTorrentStatusFromStatuses, processTorrentTracker} from './torrentPropertiesUtil';
 
 const baseProperties = {
   progress: 50,
@@ -30,5 +31,35 @@ describe('getTorrentStatusFromStatuses', () => {
       'checking',
       'complete',
     ]);
+  });
+});
+
+describe('processTorrentTracker', () => {
+  it('maps tier and message and nothing else', () => {
+    expect(
+      processTorrentTracker({
+        url: 'udp://tracker.example.com:6969/announce',
+        tier: 2,
+        message: 'Announce failed',
+      }),
+    ).toEqual({
+      url: 'udp://tracker.example.com:6969/announce',
+      type: TorrentTrackerType.UDP,
+      tier: 2,
+      message: 'Announce failed',
+    });
+  });
+
+  it('omits tier and message when Deluge reports no usable values', () => {
+    expect(
+      processTorrentTracker({
+        url: 'http://tracker.example.com/announce',
+        tier: -1,
+        message: '',
+      }),
+    ).toEqual({
+      url: 'http://tracker.example.com/announce',
+      type: TorrentTrackerType.HTTP,
+    });
   });
 });

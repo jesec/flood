@@ -48,6 +48,7 @@ export default defineConfig({
             'server/routes/api/**/*.test.ts',
             'server/services/*.test.ts',
             'server/services/Deluge/**/*.test.ts',
+            'server/services/Neptune/**/*.test.ts',
             'server/util/**/*.test.ts',
           ],
           exclude: ['server/routes/api/auth.test.ts'],

@@ -20,6 +20,7 @@ import type {MoveTorrentsOptions, SetTorrentsTrackersOptions} from '../../../sha
 import {type TorrentList, TorrentPriority} from '../../../shared/types/Torrent';
 import {type TorrentContent, TorrentContentPriority} from '../../../shared/types/TorrentContent';
 import type {TorrentTracker} from '../../../shared/types/TorrentTracker';
+import {TorrentTrackerStatus, TorrentTrackerType} from '../../../shared/types/TorrentTracker';
 import {getTempPath} from '../../models/TemporaryStorage';
 import {getAuthToken} from '../../util/authUtil';
 import constructRoutes from '..';
@@ -445,6 +446,17 @@ describe('PATCH /api/torrents/trackers', () => {
     expect(trackers.filter((tracker) => testTrackers.includes(tracker.url)).length).toBeGreaterThanOrEqual(
       testTrackers.length,
     );
+
+    const tracker = trackers.find((candidate) => candidate.url === testTrackers[0]);
+    expect(tracker).toMatchObject({
+      type: TorrentTrackerType.HTTP,
+      tier: 0,
+      status: TorrentTrackerStatus.WORKING,
+      seeds: 100,
+      leechers: 10,
+      downloads: 1000,
+      message: 'Tracker 0 is working',
+    });
   });
 });
 

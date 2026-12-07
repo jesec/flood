@@ -29,7 +29,6 @@ import type {TorrentContent} from '@shared/types/TorrentContent';
 import {TorrentContentPriority} from '@shared/types/TorrentContent';
 import type {TorrentPeer} from '@shared/types/TorrentPeer';
 import type {TorrentTracker} from '@shared/types/TorrentTracker';
-import {TorrentTrackerType} from '@shared/types/TorrentTracker';
 import type {TransferSummary} from '@shared/types/TransferData';
 
 import {fetchUrls} from '../../util/fetchUtil';
@@ -37,7 +36,7 @@ import BaseClientGatewayService, {type ClientGatewayService} from '../clientGate
 import {delugeCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
 import {DelugeCoreTorrentFilePriority} from './types/DelugeCoreMethods';
-import {getTorrentStatusFromStatuses} from './util/torrentPropertiesUtil';
+import {getTorrentStatusFromStatuses, processTorrentTracker} from './util/torrentPropertiesUtil';
 
 class DelugeClientGatewayService extends BaseClientGatewayService implements ClientGatewayService {
   private clientRequestManager: ClientRequestManager;
@@ -195,12 +194,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
     return this.clientRequestManager
       .coreGetTorrentStatus(hash, ['trackers'])
       .then(this.processClientRequestSuccess, this.processClientRequestError)
-      .then(({trackers}) =>
-        trackers.map(({url}) => ({
-          url,
-          type: url.startsWith('http') ? TorrentTrackerType.HTTP : TorrentTrackerType.UDP,
-        })),
-      );
+      .then(({trackers}) => trackers.map(processTorrentTracker));
   }
 
   async moveTorrents({hashes, destination}: MoveTorrentsOptions): Promise<void> {
