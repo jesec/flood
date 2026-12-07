@@ -50,6 +50,7 @@ export const getTorrentStatusFromProperties = (
     torrentStatus.push('seeding');
   } else if (isComplete && isOpen && !state) {
     torrentStatus.push('stopped');
+    torrentStatus.push('complete');
   } else if (isComplete && !isOpen) {
     torrentStatus.push('stopped');
     torrentStatus.push('complete');
@@ -67,10 +68,12 @@ export const getTorrentStatusFromProperties = (
     torrentStatus.push(message.startsWith('Tracker:') ? 'warning' : 'error');
   }
 
-  if (upRate !== 0 || downRate !== 0) {
-    torrentStatus.push('active');
-  } else {
-    torrentStatus.push('inactive');
+  if (!isHashing) {
+    if (upRate !== 0 || downRate !== 0) {
+      torrentStatus.push('active');
+    } else {
+      torrentStatus.push('inactive');
+    }
   }
 
   return torrentStatus;

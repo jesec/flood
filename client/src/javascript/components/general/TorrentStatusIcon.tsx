@@ -1,6 +1,6 @@
 import {FC, memo} from 'react';
 
-import {CircleExclamation, Error, Spinner, Start, Stop} from '@client/ui/icons';
+import {CircleExclamation, Clock, Error, Spinner, Start, Stop} from '@client/ui/icons';
 
 import type {TorrentStatus} from '@shared/constants/torrentStatusMap';
 
@@ -20,6 +20,8 @@ const TorrentStatusIcon: FC<TorrentStatusIconProps> = memo(({status}: TorrentSta
       return <Spinner />;
     case 'downloading':
       return <Start />;
+    case 'queued':
+      return <Clock />;
     case 'seeding':
       return <Start />;
     default:

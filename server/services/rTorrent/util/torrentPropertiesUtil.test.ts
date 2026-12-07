@@ -41,4 +41,12 @@ describe('getTorrentStatusFromProperties', () => {
       'active',
     ]);
   });
+
+  it('reports hashing torrents as checking without an activity label', () => {
+    expect(getTorrentStatusFromProperties({...baseProperties, isHashing: true})).toEqual(['checking']);
+  });
+
+  it('reports a complete stopped torrent as complete', () => {
+    expect(getTorrentStatusFromProperties({...baseProperties, state: 0})).toEqual(['stopped', 'complete', 'inactive']);
+  });
 });

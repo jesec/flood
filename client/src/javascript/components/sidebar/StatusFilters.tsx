@@ -6,6 +6,7 @@ import {
   Active,
   All,
   CircleExclamation,
+  Clock,
   Completed,
   DownloadSmall,
   Error,
@@ -39,6 +40,11 @@ const StatusFilters: FC = observer(() => {
       label: i18n._('filter.status.downloading'),
       slug: 'downloading',
       icon: <DownloadSmall />,
+    },
+    {
+      label: i18n._('filter.status.queued'),
+      slug: 'queued',
+      icon: <Clock />,
     },
     {
       label: i18n._('filter.status.seeding'),
