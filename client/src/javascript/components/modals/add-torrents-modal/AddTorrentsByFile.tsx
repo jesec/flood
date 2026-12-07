@@ -1,4 +1,5 @@
 import {FC, useRef, useState} from 'react';
+import {observer} from 'mobx-react-lite';
 import {useLingui} from '@lingui/react';
 
 import {Form, FormHandle, FormRow} from '@client/ui';
@@ -23,11 +24,12 @@ interface AddTorrentsByFileFormData {
   isSequential: boolean;
 }
 
-const AddTorrentsByFile: FC = () => {
+const AddTorrentsByFile: FC = observer(() => {
   const filesRef = useRef<ProcessedFiles>([]);
   const formRef = useRef<FormHandle>(null);
   const textboxRef = useRef<HTMLInputElement>(null);
   const [isAddingTorrents, setIsAddingTorrents] = useState<boolean>(false);
+  const capabilities = SettingStore.clientCapabilities;
 
   const {i18n} = useLingui();
 
@@ -66,9 +68,9 @@ const AddTorrentsByFile: FC = () => {
         label={i18n._('torrents.add.destination.label')}
         ref={textboxRef}
         selectable="directories"
-        showBasePathToggle
+        showBasePathToggle={capabilities?.add.basePath}
         showCompletedToggle
-        showSequentialToggle
+        showSequentialToggle={capabilities?.sequential}
       />
       <AddTorrentsActions
         onAddTorrentsClick={() => {
@@ -117,6 +119,6 @@ const AddTorrentsByFile: FC = () => {
       />
     </Form>
   );
-};
+});
 
 export default AddTorrentsByFile;

@@ -1,6 +1,9 @@
 import {describe, expect, it} from 'vitest';
 
-import {getTorrentStatusFromState} from './torrentPropertiesUtil';
+import {TorrentTrackerStatus, TorrentTrackerType} from '../../../../shared/types/TorrentTracker';
+import type {QBittorrentTorrentTracker} from '../types/QBittorrentTorrentsMethods';
+import {QBittorrentTorrentTrackerStatus} from '../types/QBittorrentTorrentsMethods';
+import {getTorrentStatusFromState, processTorrentTracker} from './torrentPropertiesUtil';
 
 describe('getTorrentStatusFromState', () => {
   describe('forced states', () => {
@@ -43,9 +46,14 @@ describe('getTorrentStatusFromState', () => {
       expect(getTorrentStatusFromState('stalledDL', '', true)).toEqual(['inactive', 'downloading']);
     });
 
-    it('keeps queued torrents inactive regardless of rate', () => {
-      expect(getTorrentStatusFromState('queuedUP', '', true)).toEqual(['complete', 'inactive', 'seeding']);
-      expect(getTorrentStatusFromState('queuedDL', '', true)).toEqual(['inactive', 'downloading']);
+    it('keeps queued torrents inactive and adds the queued label', () => {
+      expect(getTorrentStatusFromState('queuedUP', '', true)).toEqual(['complete', 'inactive', 'seeding', 'queued']);
+      expect(getTorrentStatusFromState('queuedDL', '', true)).toEqual(['inactive', 'downloading', 'queued']);
+    });
+
+    it('reports checking torrents without an activity label', () => {
+      expect(getTorrentStatusFromState('checkingUP', '', false)).toEqual(['complete', 'checking']);
+      expect(getTorrentStatusFromState('checkingDL', '', false)).toEqual(['checking']);
     });
 
     it('keeps stopped torrents inactive regardless of rate', () => {
@@ -69,5 +77,66 @@ describe('getTorrentStatusFromState', () => {
     it('treats an omitted rate as not transferring', () => {
       expect(getTorrentStatusFromState('forcedUP')).toEqual(['complete', 'inactive', 'seeding']);
     });
+  });
+});
+
+describe('processTorrentTracker', () => {
+  const baseTracker: QBittorrentTorrentTracker = {
+    url: 'https://tracker.example.com/announce',
+    status: QBittorrentTorrentTrackerStatus.CONTACTED,
+    tier: 0,
+    num_peers: 124,
+    num_seeds: 120,
+    num_leeches: 4,
+    num_downloaded: 900,
+    msg: 'Tracker is working',
+  };
+
+  it('maps a working tracker with its tier, counts, and message', () => {
+    expect(processTorrentTracker(baseTracker)).toEqual({
+      url: 'https://tracker.example.com/announce',
+      type: TorrentTrackerType.HTTP,
+      status: TorrentTrackerStatus.WORKING,
+      tier: 0,
+      seeds: 120,
+      leechers: 4,
+      downloads: 900,
+      message: 'Tracker is working',
+    });
+  });
+
+  it('maps the remaining tracker statuses', () => {
+    expect(processTorrentTracker({...baseTracker, status: QBittorrentTorrentTrackerStatus.NOT_CONTACTED}).status).toBe(
+      TorrentTrackerStatus.NOT_CONTACTED,
+    );
+    expect(processTorrentTracker({...baseTracker, status: QBittorrentTorrentTrackerStatus.UPDATING}).status).toBe(
+      TorrentTrackerStatus.UPDATING,
+    );
+    expect(processTorrentTracker({...baseTracker, status: QBittorrentTorrentTrackerStatus.ERROR}).status).toBe(
+      TorrentTrackerStatus.ERROR,
+    );
+  });
+
+  it('omits counts and message when qBittorrent reports them as unknown', () => {
+    expect(
+      processTorrentTracker({
+        ...baseTracker,
+        tier: -1,
+        num_seeds: -1,
+        num_leeches: -1,
+        num_downloaded: -1,
+        msg: '',
+      }),
+    ).toEqual({
+      url: 'https://tracker.example.com/announce',
+      type: TorrentTrackerType.HTTP,
+      status: TorrentTrackerStatus.WORKING,
+    });
+  });
+
+  it('maps udp tracker urls to the udp type', () => {
+    expect(processTorrentTracker({...baseTracker, url: 'udp://tracker.example.com:6969/announce'}).type).toBe(
+      TorrentTrackerType.UDP,
+    );
   });
 });

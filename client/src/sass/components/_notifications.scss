@@ -38,8 +38,11 @@ $notification--sub-heading--color: color.adjust(color.adjust(#7189a8, $lightness
   }
 
   &__list {
+    max-height: calc(100vh - 180px);
+    max-height: calc(100dvh - 180px);
     min-height: 30px;
     opacity: 1;
+    overflow-y: auto;
     position: relative;
     transition: opacity 0.25s;
     white-space: normal;

@@ -1,6 +1,6 @@
 {
   "name": "flood",
-  "version": "4.16.4",
+  "version": "4.16.5",
   "description": "A modern Web UI for various torrent clients with multi-user and multi-client support",
   "type": "module",
   "keywords": [
@@ -175,7 +175,7 @@
     "react-dropzone": "19.3.0",
     "react-markdown": "10.1.0",
     "react-measure": "2.5.2",
-    "react-router": "8.4.0",
+    "react-router": "8.5.1",
     "react-transition-state": "2.4.0",
     "react-use": "17.6.1",
     "react-window": "2.3.1",

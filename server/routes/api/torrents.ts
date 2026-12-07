@@ -12,7 +12,7 @@ import {ZodTypeProvider} from 'fastify-type-provider-zod';
 import mime from 'mime-types';
 import sanitize from 'sanitize-filename';
 import tar, {Pack} from 'tar-fs';
-import {strictObject, string, z} from 'zod';
+import {array, strictObject, string, z} from 'zod';
 
 import {
   addTorrentByFileSchema,
@@ -29,6 +29,7 @@ import {
   setTorrentsTrackersSchema,
   startTorrentsSchema,
   stopTorrentsSchema,
+  torrentTrackerSchema,
 } from '../../../shared/schema/api/torrents';
 import {UnauthorizedError} from '../../errors';
 import {authWithContentToken, getAuthContext, getRequiredAuthContext} from '../../middleware/authenticate';
@@ -746,7 +747,8 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
       }) ?? {}),
       schema: {
         summary: 'Download torrent contents',
-        description: 'Download torrent contents as a stream or archive.',
+        description:
+          'Download torrent contents as a stream or archive. Pass multiple comma-separated hashes to download the contents of all listed torrents as a single archive.',
         tags: ['Torrent'],
         security: [{User: []}],
         params: strictObject({
@@ -779,6 +781,104 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
       }
 
       const {services} = authedContext;
+
+      const hashes = Array.from(
+        new Set(
+          hash
+            .split(',')
+            .map((value) => sanitize(value))
+            .filter(Boolean),
+        ),
+      );
+
+      if (hashes.length > 1) {
+        if (stringIndices !== 'all') {
+          return reply.status(400).send({error: 'Only all contents can be downloaded for multiple torrents.'});
+        }
+
+        const archiveEntries: Array<{root: string; entry: string; archiveName: string}> = [];
+
+        for (const torrentHash of hashes) {
+          const torrent = services.torrentService.getTorrent(torrentHash);
+          if (!torrent) {
+            return reply.status(404).send({error: 'Torrent not found.'});
+          }
+
+          const contents = await services.clientGatewayService.getTorrentContents(torrentHash);
+          if (!contents || contents.length < 1) {
+            return reply.status(404).send({error: 'Torrent contents not found'});
+          }
+
+          const archiveRootFolder = sanitizePath(torrent.directory);
+          let filePathsToDownload = contents.map((content) => sanitizePath(path.join(archiveRootFolder, content.path)));
+
+          filePathsToDownload = filePathsToDownload.filter((filePath) => isAllowedPath(filePath));
+
+          if (filePathsToDownload.length !== contents.length) {
+            const {code, message} = accessDeniedError();
+            return reply.status(403).send({code, message});
+          }
+
+          filePathsToDownload = filePathsToDownload.filter((filePath) => fs.existsSync(filePath));
+
+          if (filePathsToDownload.length < 1 || filePathsToDownload.length !== contents.length) {
+            const {code, message} = fileNotFoundError();
+            return reply.status(404).send({code, message});
+          }
+
+          const archiveName = sanitize(torrent.name) || torrentHash;
+
+          for (const filePath of filePathsToDownload) {
+            archiveEntries.push({
+              root: archiveRootFolder,
+              entry: filePath.replace(`${archiveRootFolder}${path.sep}`, ''),
+              archiveName,
+            });
+          }
+        }
+
+        reply.header('Content-Disposition', contentDisposition(`torrents-${Date.now()}.tar`));
+
+        const renameArchiveEntry =
+          (archiveName: string) =>
+          <T extends {name: string}>(header: T): T => {
+            if (!header.name.startsWith(`${archiveName}/`)) {
+              header.name = `${archiveName}/${header.name}`;
+            }
+            return header;
+          };
+
+        const appendNextEntry = (prevPack: Pack) => {
+          const nextEntry = archiveEntries.shift();
+
+          if (nextEntry == null) {
+            prevPack.finalize();
+          } else {
+            tar.pack(nextEntry.root, {
+              pack: prevPack,
+              entries: [nextEntry.entry],
+              map: renameArchiveEntry(nextEntry.archiveName),
+              strict: true,
+              dereference: false,
+              finalize: false,
+              finish: appendNextEntry,
+            });
+          }
+        };
+
+        const firstEntry = archiveEntries.shift() as {root: string; entry: string; archiveName: string};
+        const tarStream = tar.pack(firstEntry.root, {
+          entries: [firstEntry.entry],
+          map: renameArchiveEntry(firstEntry.archiveName),
+          strict: true,
+          dereference: false,
+          finalize: false,
+          finish: appendNextEntry,
+        });
+
+        return reply.send(tarStream);
+      }
+
       const selectedTorrent = services.torrentService.getTorrent(hash);
       if (!selectedTorrent) {
         return reply.status(404).send({error: 'Torrent not found.'});
@@ -1063,7 +1163,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         security: [{User: []}],
         params: hashParamSchema,
         response: {
-          200: z.unknown(),
+          200: array(torrentTrackerSchema),
           500: errorResponseSchema,
         },
       },
