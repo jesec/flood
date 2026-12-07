@@ -795,7 +795,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
           return reply.status(400).send({error: 'Only all contents can be downloaded for multiple torrents.'});
         }
 
-        const archiveEntries: Array<{root: string; entry: string}> = [];
+        const archiveEntries: Array<{root: string; entry: string; archiveName: string}> = [];
 
         for (const torrentHash of hashes) {
           const torrent = services.torrentService.getTorrent(torrentHash);
@@ -825,15 +825,27 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
             return reply.status(404).send({code, message});
           }
 
+          const archiveName = sanitize(torrent.name) || torrentHash;
+
           for (const filePath of filePathsToDownload) {
             archiveEntries.push({
               root: archiveRootFolder,
               entry: filePath.replace(`${archiveRootFolder}${path.sep}`, ''),
+              archiveName,
             });
           }
         }
 
         reply.header('Content-Disposition', contentDisposition(`torrents-${Date.now()}.tar`));
+
+        const renameArchiveEntry =
+          (archiveName: string) =>
+          <T extends {name: string}>(header: T): T => {
+            if (!header.name.startsWith(`${archiveName}/`)) {
+              header.name = `${archiveName}/${header.name}`;
+            }
+            return header;
+          };
 
         const appendNextEntry = (prevPack: Pack) => {
           const nextEntry = archiveEntries.shift();
@@ -844,6 +856,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
             tar.pack(nextEntry.root, {
               pack: prevPack,
               entries: [nextEntry.entry],
+              map: renameArchiveEntry(nextEntry.archiveName),
               strict: true,
               dereference: false,
               finalize: false,
@@ -852,9 +865,10 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
           }
         };
 
-        const firstEntry = archiveEntries.shift() as {root: string; entry: string};
+        const firstEntry = archiveEntries.shift() as {root: string; entry: string; archiveName: string};
         const tarStream = tar.pack(firstEntry.root, {
           entries: [firstEntry.entry],
+          map: renameArchiveEntry(firstEntry.archiveName),
           strict: true,
           dereference: false,
           finalize: false,
