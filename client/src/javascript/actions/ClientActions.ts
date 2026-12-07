@@ -22,7 +22,7 @@ const ClientActions = {
     ),
 
   fetchNativeLabels: async (): Promise<string[]> => {
-    const {data} = await axios.get<string[]>(`\${baseURI}api/client/labels`, {timeout: 5000});
+    const {data} = await axios.get<string[]>(`${baseURI}api/client/labels`, {timeout: 5000});
     return data;
   },
 

@@ -98,7 +98,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
 
     if (label && !labels.includes(label)) {
       if (!allowCreate) {
-        throw new Error(`Deluge label "\${label}" does not exist. Confirm creation and retry.`);
+        throw new Error(`Deluge label "${label}" does not exist. Confirm creation and retry.`);
       }
       try {
         await this.clientRequestManager.labelAdd(label);
