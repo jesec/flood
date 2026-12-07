@@ -11,6 +11,7 @@
   "alert.torrent.move.failed": "Failed to move {countElement} {count, plural, =1 {torrent} other {torrents}}.",
   "alert.torrent.remove": "Successfully removed {countElement} {count, plural, =1 {torrent} other {torrents}}.",
   "alert.torrent.remove.failed": "Failed to remove {countElement} {count, plural, =1 {torrent} other {torrents}}.",
+  "alert.torrent.trackers.update.failed": "Failed to update {countElement} {count, plural, =1 {tracker} other {trackers}}.",
   "auth.add.user": "Add User",
   "auth.admin": "Admin",
   "auth.create.account": "Create Account",

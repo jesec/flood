@@ -263,9 +263,12 @@ const TorrentActions = {
       () => {
         // do nothing.
       },
-      () => {
-        // do nothing.
-      },
+      () =>
+        AlertStore.add({
+          id: 'alert.torrent.trackers.update.failed',
+          type: 'error',
+          count: options.indices.length,
+        }),
     ),
 
   setTrackers: (options: SetTorrentsTrackersOptions): Promise<void> =>
