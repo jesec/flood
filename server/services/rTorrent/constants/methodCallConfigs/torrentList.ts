@@ -236,13 +236,13 @@ export const hasTrackerMessageCommands = (methodList: Array<string>): boolean =>
   methodList.includes('string.length');
 
 export const getTorrentListMethodCalls = (
-  methodList: Array<string>,
+  trackerMessageCommandsAvailable: boolean,
   applyAvailability: (methodCalls: Array<string>) => Array<string> = (methodCalls) => methodCalls,
 ): Array<string> => {
   const methodCalls = applyAvailability(getMethodCalls(torrentListMethodCallConfigs));
   const trackerMessagesIndex = Object.keys(torrentListMethodCallConfigs).indexOf('trackerMessages');
 
-  methodCalls[trackerMessagesIndex] = hasTrackerMessageCommands(methodList) ? TRACKER_MESSAGES_METHOD_CALL : 'false=';
+  methodCalls[trackerMessagesIndex] = trackerMessageCommandsAvailable ? TRACKER_MESSAGES_METHOD_CALL : 'false=';
 
   return methodCalls;
 };

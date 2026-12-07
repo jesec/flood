@@ -39,7 +39,7 @@ describe('hasTrackerMessageCommands', () => {
 
 describe('getTorrentListMethodCalls', () => {
   it('uses the nested tracker multicall when the commands are available', () => {
-    const methodCalls = getTorrentListMethodCalls(['t.error_message', 't.warning_message', 'string.length']);
+    const methodCalls = getTorrentListMethodCalls(true);
 
     expect(methodCalls).toHaveLength(Object.keys(torrentListMethodCallConfigs).length);
     expect(methodCalls[trackerMessagesIndex]).toContain('string.length');
@@ -49,16 +49,12 @@ describe('getTorrentListMethodCalls', () => {
   });
 
   it('uses the false placeholder when the commands are not available', () => {
-    expect(getTorrentListMethodCalls([])[trackerMessagesIndex]).toBe('false=');
-    expect(getTorrentListMethodCalls(['t.error_message'])[trackerMessagesIndex]).toBe('false=');
+    expect(getTorrentListMethodCalls(false)[trackerMessagesIndex]).toBe('false=');
   });
 
   it('keeps the tracker multicall when availability filtering runs first', () => {
     const applyAvailability = (methodCalls: Array<string>) => methodCalls.map(() => 'false=');
-    const methodCalls = getTorrentListMethodCalls(
-      ['t.error_message', 't.warning_message', 'string.length'],
-      applyAvailability,
-    );
+    const methodCalls = getTorrentListMethodCalls(true, applyAvailability);
 
     expect(methodCalls[trackerMessagesIndex]).toContain('string.length');
   });

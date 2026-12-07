@@ -61,6 +61,7 @@ import {
 
 type AvailableMethodCalls = {
   methodList: string[];
+  trackerMessageCommandsAvailable: boolean;
   clientSetting: MethodCallConfigs;
   torrentContent: string[];
   torrentList: string[];
@@ -71,6 +72,7 @@ type AvailableMethodCalls = {
 
 const EMPTY_METHOD_CALLS: AvailableMethodCalls = {
   methodList: [],
+  trackerMessageCommandsAvailable: false,
   clientSetting: {},
   torrentContent: [],
   torrentList: [],
@@ -128,15 +130,18 @@ async function fetchAvailableMethodCalls(
         }
       : (methodCalls: Array<string>) => methodCalls;
 
+  const trackerMessageCommandsAvailable = hasTrackerMessageCommands(methodList);
+
   // Resolve clientSetting and transferSummary configs at startup: pick the
   // available method from alternatives and drop unavailable entries entirely.
   // This way getClientSettings/fetchTransferSummary can use the configs directly
   // with system.multicall, without worrying about 'false=' sentinels.
   return {
     methodList,
+    trackerMessageCommandsAvailable,
     clientSetting: resolveMethodCallConfigs(clientSettingMethodCallConfigs, methodList),
     torrentContent: getAvailableMethodCalls(getMethodCalls(torrentContentMethodCallConfigs)),
-    torrentList: getTorrentListMethodCalls(methodList, getAvailableMethodCalls),
+    torrentList: getTorrentListMethodCalls(trackerMessageCommandsAvailable, getAvailableMethodCalls),
     torrentPeer: getAvailableMethodCalls(getMethodCalls(torrentPeerMethodCallConfigs)),
     torrentTracker: getAvailableMethodCalls(getMethodCalls(torrentTrackerMethodCallConfigs)),
     transferSummary: resolveMethodCallConfigs(transferSummaryMethodCallConfigs, methodList),
@@ -876,7 +881,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
   }
 
   async fetchTorrentList(): Promise<TorrentListSummary> {
-    const trackerMessageCommandsAvailable = hasTrackerMessageCommands(this.availableMethodCalls.methodList);
+    const {trackerMessageCommandsAvailable} = this.availableMethodCalls;
 
     return this.fetchTorrentListResponses()
       .then((responses: string[][]) => {
