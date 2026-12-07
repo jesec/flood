@@ -4,6 +4,12 @@
 
 <!--- Describe your changes in detail -->
 
+## OpenSpec
+
+<!--- Check if this PR includes an OpenSpec change. Larger changes should add artifacts under `openspec/changes/<change-name>/` (proposal, spec delta, design, tasks). -->
+
+- [ ] This PR includes an OpenSpec change
+
 ## Related Issue
 
 <!--- Optional -->

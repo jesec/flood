@@ -4,6 +4,15 @@ This file provides guidance to AI coding agents when working with code in this r
 
 Flood is a modern web UI for various torrent clients (rTorrent, qBittorrent, Transmission, Deluge) with multi-user and multi-client support. Built with TypeScript, React, MobX, and Node.js/Fastify.
 
+## OpenSpec for Larger Changes
+
+A relatively large change (new feature, behavior change spanning several modules, or anything beyond a
+focused bug fix) should include OpenSpec artifacts under `openspec/changes/<change-name>/`:
+`proposal.md`, the spec delta under `specs/<capability>/spec.md`, `design.md`, and `tasks.md`.
+
+Coding agents must ask the user whether to follow the OpenSpec flow before starting such work, instead
+of silently assuming it or skipping straight to implementation.
+
 ## CRITICAL: Iterative Development Process
 
 **⚠️ IMPORTANT: Validate early and often. Never make large changes without validation.**
