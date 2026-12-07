@@ -1,7 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
 import type {UserInDatabase} from '@shared/schema/Auth';
 import type {TransferSummary} from '@shared/types/TransferData';
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 
+import config from '../../config';
 import migrateHistoryEra from '../bin/migrations/02-HistoryEra';
 import Users from '../models/Users';
 import HistoryService, {accumulateTotals} from './historyService';
@@ -40,6 +44,12 @@ describe('accumulateTotals', () => {
 });
 
 describe('HistoryService transfer totals', () => {
+  // A failed assertion must not leave totals behind for the next run (watch mode reuses dbPath)
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await fs.promises.rm(path.join(config.dbPath, user._id), {recursive: true, force: true});
+  });
+
   it('survive client and Flood restarts, and can be reset', async () => {
     let service = await start();
     expect(await poll(service, 100, 50)).toEqual([100, 50]);
@@ -48,7 +58,7 @@ describe('HistoryService transfer totals', () => {
     await service.destroy(false);
 
     // Flood restarted, client kept running. Startup migrations run first.
-    vi.spyOn(Users, 'listUsers').mockResolvedValueOnce([user]);
+    vi.spyOn(Users, 'listUsers').mockResolvedValue([user]);
     await migrateHistoryEra();
     service = await start();
     expect(await poll(service, 20, 5)).toEqual([120, 55]);
@@ -84,6 +94,20 @@ describe('HistoryService transfer totals', () => {
       password: '',
     });
     expect(await poll(service, 3, 4)).toEqual([3, 4]);
+    await service.destroy(true);
+  });
+
+  it('keeps the totals and reports the error when a reset cannot be persisted', async () => {
+    const service = await start();
+    await poll(service, 100, 50);
+    await poll(service, 10, 0);
+
+    const {totalsDB} = service as unknown as {totalsDB: {updateAsync: () => Promise<unknown>}};
+    vi.spyOn(totalsDB, 'updateAsync').mockRejectedValue(new Error('disk full'));
+    await expect(service.resetTransferTotals()).rejects.toThrow('disk full');
+    vi.restoreAllMocks();
+
+    expect(await poll(service, 20, 5)).toEqual([120, 55]);
     await service.destroy(true);
   });
 });

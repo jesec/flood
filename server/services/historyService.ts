@@ -6,7 +6,10 @@ import type {TransferHistory, TransferSummary} from '@shared/types/TransferData'
 
 import config from '../../config';
 import HistoryEra from '../models/HistoryEra';
+import {createLogger} from '../util/logger';
 import BaseService from './BaseService';
+
+const logger = createLogger('history-service');
 
 type HistoryServiceEvents = {
   TRANSFER_SUMMARY_FULL_UPDATE: (payload: {id: number; summary: TransferSummary}) => void;
@@ -86,28 +89,38 @@ class HistoryService extends BaseService<HistoryServiceEvents> {
   }
 
   private loadTotals = async (): Promise<void> => {
-    const doc = await this.totalsDB.findOneAsync<TransferTotals & {client: string}>({_id: 'totals'}).catch(() => null);
+    const doc = await this.totalsDB
+      .findOneAsync<TransferTotals & {client: string}>({_id: 'totals'})
+      .catch((error: unknown) => {
+        logger.warn({err: error}, 'Failed to load transfer totals, starting from zero');
+        return null;
+      });
     // Totals from another torrent client instance are meaningless, start over
     if (doc != null && doc.client === clientFingerprint(this.user.client)) {
       this.totals = {downBase: doc.downBase, upBase: doc.upBase, downLast: doc.downLast, upLast: doc.upLast};
+    } else {
+      this.totals = {downBase: 0, upBase: 0, downLast: 0, upLast: 0};
     }
   };
 
   private persistTotals = async (): Promise<void> => {
     this.totalsLastPersisted = Date.now();
-    await this.totalsDB
-      .updateAsync(
-        {_id: 'totals'},
-        {$set: {...this.totals, client: clientFingerprint(this.user.client)}},
-        {upsert: true},
-      )
-      .catch(() => undefined);
+    await this.totalsDB.updateAsync(
+      {_id: 'totals'},
+      {$set: {...this.totals, client: clientFingerprint(this.user.client)}},
+      {upsert: true},
+    );
   };
 
   async resetTransferTotals(): Promise<void> {
-    const {downLast, upLast} = this.totals;
+    const previous = this.totals;
+    const {downLast, upLast} = previous;
     this.totals = {downBase: 0, upBase: 0, downLast: 0, upLast: 0};
-    await this.persistTotals();
+    // The reset must be durable: on failure keep the previous totals and report the error
+    await this.persistTotals().catch((error: unknown) => {
+      this.totals = previous;
+      throw error;
+    });
     this.transferSummary = {...this.transferSummary, downTotal: downLast, upTotal: upLast};
     this.emit('TRANSFER_SUMMARY_FULL_UPDATE', {summary: this.transferSummary, id: Date.now()});
   }
@@ -136,7 +149,9 @@ class HistoryService extends BaseService<HistoryServiceEvents> {
     this.totals = totals;
 
     if (carried || Date.now() - this.totalsLastPersisted >= TOTALS_PERSIST_INTERVAL) {
-      await this.persistTotals();
+      await this.persistTotals().catch((error: unknown) => {
+        logger.warn({err: error}, 'Failed to persist transfer totals');
+      });
     }
 
     const nextTransferSummary: TransferSummary = {

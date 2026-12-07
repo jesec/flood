@@ -1,5 +1,6 @@
 import axios from 'axios';
 
+import AlertStore from '@client/stores/AlertStore';
 import ClientStatusStore from '@client/stores/ClientStatusStore';
 import ConfigStore from '@client/stores/ConfigStore';
 import DiskUsageStore from '@client/stores/DiskUsageStore';
@@ -77,12 +78,8 @@ const FloodActions = {
 
   resetTransferTotals: () =>
     axios.delete(`${baseURI}api/history/totals`).then(
-      () => {
-        // do nothing.
-      },
-      () => {
-        // do nothing.
-      },
+      () => AlertStore.add({id: 'alert.transfer.totals.reset', type: 'success'}),
+      () => AlertStore.add({id: 'general.error.unknown', type: 'error'}),
     ),
 
   closeActivityStream() {
