@@ -13,7 +13,7 @@
 
 ## 3. Integration verification
 
-- [ ] 3.1 Run `pnpm exec vitest run --project rtorrent`, `pnpm run check-types`, and `pnpm run lint`. Verify all pass.
+- [x] 3.1 Run `pnpm exec vitest run --project rtorrent`, `pnpm run check-types`, and `pnpm run lint`. Verify all pass.
 
 ## Workflow follow-up
 
