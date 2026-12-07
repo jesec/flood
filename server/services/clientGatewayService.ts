@@ -5,6 +5,7 @@ import type {
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 import type {
   CheckTorrentsOptions,
@@ -207,6 +208,13 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
   getClientSettings(): Promise<ClientSettings>;
 
   /**
+   * Gets the capabilities of the connected client instance
+   *
+   * @return - Resolves with ClientCapabilities or rejects with error.
+   */
+  getCapabilities(): Promise<ClientCapabilities>;
+
+  /**
    * Sets settings of the torrent client
    *
    * @param settings - Settings to be set.
@@ -277,6 +285,8 @@ abstract class BaseClientGatewayService extends BaseService<ClientGatewayService
 
     throw error;
   };
+
+  abstract getCapabilities(): Promise<ClientCapabilities>;
 
   abstract testGateway(): Promise<void>;
 }

@@ -8,6 +8,7 @@ import type {
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {RTorrentConnectionSettings} from '@shared/schema/ClientConnectionSettings';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 import type {
@@ -37,6 +38,7 @@ import {cleanupEmptyDirectories, isAllowedPath, removeDirectoryIfEmpty, sanitize
 import {getComment, setCompleted, setTrackers} from '../../util/torrentFileUtil';
 import BaseClientGatewayService, {type ClientGatewayService} from '../clientGatewayService';
 import * as geoip from '../geoip';
+import {resolveRTorrentCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
 import {
   clientSettingMethodCallConfigs,
@@ -134,7 +136,7 @@ async function fetchAvailableMethodCalls(
     methodList,
     clientSetting: resolveMethodCallConfigs(clientSettingMethodCallConfigs, methodList),
     torrentContent: getAvailableMethodCalls(getMethodCalls(torrentContentMethodCallConfigs)),
-    torrentList: getAvailableMethodCalls(getMethodCalls(torrentListMethodCallConfigs)),
+    torrentList: getMethodCalls(torrentListMethodCallConfigs, methodList),
     torrentPeer: getAvailableMethodCalls(getMethodCalls(torrentPeerMethodCallConfigs)),
     torrentTracker: getAvailableMethodCalls(getMethodCalls(torrentTrackerMethodCallConfigs)),
     transferSummary: resolveMethodCallConfigs(transferSummaryMethodCallConfigs, methodList),
@@ -145,9 +147,13 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
   clientRequestManager: ClientRequestManager;
   availableMethodCalls: AvailableMethodCalls;
 
-  constructor(user: UserInDatabase, availableMethodCalls: AvailableMethodCalls) {
+  constructor(
+    user: UserInDatabase,
+    clientRequestManager: ClientRequestManager,
+    availableMethodCalls: AvailableMethodCalls,
+  ) {
     super(user);
-    this.clientRequestManager = new ClientRequestManager(user.client as RTorrentConnectionSettings);
+    this.clientRequestManager = clientRequestManager;
     this.availableMethodCalls = availableMethodCalls;
   }
 
@@ -157,7 +163,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
     if (availableMethodCalls == null) {
       availableMethodCalls = EMPTY_METHOD_CALLS;
     }
-    return new RTorrentClientGatewayService(user, availableMethodCalls);
+    return new RTorrentClientGatewayService(user, clientRequestManager, availableMethodCalls);
   }
 
   // workaround: rTorrent instances might reject large d.multicall2 JSON-RPC requests
@@ -177,7 +183,17 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
       this.clientRequestManager.isJSONCapable = false;
       return this.clientRequestManager
         .methodCall('d.multicall2', methodCalls)
-        .then(this.processClientRequestSuccess, this.processRTorrentRequestError);
+        .then(this.processClientRequestSuccess, this.processRTorrentRequestError)
+        .catch((fallbackError: RPCError) => {
+          if (fallbackError?.code === -501) {
+            throw new Error(
+              `rTorrent rejected the JSON-RPC torrent list request (${(error as RPCError).message}) ` +
+                'and was built without XML-RPC support, so the fallback failed. ' +
+                'Rebuild rTorrent with --with-xmlrpc-tinyxml2 or --with-xmlrpc-c.',
+            );
+          }
+          throw fallbackError;
+        });
     }
   }
 
@@ -214,6 +230,8 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
   }: Required<AddTorrentByFileOptions>): Promise<string[]> {
     await fs.promises.mkdir(destination, {recursive: true});
 
+    const {sequential} = await this.getCapabilities();
+
     let processedFiles: string[] = files;
     if (isCompleted) {
       processedFiles = (
@@ -232,7 +250,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
     const additionalCalls = getAddTorrentPropertiesCalls({
       destination,
       isBasePath,
-      isSequential,
+      isSequential: isSequential && sequential,
       isInitialSeeding,
       tags,
     });
@@ -288,6 +306,8 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
   }: Required<AddTorrentByURLOptions>): Promise<string[]> {
     await fs.promises.mkdir(destination, {recursive: true});
 
+    const {sequential} = await this.getCapabilities();
+
     const {files, urls} = await fetchUrls(inputUrls, cookies);
 
     if (!files[0] && !urls[0]) {
@@ -299,7 +319,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
     const additionalCalls = getAddTorrentPropertiesCalls({
       destination,
       isBasePath,
-      isSequential,
+      isSequential: isSequential && sequential,
       isInitialSeeding,
       tags,
     });
@@ -586,8 +606,25 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
     const contentPaths = new Set<string>();
 
     if (deleteData) {
+      // Whether a torrent owns its directory cannot be inferred from how many files it has:
+      // a multi-file torrent may contain only one. Fall back to that guess if rTorrent cannot answer.
+      const isMultiFile = await this.clientRequestManager
+        .methodCall('system.multicall', [
+          hashes.map((hash) => {
+            return {
+              methodName: 'd.is_multi_file',
+              params: [hash],
+            };
+          }),
+        ])
+        .then(this.processClientRequestSuccess, this.processRTorrentRequestError)
+        .then((responses: string[][]): boolean[] =>
+          responses.map((response) => (typeof response === 'number' ? response !== 0 : response?.[0] !== '0')),
+        )
+        .catch(() => undefined);
+
       await Promise.all(
-        hashes.map((hash) => {
+        hashes.map((hash, index) => {
           const {directory} = this.services?.torrentService.getTorrent(hash) || {};
 
           if (directory == null) {
@@ -595,7 +632,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
           }
 
           return this.getTorrentContents(hash).then((contents) => {
-            if (contents.length > 1) {
+            if (isMultiFile?.[index] ?? contents.length > 1) {
               contents.map((content) => {
                 const relativePathSegments = path.normalize(content.path).split(path.sep);
 
@@ -638,7 +675,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
 
     // Try to remove empty directories
     for (const directoryPath of directoryPaths) {
-      await fs.promises.rmdir(directoryPath).catch(() => undefined);
+      await removeDirectoryIfEmpty(directoryPath);
     }
   }
 
@@ -937,6 +974,10 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
       .methodCall('session.path', [''])
       .then(this.processClientRequestSuccess, this.processRTorrentRequestError)
       .then((response) => ({path: response, case: 'upper'}));
+  }
+
+  async getCapabilities(): Promise<ClientCapabilities> {
+    return resolveRTorrentCapabilities(this.availableMethodCalls);
   }
 
   async getClientSettings(): Promise<ClientSettings> {

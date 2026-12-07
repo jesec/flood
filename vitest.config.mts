@@ -14,6 +14,7 @@ const baseTestConfig = {
   testTimeout: 60000,
   hookTimeout: 60000,
   fileParallelism: false,
+  globalSetup: 'server/.jest/globalSetup.js',
 };
 
 export default defineConfig({
@@ -41,10 +42,27 @@ export default defineConfig({
         },
         test: {
           ...baseTestConfig,
+          name: 'app',
+          setupFiles: ['server/.jest/mock.setup.js'],
+          include: [
+            'server/routes/api/**/*.test.ts',
+            'server/services/*.test.ts',
+            'server/services/Deluge/**/*.test.ts',
+            'server/services/Neptune/**/*.test.ts',
+            'server/util/**/*.test.ts',
+          ],
+          exclude: ['server/routes/api/auth.test.ts'],
+        },
+      }),
+      defineProject({
+        resolve: {
+          tsconfigPaths: true,
+        },
+        test: {
+          ...baseTestConfig,
           name: 'qbittorrent',
           setupFiles: ['server/.jest/qbittorrent.setup.js'],
-          include: ['server/**/*.test.ts'],
-          exclude: ['server/routes/api/auth.test.ts'],
+          include: ['server/services/qBittorrent/**/*.test.ts'],
         },
       }),
       defineProject({
@@ -55,8 +73,7 @@ export default defineConfig({
           ...baseTestConfig,
           name: 'rtorrent',
           setupFiles: ['server/.jest/rtorrent.setup.js'],
-          include: ['server/**/*.test.ts'],
-          exclude: ['server/routes/api/auth.test.ts'],
+          include: ['server/services/rTorrent/**/*.test.ts'],
         },
       }),
       defineProject({
@@ -67,8 +84,7 @@ export default defineConfig({
           ...baseTestConfig,
           name: 'transmission',
           setupFiles: ['server/.jest/transmission.setup.js'],
-          include: ['server/**/*.test.ts'],
-          exclude: ['server/routes/api/auth.test.ts'],
+          include: ['server/services/Transmission/**/*.test.ts'],
         },
       }),
     ],
