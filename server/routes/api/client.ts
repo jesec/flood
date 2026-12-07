@@ -9,6 +9,7 @@ import {boolean, strictObject, z} from 'zod';
 
 import {getRequiredAuthContext} from '../../middleware/authenticate';
 import requireAdmin from '../../middleware/requireAdmin';
+import DelugeClientGatewayService from '../../services/Deluge/clientGatewayService';
 
 const SAFE_CLIENT_SETTINGS: Array<keyof ClientSettings> = ['throttleGlobalDownSpeed', 'throttleGlobalUpSpeed'];
 
@@ -53,6 +54,28 @@ const clientRoutes = async (fastify: FastifyInstance) => {
     async (req): Promise<ClientCapabilities> => {
       const authedContext = getRequiredAuthContext(req);
       return authedContext.services.clientGatewayService.getCapabilities();
+    },
+  );
+
+  typedFastify.get(
+    '/labels',
+    {
+      schema: {
+        summary: 'List native labels',
+        description: 'List the labels configured in the connected Deluge client.',
+        tags: ['Client'],
+        security: [{User: []}],
+        response: {
+          200: z.array(z.string()),
+        },
+      },
+    },
+    async (req): Promise<string[]> => {
+      const {clientGatewayService} = getRequiredAuthContext(req).services;
+      if (!(clientGatewayService instanceof DelugeClientGatewayService)) {
+        throw new Error('The connected client does not expose native labels.');
+      }
+      return clientGatewayService.getNativeLabels();
     },
   );
 

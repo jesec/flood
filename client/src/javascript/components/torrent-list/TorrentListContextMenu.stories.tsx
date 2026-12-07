@@ -105,7 +105,7 @@ export const Transmission: Story = {
   },
 };
 
-export const Deluge: Story = {
+export const DelugeWithoutLabels: Story = {
   ...withCapabilities({
     client: 'Deluge',
     tags: false,
@@ -121,5 +121,15 @@ export const Deluge: Story = {
     expect(canvas.queryByText('Priority')).not.toBeInTheDocument();
     expect(canvas.queryByText('High')).not.toBeInTheDocument();
     expect(canvas.queryByText('Move to Top')).not.toBeInTheDocument();
+  },
+};
+
+export const DelugeWithLabels: Story = {
+  ...withCapabilities({client: 'Deluge', tags: true, tagLimit: 1, torrentPriority: 'none'}),
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+
+    await expect(canvas.findByText('Set Tags')).resolves.toBeInTheDocument();
+    expect(canvas.queryByText('Priority')).not.toBeInTheDocument();
   },
 };

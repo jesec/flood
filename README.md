@@ -21,6 +21,15 @@ Flood is a monitoring service for various torrent clients. It's a Node.js servic
 
 For now, rakshasa/rtorrent and jesec/rtorrent are both supported.
 
+##### Deluge Notes
+
+Enable Deluge's bundled **Label** plugin to use native labels as Flood tags. Each torrent can have one label. To assign a
+label from an RSS rule, create it in Deluge or Flood first. Rules continue downloading if their saved label is unavailable.
+
+After toggling the plugin in Deluge, return focus to the Flood window to refresh the available controls. If the window
+already has focus, reload the page. Open the tag selector again to refresh the list of native labels. The sidebar reserves
+the name `untagged` for its untagged filter, so use a different label name if you want to filter by it.
+
 #### Integrating with Flood
 
 Flood provides an OpenAPI specification and interactive Swagger UI for API documentation:

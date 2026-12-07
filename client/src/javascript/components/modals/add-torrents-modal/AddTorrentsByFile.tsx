@@ -3,6 +3,7 @@ import {observer} from 'mobx-react-lite';
 import {useLingui} from '@lingui/react';
 
 import {Form, FormHandle, FormRow} from '@client/ui';
+import {parseTorrentTags} from '@client/util/confirmTorrentTags';
 import {saveAddTorrentsUserPreferences} from '@client/util/userPreferences';
 import SettingStore from '@client/stores/SettingStore';
 import TorrentActions from '@client/actions/TorrentActions';
@@ -48,21 +49,23 @@ const AddTorrentsByFile: FC = observer(() => {
           }}
         />
       </FormRow>
-      <FormRow>
-        <TagSelect
-          label={i18n._('torrents.add.tags')}
-          id="tags"
-          onTagSelected={(tags) => {
-            if (textboxRef.current != null) {
-              const suggestedPath = SettingStore.floodSettings.torrentDestinations?.[tags[0]];
-              if (typeof suggestedPath === 'string' && textboxRef.current != null) {
-                textboxRef.current.value = suggestedPath;
-                textboxRef.current.dispatchEvent(new Event('input', {bubbles: true}));
+      {capabilities?.tags && (
+        <FormRow>
+          <TagSelect
+            label={i18n._('torrents.add.tags')}
+            id="tags"
+            onTagSelected={(tags) => {
+              if (textboxRef.current != null) {
+                const suggestedPath = SettingStore.floodSettings.torrentDestinations?.[tags[0]];
+                if (typeof suggestedPath === 'string' && textboxRef.current != null) {
+                  textboxRef.current.value = suggestedPath;
+                  textboxRef.current.dispatchEvent(new Event('input', {bubbles: true}));
+                }
               }
-            }
-          }}
-        />
-      </FormRow>
+            }}
+          />
+        </FormRow>
+      )}
       <FilesystemBrowserTextbox
         id="destination"
         label={i18n._('torrents.add.destination.label')}
@@ -94,7 +97,7 @@ const AddTorrentsByFile: FC = observer(() => {
             return;
           }
 
-          const tagsArray = tags != null ? tags.split(',').filter((tag) => tag.length > 0) : undefined;
+          const tagsArray = parseTorrentTags(tags);
 
           TorrentActions.addTorrentsByFiles({
             files: filesData,
@@ -104,15 +107,19 @@ const AddTorrentsByFile: FC = observer(() => {
             isCompleted,
             isSequential,
             start,
-          }).then(() => {
+          }).then((submitted) => {
+            if (submitted === false) {
+              setIsAddingTorrents(false);
+              return;
+            }
             UIStore.setActiveModal(null);
-          });
 
-          saveAddTorrentsUserPreferences({
-            start,
-            destination,
-            tags: tagsArray,
-            tab: 'by-file',
+            saveAddTorrentsUserPreferences({
+              start,
+              destination,
+              tags: tagsArray,
+              tab: 'by-file',
+            });
           });
         }}
         isAddingTorrents={isAddingTorrents}

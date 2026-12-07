@@ -8,6 +8,7 @@ export interface FormElementAddonProps {
   addonPlacement?: 'before' | 'after';
   addonIndex?: number;
   className?: string;
+  ariaLabel?: string;
   isInteractive?: boolean;
   type?: 'icon';
   onClick?: () => void;
@@ -19,6 +20,7 @@ const FormElementAddon: FC<FormElementAddonProps> = ({
   addonPlacement,
   addonIndex,
   className,
+  ariaLabel,
   isInteractive = false,
   onClick,
 }: FormElementAddonProps) => {
@@ -42,6 +44,7 @@ const FormElementAddon: FC<FormElementAddonProps> = ({
         },
       })}`}
       role="button"
+      aria-label={ariaLabel}
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => {

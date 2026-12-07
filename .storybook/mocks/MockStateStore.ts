@@ -29,6 +29,7 @@ interface MockState {
   torrents: Record<string, TorrentProperties>;
   settings: FloodSettings;
   clientCapabilities: ClientCapabilities;
+  nativeLabels: string[];
   clientSettings: ClientSettings;
   speedLimits: {download: number; upload: number};
   notifications: Notification[];
@@ -62,6 +63,7 @@ class MockStateStore {
       torrents: keyTorrentsByHash(MOCK_TORRENT_STATES),
       settings: {...MOCK_FLOOD_SETTINGS},
       clientCapabilities: {...MOCK_CLIENT_CAPABILITIES},
+      nativeLabels: [],
       clientSettings: {...MOCK_CLIENT_SETTINGS},
       speedLimits: {...MOCK_SPEED_LIMITS},
       notifications: [...MOCK_NOTIFICATIONS],
@@ -337,6 +339,7 @@ class MockStateStore {
       torrents: defaultTorrents,
       settings: {...MOCK_FLOOD_SETTINGS},
       clientCapabilities: {...MOCK_CLIENT_CAPABILITIES},
+      nativeLabels: [],
       clientSettings: {...MOCK_CLIENT_SETTINGS},
       speedLimits: {...MOCK_SPEED_LIMITS},
       notifications: [],

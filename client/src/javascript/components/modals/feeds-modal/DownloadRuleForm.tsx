@@ -1,4 +1,5 @@
 import {FC} from 'react';
+import {observer} from 'mobx-react-lite';
 import {Trans, useLingui} from '@lingui/react';
 
 import {
@@ -14,6 +15,7 @@ import {
 } from '@client/ui';
 import {CheckmarkThick} from '@client/ui/icons';
 import FeedStore from '@client/stores/FeedStore';
+import SettingStore from '@client/stores/SettingStore';
 
 import type {AddRuleOptions} from '@shared/types/api/feed-monitor';
 
@@ -116,6 +118,7 @@ const DownloadRuleForm: FC<DownloadRuleFormProps> = ({
           label={i18n._('feeds.apply.tags')}
           placeholder={i18n._('feeds.tags')}
           defaultValue={rule.tags}
+          readOnly={!SettingStore.clientCapabilities?.tags}
         />
       </FormRow>
       <FormRow align="end" justify="end">
@@ -134,4 +137,4 @@ const DownloadRuleForm: FC<DownloadRuleFormProps> = ({
   );
 };
 
-export default DownloadRuleForm;
+export default observer(DownloadRuleForm);

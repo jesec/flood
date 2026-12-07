@@ -7,7 +7,7 @@ import {normalizeTorrentUrl} from '@server/util/torrentUrlUtil';
 import {CreateTorrentOptionsSchema} from '@shared/types/api/torrents';
 import {create as contentDisposition} from 'content-disposition';
 import type {CreateTorrentOptions, TorrentInput} from 'create-torrent';
-import type {FastifyInstance} from 'fastify';
+import type {FastifyInstance, FastifyReply, FastifyRequest} from 'fastify';
 import {ZodTypeProvider} from 'fastify-type-provider-zod';
 import mime from 'mime-types';
 import sanitize from 'sanitize-filename';
@@ -35,6 +35,8 @@ import {UnauthorizedError} from '../../errors';
 import {authWithContentToken, getAuthContext, getRequiredAuthContext} from '../../middleware/authenticate';
 import {getTempPath} from '../../models/TemporaryStorage';
 import type {ServiceInstances} from '../../services';
+import type {AddTorrentTagOptions} from '../../services/clientGatewayService';
+import DelugeClientGatewayService from '../../services/Deluge/clientGatewayService';
 import {asyncFilter} from '../../util/async';
 import {getContentToken} from '../../util/authUtil';
 import {
@@ -98,6 +100,14 @@ const getDestination = async (
 
   return sanitizedPath;
 };
+
+const getAddTagOptions = (request: FastifyRequest, reply: FastifyReply): AddTorrentTagOptions => ({
+  allowCreateLabel: request.headers['x-flood-create-deluge-label'] === 'true',
+  onTagError: (error) => {
+    request.log.warn({err: error}, 'Torrent label could not be applied');
+    reply.header('x-flood-torrent-tag-warning', 'true');
+  },
+});
 
 const torrentsRoutes = async (fastify: FastifyInstance) => {
   const typedFastify = fastify.withTypeProvider<ZodTypeProvider>();
@@ -182,17 +192,20 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         return reply.status(403).send({code, message});
       }
 
-      const response = await authedContext.services.clientGatewayService.addTorrentsByURL({
-        urls: normalizedUrls,
-        cookies: cookies != null ? cookies : {},
-        destination: finalDestination,
-        tags: tags ?? [],
-        isBasePath: isBasePath ?? false,
-        isCompleted: isCompleted ?? false,
-        isSequential: isSequential ?? false,
-        isInitialSeeding: isInitialSeeding ?? false,
-        start: start ?? false,
-      });
+      const response = await authedContext.services.clientGatewayService.addTorrentsByURL(
+        {
+          urls: normalizedUrls,
+          cookies: cookies != null ? cookies : {},
+          destination: finalDestination,
+          tags: tags ?? [],
+          isBasePath: isBasePath ?? false,
+          isCompleted: isCompleted ?? false,
+          isSequential: isSequential ?? false,
+          isInitialSeeding: isInitialSeeding ?? false,
+          start: start ?? false,
+        },
+        getAddTagOptions(request, reply),
+      );
 
       authedContext.services.torrentService.fetchTorrentList();
       if (response.length === 0) {
@@ -237,16 +250,19 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         return reply.status(403).send({code, message});
       }
 
-      const response = await authedContext.services.clientGatewayService.addTorrentsByFile({
-        files,
-        destination: finalDestination,
-        tags: tags ?? [],
-        isBasePath: isBasePath ?? false,
-        isCompleted: isCompleted ?? false,
-        isSequential: isSequential ?? false,
-        isInitialSeeding: isInitialSeeding ?? false,
-        start: start ?? false,
-      });
+      const response = await authedContext.services.clientGatewayService.addTorrentsByFile(
+        {
+          files,
+          destination: finalDestination,
+          tags: tags ?? [],
+          isBasePath: isBasePath ?? false,
+          isCompleted: isCompleted ?? false,
+          isSequential: isSequential ?? false,
+          isInitialSeeding: isInitialSeeding ?? false,
+          start: start ?? false,
+        },
+        getAddTagOptions(request, reply),
+      );
 
       authedContext.services.torrentService.fetchTorrentList();
       if (response.length === 0) {
@@ -303,21 +319,27 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
           : undefined,
       });
 
-      await authedContext.services.clientGatewayService
-        .addTorrentsByFile({
-          files: [torrent.toString('base64')],
-          destination: (await fs.promises.lstat(sanitizedPath)).isDirectory()
-            ? sanitizedPath
-            : path.dirname(sanitizedPath),
-          tags: tags ?? [],
-          isBasePath: true,
-          isCompleted: true,
-          isSequential: false,
-          isInitialSeeding: isInitialSeeding ?? false,
-          start: start ?? false,
-        })
-        .catch(() => {
-          // do nothing.
+      const {clientGatewayService} = authedContext.services;
+      await clientGatewayService
+        .addTorrentsByFile(
+          {
+            files: [torrent.toString('base64')],
+            destination: (await fs.promises.lstat(sanitizedPath)).isDirectory()
+              ? sanitizedPath
+              : path.dirname(sanitizedPath),
+            tags: tags ?? [],
+            isBasePath: true,
+            isCompleted: true,
+            isSequential: false,
+            isInitialSeeding: isInitialSeeding ?? false,
+            start: start ?? false,
+          },
+          getAddTagOptions(request, reply),
+        )
+        .catch((error: unknown) => {
+          if (tags?.length && clientGatewayService instanceof DelugeClientGatewayService) {
+            throw error;
+          }
         });
 
       return reply
@@ -560,7 +582,10 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
     },
     async (request) => {
       const authedContext = getRequiredAuthContext(request);
-      await authedContext.services.clientGatewayService.setTorrentsTags(request.body);
+      await authedContext.services.clientGatewayService.setTorrentsTags(
+        request.body,
+        request.headers['x-flood-create-deluge-label'] === 'true',
+      );
       authedContext.services.torrentService.fetchTorrentList();
     },
   );

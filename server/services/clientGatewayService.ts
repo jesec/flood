@@ -38,6 +38,12 @@ type ClientGatewayServiceEvents = {
   PROCESS_TORRENT: (torrentProperties: TorrentProperties) => void;
 };
 
+export interface AddTorrentTagOptions {
+  allowCreateLabel?: boolean;
+  bestEffort?: boolean;
+  onTagError?: (error: unknown) => void;
+}
+
 export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceEvents> {
   errorCount: number;
   retryTimer?: NodeJS.Timeout | null;
@@ -48,7 +54,7 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
    * @param options - An object of options...
    * @return - Resolves with an array of hashes of added torrents or rejects with error.
    */
-  addTorrentsByFile(options: Required<AddTorrentByFileOptions>): Promise<string[]>;
+  addTorrentsByFile(options: Required<AddTorrentByFileOptions>, tagOptions?: AddTorrentTagOptions): Promise<string[]>;
 
   /**
    * Adds torrents by URL
@@ -56,7 +62,7 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
    * @param options - An object of options...
    * @return - Resolves with an array of hashes of added torrents or rejects with error.
    */
-  addTorrentsByURL(options: Required<AddTorrentByURLOptions>): Promise<string[]>;
+  addTorrentsByURL(options: Required<AddTorrentByURLOptions>, tagOptions?: AddTorrentTagOptions): Promise<string[]>;
 
   /**
    * Checks torrents
@@ -144,7 +150,7 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
    * @param options - An object of options...
    * @return - Rejects with error.
    */
-  setTorrentsTags(options: SetTorrentsTagsOptions): Promise<void>;
+  setTorrentsTags(options: SetTorrentsTagsOptions, allowCreateLabel?: boolean): Promise<void>;
 
   /**
    * Sets trackers of torrents
