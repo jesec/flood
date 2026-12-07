@@ -394,7 +394,7 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
           {},
           ...(await Promise.all(
             torrents.map(async (torrent) => {
-              const percentComplete = (torrent.haveValid / torrent.totalSize) * 100;
+              const percentComplete = torrent.sizeWhenDone > 0 ? (torrent.haveValid / torrent.sizeWhenDone) * 100 : 0;
               const ratio =
                 torrent.downloadedEver === 0
                   ? torrent.uploadedEver / torrent.totalSize
