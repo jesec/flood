@@ -43,7 +43,7 @@ import {isApiVersionAtLeast} from './util/apiVersionCheck';
 import {
   getTorrentPeerPropertiesFromFlags,
   getTorrentStatusFromState,
-  getTorrentTrackerTypeFromURL,
+  processTorrentTracker,
 } from './util/torrentPropertiesUtil';
 
 class QBittorrentClientGatewayService extends BaseClientGatewayService implements ClientGatewayService {
@@ -273,12 +273,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
       .then((trackers) => {
         return trackers
           .filter((tracker) => tracker.status !== QBittorrentTorrentTrackerStatus.DISABLED)
-          .map((tracker) => {
-            return {
-              url: tracker.url,
-              type: getTorrentTrackerTypeFromURL(tracker.url),
-            };
-          });
+          .map(processTorrentTracker);
       });
   }
 

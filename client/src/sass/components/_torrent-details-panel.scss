@@ -410,5 +410,9 @@ $torrent-details--tags--foreground: #1a2028;
       overflow-wrap: anywhere;
       text-wrap: balance;
     }
+
+    &--message {
+      overflow-wrap: anywhere;
+    }
   }
 }

@@ -12,7 +12,7 @@ import {ZodTypeProvider} from 'fastify-type-provider-zod';
 import mime from 'mime-types';
 import sanitize from 'sanitize-filename';
 import tar, {Pack} from 'tar-fs';
-import {strictObject, string, z} from 'zod';
+import {array, strictObject, string, z} from 'zod';
 
 import {
   addTorrentByFileSchema,
@@ -29,6 +29,7 @@ import {
   setTorrentsTrackersSchema,
   startTorrentsSchema,
   stopTorrentsSchema,
+  torrentTrackerSchema,
 } from '../../../shared/schema/api/torrents';
 import {UnauthorizedError} from '../../errors';
 import {authWithContentToken, getAuthContext, getRequiredAuthContext} from '../../middleware/authenticate';
@@ -1162,7 +1163,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         security: [{User: []}],
         params: hashParamSchema,
         response: {
-          200: z.unknown(),
+          200: array(torrentTrackerSchema),
           500: errorResponseSchema,
         },
       },

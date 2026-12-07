@@ -20,6 +20,7 @@ import {
   MOCK_TORRENT_PEERS,
   MOCK_TORRENT_SPEEDS,
   MOCK_TORRENT_TRACKER_LIST,
+  MOCK_TORRENT_TRACKER_LIST_URL_ONLY,
 } from './_fixtures';
 import mockStateStore from './MockStateStore';
 
@@ -468,7 +469,7 @@ const TorrentActions = {
 
   fetchTorrentTrackers: (hash: string): Promise<Array<TorrentTracker> | null> => {
     console.log('[MockTorrentActions] Fetching trackers for torrent:', hash);
-    return Promise.resolve(MOCK_TORRENT_TRACKER_LIST);
+    return Promise.resolve(hash === 'URLONLY' ? MOCK_TORRENT_TRACKER_LIST_URL_ONLY : MOCK_TORRENT_TRACKER_LIST);
   },
 
   fetchMediainfo: (hash: string): Promise<{output: string}> => {

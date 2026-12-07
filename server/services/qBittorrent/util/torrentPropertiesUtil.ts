@@ -1,8 +1,9 @@
 import type {TorrentProperties} from '../../../../shared/types/Torrent';
 import {TorrentPeer} from '../../../../shared/types/TorrentPeer';
 import type {TorrentTracker} from '../../../../shared/types/TorrentTracker';
-import {TorrentTrackerType} from '../../../../shared/types/TorrentTracker';
-import type {QBittorrentTorrentState} from '../types/QBittorrentTorrentsMethods';
+import {TorrentTrackerStatus, TorrentTrackerType} from '../../../../shared/types/TorrentTracker';
+import type {QBittorrentTorrentState, QBittorrentTorrentTracker} from '../types/QBittorrentTorrentsMethods';
+import {QBittorrentTorrentTrackerStatus} from '../types/QBittorrentTorrentsMethods';
 
 export const getTorrentPeerPropertiesFromFlags = (flags: string): Pick<TorrentPeer, 'isEncrypted' | 'isIncoming'> => {
   const flagsArray = flags.split(' ');
@@ -23,6 +24,50 @@ export const getTorrentTrackerTypeFromURL = (url: string): TorrentTracker['type'
   }
 
   return TorrentTrackerType.DHT;
+};
+
+export const processTorrentTracker = (tracker: QBittorrentTorrentTracker): TorrentTracker => {
+  const {url, status, tier, num_seeds, num_leeches, num_downloaded, msg} = tracker;
+  const torrentTracker: TorrentTracker = {
+    url,
+    type: getTorrentTrackerTypeFromURL(url),
+  };
+
+  switch (status) {
+    case QBittorrentTorrentTrackerStatus.NOT_CONTACTED:
+      torrentTracker.status = TorrentTrackerStatus.NOT_CONTACTED;
+      break;
+    case QBittorrentTorrentTrackerStatus.CONTACTED:
+      torrentTracker.status = TorrentTrackerStatus.WORKING;
+      break;
+    case QBittorrentTorrentTrackerStatus.UPDATING:
+      torrentTracker.status = TorrentTrackerStatus.UPDATING;
+      break;
+    case QBittorrentTorrentTrackerStatus.ERROR:
+      torrentTracker.status = TorrentTrackerStatus.ERROR;
+      break;
+    default:
+      break;
+  }
+
+  // qBittorrent reports unknown counts as -1.
+  if (tier >= 0) {
+    torrentTracker.tier = tier;
+  }
+  if (num_seeds >= 0) {
+    torrentTracker.seeds = num_seeds;
+  }
+  if (num_leeches >= 0) {
+    torrentTracker.leechers = num_leeches;
+  }
+  if (num_downloaded >= 0) {
+    torrentTracker.downloads = num_downloaded;
+  }
+  if (msg) {
+    torrentTracker.message = msg;
+  }
+
+  return torrentTracker;
 };
 
 /**

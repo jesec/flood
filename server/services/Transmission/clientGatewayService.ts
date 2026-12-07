@@ -28,7 +28,6 @@ import type {TransferSummary} from '@shared/types/TransferData';
 
 import {TorrentPriority} from '../../../shared/types/Torrent';
 import {TorrentContentPriority} from '../../../shared/types/TorrentContent';
-import {TorrentTrackerType} from '../../../shared/types/TorrentTracker';
 import {fetchUrls} from '../../util/fetchUtil';
 import {getDomainsFromURLs} from '../../util/torrentPropertiesUtil';
 import BaseClientGatewayService, {type ClientGatewayService} from '../clientGatewayService';
@@ -229,10 +228,9 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
           throw new Error();
         }
 
-        const torrentTrackers: Array<TorrentTracker> = torrent.trackerStats.map((tracker) => ({
-          url: tracker.announce,
-          type: tracker.announce.startsWith('udp') ? TorrentTrackerType.UDP : TorrentTrackerType.HTTP,
-        }));
+        const torrentTrackers: Array<TorrentTracker> = torrent.trackerStats.map(
+          torrentPropertiesUtil.processTorrentTracker,
+        );
 
         return torrentTrackers;
       });

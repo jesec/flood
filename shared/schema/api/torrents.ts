@@ -1,7 +1,21 @@
 import type {infer as zodInfer} from 'zod';
-import {array, boolean, literal, number, record, strictObject, string} from 'zod';
+import {array, boolean, literal, number, record, strictObject, string, z} from 'zod';
 
+import {TorrentTrackerStatus, TorrentTrackerType} from '../../types/TorrentTracker';
 import {tagSchema, tagsSchema} from './tags';
+
+// GET /api/torrents/{hash}/trackers
+export const torrentTrackerSchema = strictObject({
+  url: string(),
+  type: z.enum(TorrentTrackerType),
+  tier: number().optional(),
+  status: z.enum(TorrentTrackerStatus).optional(),
+  seeds: number().optional(),
+  leechers: number().optional(),
+  downloads: number().optional(),
+  nextAnnounce: number().optional(),
+  message: string().optional(),
+});
 
 // POST /api/torrents/add-urls
 export const addTorrentByURLSchema = strictObject({

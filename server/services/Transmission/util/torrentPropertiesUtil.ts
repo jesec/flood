@@ -1,6 +1,13 @@
 import type {TorrentProperties} from '../../../../shared/types/Torrent';
-import type {TransmissionTorrentProperties} from '../types/TransmissionTorrentsMethods';
+import type {TorrentTracker} from '../../../../shared/types/TorrentTracker';
+import {TorrentTrackerStatus, TorrentTrackerType} from '../../../../shared/types/TorrentTracker';
+import type {
+  TransmissionTorrentProperties,
+  TransmissionTorrentTrackerStats,
+} from '../types/TransmissionTorrentsMethods';
 import {TransmissionTorrentError, TransmissionTorrentStatus} from '../types/TransmissionTorrentsMethods';
+
+const TRACKER_ANNOUNCE_STATE_ACTIVE = 3;
 
 const getTorrentStatus = (
   properties: Pick<
@@ -61,4 +68,54 @@ const getTorrentStatus = (
   return statuses;
 };
 
-export default {getTorrentStatus};
+export const processTorrentTracker = (tracker: TransmissionTorrentTrackerStats): TorrentTracker => {
+  const {
+    announce,
+    announceState,
+    downloadCount,
+    hasAnnounced,
+    lastAnnounceResult,
+    lastAnnounceSucceeded,
+    leecherCount,
+    nextAnnounceTime,
+    seederCount,
+    tier,
+  } = tracker;
+
+  const torrentTracker: TorrentTracker = {
+    url: announce,
+    type: announce.startsWith('udp') ? TorrentTrackerType.UDP : TorrentTrackerType.HTTP,
+    tier,
+  };
+
+  // Transmission reports unknown counts as -1 and an unknown announce time as 0.
+  if (seederCount >= 0) {
+    torrentTracker.seeds = seederCount;
+  }
+  if (leecherCount >= 0) {
+    torrentTracker.leechers = leecherCount;
+  }
+  if (downloadCount >= 0) {
+    torrentTracker.downloads = downloadCount;
+  }
+  if (nextAnnounceTime > 0) {
+    torrentTracker.nextAnnounce = nextAnnounceTime;
+  }
+  if (lastAnnounceResult) {
+    torrentTracker.message = lastAnnounceResult;
+  }
+
+  if (announceState === TRACKER_ANNOUNCE_STATE_ACTIVE) {
+    torrentTracker.status = TorrentTrackerStatus.UPDATING;
+  } else if (lastAnnounceSucceeded) {
+    torrentTracker.status = TorrentTrackerStatus.WORKING;
+  } else if (!hasAnnounced) {
+    torrentTracker.status = TorrentTrackerStatus.NOT_CONTACTED;
+  } else {
+    torrentTracker.status = TorrentTrackerStatus.ERROR;
+  }
+
+  return torrentTracker;
+};
+
+export default {getTorrentStatus, processTorrentTracker};
