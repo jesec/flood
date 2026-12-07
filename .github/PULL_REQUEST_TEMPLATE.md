@@ -1,5 +1,9 @@
 <!--- Provide a general summary of your changes in the Title above -->
 
+> [!IMPORTANT]
+> Please do not force push to a pull request. Maintainers review and merge PRs with squash merge,
+> so there is no need to keep the individual commits clean — just push new commits on top.
+
 ## Description
 
 <!--- Describe your changes in detail -->
