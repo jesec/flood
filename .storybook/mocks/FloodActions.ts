@@ -117,6 +117,7 @@ const FloodActions = {
 
       // Send settings update
       SettingStore.handleSettingsFetchSuccess(state.settings);
+      SettingStore.handleClientCapabilitiesFetchSuccess(state.clientCapabilities);
 
       // Send taxonomy update - computed by MockStateStore
       console.log('[MockFloodActions] Sending taxonomy with counts:', {

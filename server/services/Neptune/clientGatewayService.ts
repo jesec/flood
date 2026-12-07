@@ -7,6 +7,7 @@ import type {
   ReannounceTorrentsOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {NeptuneConnectionSettings} from '@shared/schema/ClientConnectionSettings';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 import type {
@@ -33,8 +34,9 @@ import {TorrentContentPriority} from '../../../shared/types/TorrentContent';
 import {fetchUrls} from '../../util/fetchUtil';
 import {getDomainsFromURLs} from '../../util/torrentPropertiesUtil';
 import ClientGatewayService from '../clientGatewayService';
+import {neptuneCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
-import {getTorrentStatusFromState, getTorrentTrackerTypeFromURL} from './util/torrentPropertiesUtil';
+import {getTorrentStatusFromState, processTorrentTracker} from './util/torrentPropertiesUtil';
 
 class NeptuneClientGatewayService extends ClientGatewayService {
   private clientRequestManager = new ClientRequestManager(this.user.client as NeptuneConnectionSettings);
@@ -156,11 +158,7 @@ class NeptuneClientGatewayService extends ClientGatewayService {
       .getTorrentTrackers(hash.toLowerCase())
       .then(this.processClientRequestSuccess, this.processClientRequestError)
       .then((response) => {
-        return response.trackers.map((tracker) => ({
-          url: tracker.url,
-          type: getTorrentTrackerTypeFromURL(tracker.url),
-          msg: tracker.message || '',
-        }));
+        return response.trackers.map(processTorrentTracker);
       });
   }
 
@@ -199,7 +197,7 @@ class NeptuneClientGatewayService extends ClientGatewayService {
   }
 
   async setTorrentsPriority(_options: SetTorrentsPriorityOptions): Promise<void> {
-    // Neptune does not support torrent-level priority
+    throw new Error('Neptune does not support torrent priority.');
   }
 
   async setTorrentsSequential(_options: SetTorrentsSequentialOptions): Promise<void> {
@@ -394,6 +392,10 @@ class NeptuneClientGatewayService extends ClientGatewayService {
       throttleMinPeersSeed: 0,
       trackersNumWant: 0,
     };
+  }
+
+  async getCapabilities(): Promise<ClientCapabilities> {
+    return neptuneCapabilities;
   }
 
   async setClientSettings(settings: SetClientSettingsOptions): Promise<void> {

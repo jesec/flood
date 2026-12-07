@@ -54,6 +54,7 @@ class TorrentStore {
       filteredTorrents = filterTorrents(filteredTorrents, {
         type: 'status',
         filter: statusFilter,
+        matchAll: TorrentFilterStore.statusFilterMatchAll,
       });
     }
 

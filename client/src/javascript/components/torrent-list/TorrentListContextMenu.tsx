@@ -3,6 +3,7 @@ import {observer} from 'mobx-react-lite';
 
 import {Checkmark} from '@client/ui/icons';
 import ConfigStore from '@client/stores/ConfigStore';
+import SettingStore from '@client/stores/SettingStore';
 import TorrentActions from '@client/actions/TorrentActions';
 import TorrentContextMenuActions from '@client/constants/TorrentContextMenuActions';
 import TorrentStore from '@client/stores/TorrentStore';
@@ -10,11 +11,15 @@ import UIStore from '@client/stores/UIStore';
 
 import type {ContextMenuItem} from '@client/stores/UIStore';
 
+import {TorrentPriority} from '@shared/types/Torrent';
 import type {TorrentProperties} from '@shared/types/Torrent';
 
 import PriorityMeter from '../general/PriorityMeter';
 
 const getLastSelectedTorrent = (): string => TorrentStore.selectedTorrents[TorrentStore.selectedTorrents.length - 1];
+
+const gate = (enabled: boolean | undefined, items: Array<ContextMenuItem>): Array<ContextMenuItem> =>
+  enabled ? items : [];
 
 const InlineTorrentPropertyCheckbox: FC<{property: keyof TorrentProperties}> = observer(
   ({property}: {property: keyof TorrentProperties}) => (
@@ -35,6 +40,82 @@ const InlineTorrentPropertyCheckbox: FC<{property: keyof TorrentProperties}> = o
 
 export const getContextMenuItems = (torrent: TorrentProperties): Array<ContextMenuItem> => {
   const changePriorityFuncRef = createRef<() => number>();
+  const capabilities = SettingStore.clientCapabilities;
+  const priorityModel = capabilities?.torrentPriority ?? 'none';
+
+  const levelsPriorityItem: ContextMenuItem = {
+    type: 'action',
+    action: 'setPriority',
+    label: TorrentContextMenuActions.setPriority,
+    clickHandler: () => {
+      if (changePriorityFuncRef.current != null) {
+        TorrentActions.setPriority({
+          hashes: TorrentStore.selectedTorrents,
+          priority: changePriorityFuncRef.current(),
+        });
+      }
+    },
+    dismissMenu: false,
+    labelAction: () => (
+      <PriorityMeter
+        id={torrent.hash}
+        key={torrent.hash}
+        level={torrent.priority}
+        maxLevel={3}
+        onChange={() => undefined}
+        priorityType="torrent"
+        showLabel={false}
+        changePriorityFuncRef={changePriorityFuncRef as RefObject<() => number>}
+        clickHandled
+      />
+    ),
+  };
+
+  const queuePriorityItems: Array<ContextMenuItem> = [
+    {
+      type: 'action',
+      action: 'setPriority',
+      label: 'torrents.list.context.priority.move.top',
+      clickHandler: () => {
+        TorrentActions.setPriority({hashes: TorrentStore.selectedTorrents, priority: TorrentPriority.HIGH});
+      },
+    },
+    {
+      type: 'action',
+      action: 'setPriority',
+      label: 'torrents.list.context.priority.move.bottom',
+      clickHandler: () => {
+        TorrentActions.setPriority({hashes: TorrentStore.selectedTorrents, priority: TorrentPriority.LOW});
+      },
+    },
+  ];
+
+  const bandwidthPriorityItems: Array<ContextMenuItem> = [
+    {
+      type: 'action',
+      action: 'setPriority',
+      label: 'priority.high',
+      clickHandler: () => {
+        TorrentActions.setPriority({hashes: TorrentStore.selectedTorrents, priority: TorrentPriority.HIGH});
+      },
+    },
+    {
+      type: 'action',
+      action: 'setPriority',
+      label: 'priority.normal',
+      clickHandler: () => {
+        TorrentActions.setPriority({hashes: TorrentStore.selectedTorrents, priority: TorrentPriority.NORMAL});
+      },
+    },
+    {
+      type: 'action',
+      action: 'setPriority',
+      label: 'priority.low',
+      clickHandler: () => {
+        TorrentActions.setPriority({hashes: TorrentStore.selectedTorrents, priority: TorrentPriority.LOW});
+      },
+    },
+  ];
 
   return [
     {
@@ -88,14 +169,16 @@ export const getContextMenuItems = (torrent: TorrentProperties): Array<ContextMe
     {
       type: 'separator',
     },
-    {
-      type: 'action',
-      action: 'setTaxonomy',
-      label: TorrentContextMenuActions.setTaxonomy,
-      clickHandler: () => {
-        UIStore.setActiveModal({id: 'set-taxonomy'});
+    ...gate(capabilities?.tags, [
+      {
+        type: 'action',
+        action: 'setTaxonomy',
+        label: TorrentContextMenuActions.setTaxonomy,
+        clickHandler: () => {
+          UIStore.setActiveModal({id: 'set-taxonomy'});
+        },
       },
-    },
+    ]),
     {
       type: 'action',
       action: 'move',
@@ -133,17 +216,15 @@ export const getContextMenuItems = (torrent: TorrentProperties): Array<ContextMe
       clickHandler: (e) => {
         e.preventDefault();
 
-        TorrentStore.selectedTorrents.forEach((hash) => {
-          const link = document.createElement('a');
+        const link = document.createElement('a');
 
-          link.download = '';
-          link.href = `${ConfigStore.baseURI}api/torrents/${hash}/contents/all/data`;
-          link.style.display = 'none';
+        link.download = '';
+        link.href = `${ConfigStore.baseURI}api/torrents/${TorrentStore.selectedTorrents.join(',')}/contents/all/data`;
+        link.style.display = 'none';
 
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-        });
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
       },
     },
     {
@@ -172,60 +253,40 @@ export const getContextMenuItems = (torrent: TorrentProperties): Array<ContextMe
         UIStore.setActiveModal({id: 'generate-magnet'});
       },
     },
-    {
-      type: 'action',
-      action: 'setInitialSeeding',
-      label: TorrentContextMenuActions.setInitialSeeding,
-      clickHandler: () => {
-        const {selectedTorrents} = TorrentStore;
-        TorrentActions.setInitialSeeding({
-          hashes: selectedTorrents,
-          isInitialSeeding: !TorrentStore.torrents[getLastSelectedTorrent()].isInitialSeeding,
-        });
-      },
-      dismissMenu: false,
-      labelAction: () => <InlineTorrentPropertyCheckbox property="isInitialSeeding" />,
-    },
-    {
-      type: 'action',
-      action: 'setSequential',
-      label: TorrentContextMenuActions.setSequential,
-      clickHandler: () => {
-        const {selectedTorrents} = TorrentStore;
-        TorrentActions.setSequential({
-          hashes: selectedTorrents,
-          isSequential: !TorrentStore.torrents[getLastSelectedTorrent()].isSequential,
-        });
-      },
-      dismissMenu: false,
-      labelAction: () => <InlineTorrentPropertyCheckbox property="isSequential" />,
-    },
-    {
-      type: 'action',
-      action: 'setPriority',
-      label: TorrentContextMenuActions.setPriority,
-      clickHandler: () => {
-        if (changePriorityFuncRef.current != null) {
-          TorrentActions.setPriority({
-            hashes: TorrentStore.selectedTorrents,
-            priority: changePriorityFuncRef.current(),
+    ...gate(capabilities?.initialSeeding, [
+      {
+        type: 'action',
+        action: 'setInitialSeeding',
+        label: TorrentContextMenuActions.setInitialSeeding,
+        clickHandler: () => {
+          const {selectedTorrents} = TorrentStore;
+          TorrentActions.setInitialSeeding({
+            hashes: selectedTorrents,
+            isInitialSeeding: !TorrentStore.torrents[getLastSelectedTorrent()].isInitialSeeding,
           });
-        }
+        },
+        dismissMenu: false,
+        labelAction: () => <InlineTorrentPropertyCheckbox property="isInitialSeeding" />,
       },
-      dismissMenu: false,
-      labelAction: () => (
-        <PriorityMeter
-          id={torrent.hash}
-          key={torrent.hash}
-          level={torrent.priority}
-          maxLevel={3}
-          onChange={() => undefined}
-          priorityType="torrent"
-          showLabel={false}
-          changePriorityFuncRef={changePriorityFuncRef as RefObject<() => number>}
-          clickHandled
-        />
-      ),
-    },
+    ]),
+    ...gate(capabilities?.sequential, [
+      {
+        type: 'action',
+        action: 'setSequential',
+        label: TorrentContextMenuActions.setSequential,
+        clickHandler: () => {
+          const {selectedTorrents} = TorrentStore;
+          TorrentActions.setSequential({
+            hashes: selectedTorrents,
+            isSequential: !TorrentStore.torrents[getLastSelectedTorrent()].isSequential,
+          });
+        },
+        dismissMenu: false,
+        labelAction: () => <InlineTorrentPropertyCheckbox property="isSequential" />,
+      },
+    ]),
+    ...(priorityModel === 'levels' ? [levelsPriorityItem] : []),
+    ...(priorityModel === 'queue' ? queuePriorityItems : []),
+    ...(priorityModel === 'bandwidth' ? bandwidthPriorityItems : []),
   ];
 };
