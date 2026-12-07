@@ -70,17 +70,17 @@ pnpm run start:development:client  # Client Vite dev server (port 4200, with Pan
 ### Testing
 
 ```bash
-pnpm test                        # Run all Vitest integration tests (spawns real torrent clients!)
+pnpm test                        # Run all Vitest projects (driver projects spawn real torrent clients)
 pnpm test:watch                  # Watch mode with Vitest
-pnpm exec vitest run --project rtorrent server/routes/api/torrents.test.ts  # Run a specific server test against rTorrent
+pnpm exec vitest run --project app server/routes/api/torrents.test.ts  # Run a specific application test
 pnpm run test-storybook          # Run Storybook interaction tests
 pnpm run test-storybook          # Run Storybook interaction tests
 
-# Test specific torrent clients (runs relevant Vitest project):
-pnpm exec vitest run --project mock          # In-memory mock client, no real client required
-pnpm exec vitest run --project rtorrent
-pnpm exec vitest run --project qbittorrent
-pnpm exec vitest run --project transmission
+# Run a specific Vitest project:
+pnpm exec vitest run --project app           # Application tests with the in-memory mock client
+pnpm exec vitest run --project rtorrent      # rTorrent driver tests
+pnpm exec vitest run --project qbittorrent   # qBittorrent driver tests
+pnpm exec vitest run --project transmission  # Transmission driver tests
 pnpm exec vitest run --project auth
 ```
 
@@ -221,10 +221,11 @@ Integration tests spawn actual torrent clients:
 - SSE stream testing via PassThrough streams
 - Mocks HTTP requests with axios-mock-adapter
 
-The `mock` Vitest project replaces the client gateway with an in-memory implementation in
-`server/testing/mockClient/`, wired up by `server/.jest/mock.setup.js`. Use it to test routes and
-application services without spawning a torrent client; keep the real-client projects for
-adapter-specific behavior.
+Tests are split in two: the `app` Vitest project replaces the client gateway with an in-memory
+implementation in `server/testing/mockClient/`, wired up by `server/.jest/mock.setup.js`, and runs
+the application tests (routes, services, shared utilities) without spawning a torrent client. The
+`qbittorrent`, `rtorrent`, and `transmission` projects only run the tests under their own
+`server/services/<Client>/` directory, so real clients are spawned only for driver tests.
 
 ### Fastify
 
