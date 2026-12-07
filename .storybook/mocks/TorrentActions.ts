@@ -365,6 +365,18 @@ const TorrentActions = {
     return Promise.resolve();
   },
 
+  setTrackerEnabled: (hash: string, {indices, isEnabled}: {indices: number[]; isEnabled: boolean}): Promise<void> => {
+    console.log(
+      '[MockTorrentActions] Setting tracker enabled for torrent:',
+      hash,
+      'indices:',
+      indices,
+      'isEnabled:',
+      isEnabled,
+    );
+    return Promise.resolve();
+  },
+
   setTrackers: ({hashes, trackers}: {hashes: string[]; trackers: string[]}) => {
     console.log('[MockTorrentActions] Setting trackers:', hashes, trackers);
     const state = mockStateStore.getState();

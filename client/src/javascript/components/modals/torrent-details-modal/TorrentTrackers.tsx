@@ -1,7 +1,9 @@
 import {FC, useCallback, useEffect, useState} from 'react';
+import {observer} from 'mobx-react-lite';
 import {Trans} from '@lingui/react';
 
 import {Checkbox} from '@client/ui';
+import SettingStore from '@client/stores/SettingStore';
 import TorrentActions from '@client/actions/TorrentActions';
 import UIStore from '@client/stores/UIStore';
 
@@ -11,7 +13,7 @@ import Badge from '../../general/Badge';
 
 const trackerTypes = ['http', 'udp', 'dht'];
 
-const TorrentTrackers: FC = () => {
+const TorrentTrackers: FC = observer(() => {
   const [trackers, setTrackers] = useState<Array<TorrentTracker>>([]);
 
   const fetchTrackers = useCallback(() => {
@@ -31,25 +33,24 @@ const TorrentTrackers: FC = () => {
   }, [fetchTrackers]);
 
   const trackerCount = trackers.length;
-  // Clients that cannot enable or disable trackers do not report their state.
-  const canToggleTrackers = trackers.some((tracker) => tracker.isEnabled != null);
+  const canDisableTrackers = SettingStore.clientCapabilities?.trackers.disable ?? false;
   const hasTier = trackers.some((tracker) => tracker.tier != null);
   const hasMessage = trackers.some((tracker) => tracker.message != null);
-  const columnCount = 2 + Number(canToggleTrackers) + Number(hasTier) + Number(hasMessage);
+  const columnCount = 2 + Number(canDisableTrackers) + Number(hasTier) + Number(hasMessage);
 
   const trackerDetails = trackers.map((tracker, index) => (
     // The same URL may be listed more than once, so the index is the only stable identity.
     <tr key={index}>
-      {canToggleTrackers ? (
+      {canDisableTrackers ? (
         <td className="torrent-details__trackers--enabled">
           <Checkbox
             id={`tracker-enabled-${index}`}
-            checked={tracker.isEnabled === true}
+            checked={tracker.isEnabled !== false}
             onClick={() => {
               if (UIStore.activeModal?.id === 'torrent-details') {
                 TorrentActions.setTrackerEnabled(UIStore.activeModal.hash, {
                   indices: [index],
-                  isEnabled: tracker.isEnabled !== true,
+                  isEnabled: tracker.isEnabled === false,
                 }).then(fetchTrackers);
               }
             }}
@@ -74,7 +75,7 @@ const TorrentTrackers: FC = () => {
       <table className="torrent-details__table table">
         <thead className="torrent-details__table__heading">
           <tr>
-            {canToggleTrackers ? (
+            {canDisableTrackers ? (
               <th className="torrent-details__table__heading--secondary torrent-details__trackers--enabled">
                 <Trans id="torrents.details.trackers.enabled" />
               </th>
@@ -112,6 +113,6 @@ const TorrentTrackers: FC = () => {
       </table>
     </div>
   );
-};
+});
 
 export default TorrentTrackers;

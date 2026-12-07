@@ -8,6 +8,7 @@ export const qBittorrentCapabilities: ClientCapabilities = {
   torrentPriority: 'queue',
   add: {url: true, magnet: true, basePath: true},
   move: {files: false, checkHash: false, basePath: false},
+  trackers: {disable: false, remove: true},
   clientSettings: [
     'dht',
     'directoryDefault',

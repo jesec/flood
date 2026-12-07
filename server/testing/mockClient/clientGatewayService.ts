@@ -77,6 +77,7 @@ export const mockCapabilities: ClientCapabilities = {
   torrentPriority: 'levels',
   add: {url: true, magnet: true, basePath: true},
   move: {files: true, checkHash: true, basePath: true},
+  trackers: {disable: true, remove: true},
   clientSettings: Object.keys(defaultClientSettings) as Array<keyof ClientSettings>,
 };
 

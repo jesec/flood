@@ -21,6 +21,10 @@ export const clientCapabilitiesSchema = strictObject({
     checkHash: boolean(),
     basePath: boolean(),
   }),
+  trackers: strictObject({
+    disable: boolean(),
+    remove: boolean(),
+  }),
   clientSettings: array(clientSettingsSchema.keyof()),
 });
 
