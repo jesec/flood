@@ -13,6 +13,11 @@ focused bug fix) should include OpenSpec artifacts under `openspec/changes/<chan
 Coding agents must ask the user whether to follow the OpenSpec flow before starting such work, instead
 of silently assuming it or skipping straight to implementation.
 
+## Pull Requests
+
+Coding agents must read `.github/PULL_REQUEST_TEMPLATE.md` before opening or updating a pull request,
+and follow what it says there.
+
 ## CRITICAL: Iterative Development Process
 
 **⚠️ IMPORTANT: Validate early and often. Never make large changes without validation.**
