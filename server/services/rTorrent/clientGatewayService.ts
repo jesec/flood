@@ -816,9 +816,9 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
       return accumulator;
     }, []);
 
-    // Save full session to persist tracker state
+    // Save resume data to persist tracker state
     methodCalls.push({
-      methodName: 'd.save_full_session',
+      methodName: 'd.save_resume',
       params: [hash],
     });
 
