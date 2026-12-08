@@ -77,7 +77,7 @@
     "@fastify/rate-limit": "11.2.0",
     "@fastify/send": "4.1.1",
     "@fastify/sse": "0.6.0",
-    "@fastify/static": "10.1.4",
+    "@fastify/static": "11.0.0",
     "@fastify/swagger": "9.8.1",
     "@lingui/cli": "6.7.0",
     "@lingui/core": "6.7.0",
