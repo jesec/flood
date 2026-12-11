@@ -21,6 +21,7 @@ describe('client capabilities', () => {
       torrentPriority: 'none',
       add: {url: true, magnet: true, basePath: false},
       move: {files: false, checkHash: false, basePath: false},
+      trackers: {toggle: false, remove: true},
     });
   });
 
@@ -33,6 +34,7 @@ describe('client capabilities', () => {
       torrentPriority: 'none',
       add: {url: false, magnet: false, basePath: true},
       move: {files: false, checkHash: false, basePath: false},
+      trackers: {toggle: false, remove: true},
     });
   });
 
@@ -45,6 +47,7 @@ describe('client capabilities', () => {
       torrentPriority: 'queue',
       add: {url: true, magnet: true, basePath: true},
       move: {files: false, checkHash: false, basePath: false},
+      trackers: {toggle: false, remove: true},
     });
   });
 
@@ -57,6 +60,7 @@ describe('client capabilities', () => {
       torrentPriority: 'levels',
       add: {url: true, magnet: false, basePath: true},
       move: {files: true, checkHash: true, basePath: true},
+      trackers: {toggle: true, remove: false},
     });
   });
 
@@ -79,6 +83,7 @@ describe('client capabilities', () => {
       torrentPriority: 'bandwidth',
       add: {url: true, magnet: true, basePath: false},
       move: {files: true, checkHash: false, basePath: false},
+      trackers: {toggle: false, remove: true},
     });
   });
 
@@ -96,6 +101,9 @@ describe('client capabilities', () => {
     await expect(deluge.setTorrentsPriority({hashes: ['HASH'], priority: TorrentPriority.NORMAL})).rejects.toThrow(
       'Deluge does not support torrent priority.',
     );
+    await expect(deluge.setTorrentTrackersEnabled()).rejects.toThrow(
+      'Deluge does not support enabling or disabling trackers.',
+    );
 
     const neptune = new NeptuneClientGatewayService({
       client: {client: 'Neptune', type: 'rpc', version: 1, url: 'http://127.0.0.1:1', token: 'token'},
@@ -103,6 +111,9 @@ describe('client capabilities', () => {
 
     await expect(neptune.setTorrentsPriority({hashes: ['HASH'], priority: TorrentPriority.NORMAL})).rejects.toThrow(
       'Neptune does not support torrent priority.',
+    );
+    await expect(neptune.setTorrentTrackersEnabled()).rejects.toThrow(
+      'Neptune does not support enabling or disabling trackers.',
     );
   });
 });
