@@ -34,6 +34,7 @@ import {TorrentContentPriority} from '../../../shared/types/TorrentContent';
 import {fetchUrls} from '../../util/fetchUtil';
 import {getDomainsFromURLs} from '../../util/torrentPropertiesUtil';
 import ClientGatewayService from '../clientGatewayService';
+import * as geoip from '../geoip';
 import {neptuneCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
 import {getTorrentStatusFromState, processTorrentTracker} from './util/torrentPropertiesUtil';
@@ -142,7 +143,7 @@ class NeptuneClientGatewayService extends ClientGatewayService {
       .then((response) => {
         return response.peers.map((peer) => ({
           address: peer.address,
-          country: '',
+          country: geoip.lookup(peer.address),
           clientVersion: peer.client,
           completedPercent: peer.progress * 100,
           downloadRate: peer.download_rate,
@@ -237,6 +238,10 @@ class NeptuneClientGatewayService extends ClientGatewayService {
         await Promise.all(trackers.map((url) => this.clientRequestManager.addTorrentTracker(lowerHash, url)));
       }),
     );
+  }
+
+  async setTorrentTrackersEnabled(): Promise<void> {
+    throw new Error('Neptune does not support enabling or disabling trackers.');
   }
 
   async setTorrentContentsPriority(

@@ -475,6 +475,7 @@ export const MOCK_CLIENT_CAPABILITIES: ClientCapabilities = {
   torrentPriority: 'levels',
   add: {url: true, magnet: true, basePath: true},
   move: {files: true, checkHash: true, basePath: true},
+  trackers: {toggle: true, remove: true},
   clientSettings: Object.keys(MOCK_CLIENT_SETTINGS) as Array<keyof ClientSettings>,
 };
 
@@ -660,6 +661,7 @@ export const MOCK_TORRENT_TRACKER_LIST: TorrentTracker[] = [
     downloads: 95412,
     nextAnnounce: Math.floor(Date.now() / 1000) + 1800,
     message: 'Announce succeeded: 1842 seeders, 37 leechers and 95412 completed downloads reported',
+    isEnabled: true,
   },
   {
     url: 'udp://tracker.openbittorrent.com:6969/announce',
@@ -671,10 +673,12 @@ export const MOCK_TORRENT_TRACKER_LIST: TorrentTracker[] = [
     downloads: 0,
     nextAnnounce: Math.floor(Date.now() / 1000) + 300,
     message: 'Connection timed out',
+    isEnabled: false,
   },
   {
     url: 'dht://router.bittorrent.com:6881',
     type: TorrentTrackerType.DHT,
+    isEnabled: true,
   },
 ];
 

@@ -19,6 +19,7 @@ import type {
   SetTorrentsPriorityOptions,
   SetTorrentsSequentialOptions,
   SetTorrentsTrackersOptions,
+  SetTorrentTrackersEnabledOptions,
   StartTorrentsOptions,
   StopTorrentsOptions,
 } from '@shared/types/api/torrents';
@@ -65,6 +66,7 @@ const defaultClientSettings: ClientSettings = {
 type MockTorrent = {
   properties: TorrentProperties;
   contents: Array<TorrentContent>;
+  disabledTrackers: Set<number>;
 };
 
 export const mockCapabilities: ClientCapabilities = {
@@ -75,6 +77,7 @@ export const mockCapabilities: ClientCapabilities = {
   torrentPriority: 'levels',
   add: {url: true, magnet: true, basePath: true},
   move: {files: true, checkHash: true, basePath: true},
+  trackers: {toggle: true, remove: true},
   clientSettings: Object.keys(defaultClientSettings) as Array<keyof ClientSettings>,
 };
 
@@ -190,7 +193,7 @@ class MockClientGatewayService extends ClientGatewayService {
       tags,
     });
 
-    this.torrents.set(hash, {properties, contents});
+    this.torrents.set(hash, {properties, contents, disabledTrackers: new Set()});
     fs.mkdirSync(this.sessionDirectory, {recursive: true});
     fs.writeFileSync(path.join(this.sessionDirectory, `${hash}.torrent`), file);
 
@@ -277,6 +280,7 @@ class MockClientGatewayService extends ClientGatewayService {
       leechers: 10 + index,
       downloads: 1000 + index,
       message: `Tracker ${index} is working`,
+      isEnabled: !record.disabledTrackers.has(index),
     }));
   }
 
@@ -355,6 +359,22 @@ class MockClientGatewayService extends ClientGatewayService {
       const record = this.getTorrentRecord(hash);
       if (record != null) {
         record.properties.trackerURIs = trackers;
+        record.disabledTrackers.clear();
+      }
+    }
+  }
+
+  async setTorrentTrackersEnabled(hash: string, {indices, isEnabled}: SetTorrentTrackersEnabledOptions): Promise<void> {
+    const record = this.getTorrentRecord(hash);
+    if (record == null) {
+      return;
+    }
+
+    for (const index of indices) {
+      if (isEnabled) {
+        record.disabledTrackers.delete(index);
+      } else {
+        record.disabledTrackers.add(index);
       }
     }
   }

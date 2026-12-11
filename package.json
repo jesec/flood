@@ -1,6 +1,6 @@
 {
   "name": "flood",
-  "version": "4.16.5",
+  "version": "4.17.0",
   "description": "A modern Web UI for various torrent clients with multi-user and multi-client support",
   "type": "module",
   "keywords": [
@@ -73,11 +73,11 @@
     "@eslint/js": "9.39.5",
     "@fastify/compress": "9.2.0",
     "@fastify/cookie": "11.1.2",
-    "@fastify/error": "4.2.0",
+    "@fastify/error": "5.0.0",
     "@fastify/rate-limit": "11.2.0",
     "@fastify/send": "4.1.1",
     "@fastify/sse": "0.6.0",
-    "@fastify/static": "10.1.4",
+    "@fastify/static": "11.0.0",
     "@fastify/swagger": "9.8.1",
     "@lingui/cli": "6.7.0",
     "@lingui/core": "6.7.0",

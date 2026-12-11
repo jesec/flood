@@ -94,6 +94,7 @@ describe('GET /api/client/capabilities', () => {
       torrentPriority: 'levels',
       add: {url: true, magnet: true, basePath: true},
       move: {files: true, checkHash: true, basePath: true},
+      trackers: {toggle: true, remove: true},
     });
     expect(res.body.clientSettings).toContain('dht');
   });
