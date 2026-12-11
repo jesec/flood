@@ -1180,7 +1180,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
     {
       schema: {
         summary: 'Enable or disable torrent trackers',
-        description: 'Enable or disable trackers of a torrent. Only supported by rTorrent.',
+        description: 'Enable or disable trackers of a torrent. Requires a client that supports toggling trackers.',
         tags: ['Torrent'],
         security: [{User: []}],
         params: hashParamSchema,

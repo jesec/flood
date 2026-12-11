@@ -8,7 +8,7 @@ export const transmissionCapabilities: ClientCapabilities = {
   torrentPriority: 'bandwidth',
   add: {url: true, magnet: true, basePath: false},
   move: {files: true, checkHash: false, basePath: false},
-  trackers: {disable: false, remove: true},
+  trackers: {toggle: false, remove: true},
   clientSettings: [
     'dht',
     'directoryDefault',

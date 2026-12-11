@@ -38,7 +38,7 @@ const withTrackerCapabilities = (trackers: ClientCapabilities['trackers']): Stor
 });
 
 export const Default: Story = {
-  ...withTrackerCapabilities({disable: true, remove: false}),
+  ...withTrackerCapabilities({toggle: true, remove: false}),
   decorators: [withTorrentDetails('MOCKHASH')],
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
@@ -64,13 +64,14 @@ export const Default: Story = {
 };
 
 export const DisableUnsupported: Story = {
-  ...withTrackerCapabilities({disable: false, remove: true}),
-  decorators: [withTorrentDetails('MOCKHASH')],
+  ...withTrackerCapabilities({toggle: false, remove: true}),
+  // URLONLY has no isEnabled values, matching clients that cannot report tracker state.
+  decorators: [withTorrentDetails('URLONLY')],
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
 
     await waitFor(() => {
-      expect(canvas.getByText('Connection timed out')).toBeInTheDocument();
+      expect(canvas.getByText('http://tracker.opentrackr.org:1337/announce')).toBeInTheDocument();
     });
 
     expect(canvas.queryByRole('columnheader', {name: 'Enabled'})).not.toBeInTheDocument();

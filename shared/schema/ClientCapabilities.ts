@@ -22,7 +22,7 @@ export const clientCapabilitiesSchema = strictObject({
     basePath: boolean(),
   }),
   trackers: strictObject({
-    disable: boolean(),
+    toggle: boolean(),
     remove: boolean(),
   }),
   clientSettings: array(clientSettingsSchema.keyof()),

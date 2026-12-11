@@ -33,22 +33,22 @@ const TorrentTrackers: FC = observer(() => {
   }, [fetchTrackers]);
 
   const trackerCount = trackers.length;
-  const canDisableTrackers = SettingStore.clientCapabilities?.trackers.disable ?? false;
+  const canToggleTrackers = SettingStore.clientCapabilities?.trackers.toggle ?? false;
   const hasTier = trackers.some((tracker) => tracker.tier != null);
   const hasMessage = trackers.some((tracker) => tracker.message != null);
-  const columnCount = 2 + Number(canDisableTrackers) + Number(hasTier) + Number(hasMessage);
+  const columnCount = 2 + Number(canToggleTrackers) + Number(hasTier) + Number(hasMessage);
 
   const trackerDetails = trackers.map((tracker, index) => (
     // The same URL may be listed more than once, so the index is the only stable identity.
     <tr key={index}>
-      {canDisableTrackers ? (
+      {canToggleTrackers ? (
         <td className="torrent-details__trackers--enabled">
           <Checkbox
             id={`tracker-enabled-${index}`}
-            checked={tracker.isEnabled !== false}
+            checked={tracker.isEnabled}
             onClick={() => {
               if (UIStore.activeModal?.id === 'torrent-details') {
-                TorrentActions.setTrackerEnabled(UIStore.activeModal.hash, {
+                TorrentActions.setTorrentTrackersEnabled(UIStore.activeModal.hash, {
                   indices: [index],
                   isEnabled: tracker.isEnabled === false,
                 }).then(fetchTrackers);
@@ -75,7 +75,7 @@ const TorrentTrackers: FC = observer(() => {
       <table className="torrent-details__table table">
         <thead className="torrent-details__table__heading">
           <tr>
-            {canDisableTrackers ? (
+            {canToggleTrackers ? (
               <th className="torrent-details__table__heading--secondary torrent-details__trackers--enabled">
                 <Trans id="torrents.details.trackers.enabled" />
               </th>

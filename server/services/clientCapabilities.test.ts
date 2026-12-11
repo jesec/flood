@@ -21,7 +21,7 @@ describe('client capabilities', () => {
       torrentPriority: 'none',
       add: {url: true, magnet: true, basePath: false},
       move: {files: false, checkHash: false, basePath: false},
-      trackers: {disable: false, remove: true},
+      trackers: {toggle: false, remove: true},
     });
   });
 
@@ -34,7 +34,7 @@ describe('client capabilities', () => {
       torrentPriority: 'none',
       add: {url: false, magnet: false, basePath: true},
       move: {files: false, checkHash: false, basePath: false},
-      trackers: {disable: false, remove: true},
+      trackers: {toggle: false, remove: true},
     });
   });
 
@@ -47,7 +47,7 @@ describe('client capabilities', () => {
       torrentPriority: 'queue',
       add: {url: true, magnet: true, basePath: true},
       move: {files: false, checkHash: false, basePath: false},
-      trackers: {disable: false, remove: true},
+      trackers: {toggle: false, remove: true},
     });
   });
 
@@ -60,7 +60,7 @@ describe('client capabilities', () => {
       torrentPriority: 'levels',
       add: {url: true, magnet: false, basePath: true},
       move: {files: true, checkHash: true, basePath: true},
-      trackers: {disable: true, remove: false},
+      trackers: {toggle: true, remove: false},
     });
   });
 
@@ -83,7 +83,7 @@ describe('client capabilities', () => {
       torrentPriority: 'bandwidth',
       add: {url: true, magnet: true, basePath: false},
       move: {files: true, checkHash: false, basePath: false},
-      trackers: {disable: false, remove: true},
+      trackers: {toggle: false, remove: true},
     });
   });
 

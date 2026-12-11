@@ -13,7 +13,7 @@ export const rTorrentCapabilities: ClientCapabilities = {
   torrentPriority: 'levels',
   add: {url: true, magnet: false, basePath: true},
   move: {files: true, checkHash: true, basePath: true},
-  trackers: {disable: true, remove: false},
+  trackers: {toggle: true, remove: false},
   clientSettings: Object.keys(clientSettingMethodCallConfigs) as Array<keyof ClientSettings>,
 };
 

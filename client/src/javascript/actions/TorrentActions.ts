@@ -258,7 +258,10 @@ const TorrentActions = {
       },
     ),
 
-  setTrackerEnabled: (hash: TorrentProperties['hash'], options: SetTorrentTrackersEnabledOptions): Promise<void> =>
+  setTorrentTrackersEnabled: (
+    hash: TorrentProperties['hash'],
+    options: SetTorrentTrackersEnabledOptions,
+  ): Promise<void> =>
     axios.patch(`${baseURI}api/torrents/${hash}/trackers`, options).then(
       () => {
         // do nothing.

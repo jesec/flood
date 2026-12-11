@@ -103,9 +103,9 @@ export interface SetTorrentsTrackersOptions {
 
 // PATCH /api/torrents/{hash}/trackers
 export interface SetTorrentTrackersEnabledOptions {
-  // An array of number representing indices of trackers of a torrent
+  // Tracker indices to update
   indices: Array<number>;
-  // If the trackers should be enabled
+  // Whether to enable the trackers
   isEnabled: boolean;
 }
 
