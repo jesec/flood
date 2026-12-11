@@ -1,17 +1,24 @@
 import {FC, useRef, useState} from 'react';
+import {observer} from 'mobx-react-lite';
 import {useLingui} from '@lingui/react';
 
+import {confirmTorrentTags, parseTorrentTags} from '@client/util/confirmTorrentTags';
 import {Form, FormHandle, FormRow} from '@client/ui';
 import TorrentActions from '@client/actions/TorrentActions';
+import SettingStore from '@client/stores/SettingStore';
 import TorrentStore from '@client/stores/TorrentStore';
 
 import Modal from '../Modal';
 import TagSelect from '../../general/form-elements/TagSelect';
 
-const SetTagsModal: FC = () => {
+const SetTagsModal: FC = observer(() => {
   const formRef = useRef<FormHandle>(null);
   const {i18n} = useLingui();
   const [isSettingTags, setIsSettingTags] = useState<boolean>(false);
+
+  if (!SettingStore.clientCapabilities?.tags) {
+    return null;
+  }
 
   return (
     <Modal
@@ -21,9 +28,7 @@ const SetTagsModal: FC = () => {
           <Form ref={formRef}>
             <FormRow>
               <TagSelect
-                defaultValue={TorrentStore.selectedTorrents
-                  .map((hash: string) => TorrentStore.torrents[hash].tags)[0]
-                  .slice()}
+                defaultValue={TorrentStore.torrents[TorrentStore.selectedTorrents[0]]?.tags.slice()}
                 id="tags"
                 placeholder={i18n._('torrents.set.tags.enter.tags')}
               />
@@ -40,22 +45,25 @@ const SetTagsModal: FC = () => {
         },
         {
           content: i18n._('torrents.set.tags.button.set'),
-          clickHandler: () => {
+          clickHandler: async () => {
             if (formRef.current == null) {
               return;
             }
 
             const {selectedTorrents} = TorrentStore;
             const formData = formRef.current.getFormData() as {tags: string};
-            const tags = formData.tags ? formData.tags.split(',').filter((tag) => !!tag) : [];
-
-            setIsSettingTags(true);
+            const tags = parseTorrentTags(formData.tags);
 
             if (selectedTorrents?.length > 0) {
-              TorrentActions.setTags({
-                hashes: selectedTorrents,
-                tags,
-              });
+              setIsSettingTags(true);
+              try {
+                const allowCreate = await confirmTorrentTags(tags);
+                if (allowCreate !== null) {
+                  await TorrentActions.setTags({hashes: selectedTorrents, tags}, allowCreate);
+                }
+              } finally {
+                setIsSettingTags(false);
+              }
             }
           },
           isLoading: isSettingTags,
@@ -65,6 +73,6 @@ const SetTagsModal: FC = () => {
       ]}
     />
   );
-};
+});
 
 export default SetTagsModal;

@@ -3,6 +3,7 @@ import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 export const delugeCapabilities: ClientCapabilities = {
   client: 'Deluge',
   tags: false,
+  tagLimit: 1,
   initialSeeding: true,
   sequential: true,
   torrentPriority: 'none',

@@ -1,5 +1,5 @@
 import type {infer as zodInfer} from 'zod';
-import {array, boolean, enum as zodEnum, strictObject} from 'zod';
+import {array, boolean, enum as zodEnum, literal as zodLiteral, strictObject} from 'zod';
 
 import {clientSettingsSchema} from './ClientSettings';
 
@@ -8,6 +8,7 @@ export const torrentPriorityModelSchema = zodEnum(['levels', 'queue', 'bandwidth
 export const clientCapabilitiesSchema = strictObject({
   client: zodEnum(['Deluge', 'Neptune', 'qBittorrent', 'rTorrent', 'Transmission']),
   tags: boolean(),
+  tagLimit: zodLiteral(1).optional(),
   initialSeeding: boolean(),
   sequential: boolean(),
   torrentPriority: torrentPriorityModelSchema,

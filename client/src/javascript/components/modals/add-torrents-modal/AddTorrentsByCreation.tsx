@@ -1,9 +1,12 @@
 import {FC, useRef, useState} from 'react';
+import {observer} from 'mobx-react-lite';
 import {useLingui} from '@lingui/react';
 
 import {Checkbox, Form, FormHandle, FormRow, Textbox} from '@client/ui';
+import {parseTorrentTags} from '@client/util/confirmTorrentTags';
 import {saveAddTorrentsUserPreferences} from '@client/util/userPreferences';
 import TorrentActions from '@client/actions/TorrentActions';
+import SettingStore from '@client/stores/SettingStore';
 import UIStore from '@client/stores/UIStore';
 
 import AddTorrentsActions from './AddTorrentsActions';
@@ -23,7 +26,8 @@ type AddTorrentsByCreationFormData = {
   tags: string;
 };
 
-const AddTorrentsByCreation: FC = () => {
+const AddTorrentsByCreation: FC = observer(() => {
+  const capabilities = SettingStore.clientCapabilities;
   const formRef = useRef<FormHandle>(null);
   const {i18n} = useLingui();
   const [isCreatingTorrents, setIsCreatingTorrents] = useState<boolean>(false);
@@ -63,13 +67,15 @@ const AddTorrentsByCreation: FC = () => {
           {i18n._('torrents.create.is.private.label')}
         </Checkbox>
       </FormRow>
-      <FormRow>
-        <TagSelect
-          id="tags"
-          label={i18n._('torrents.add.tags')}
-          placeholder={i18n._('torrents.create.tags.input.placeholder')}
-        />
-      </FormRow>
+      {capabilities?.tags && (
+        <FormRow>
+          <TagSelect
+            id="tags"
+            label={i18n._('torrents.add.tags')}
+            placeholder={i18n._('torrents.create.tags.input.placeholder')}
+          />
+        </FormRow>
+      )}
       <AddTorrentsActions
         onAddTorrentsClick={() => {
           if (formRef.current == null) {
@@ -77,12 +83,11 @@ const AddTorrentsByCreation: FC = () => {
           }
 
           const formData = formRef.current.getFormData() as Partial<AddTorrentsByCreationFormData>;
-          setIsCreatingTorrents(true);
-
           if (formData.sourcePath == null) {
             return;
           }
 
+          setIsCreatingTorrents(true);
           TorrentActions.createTorrent({
             name: formData.name,
             sourcePath: formData.sourcePath,
@@ -91,21 +96,25 @@ const AddTorrentsByCreation: FC = () => {
             infoSource: formData.infoSource,
             isPrivate: formData.isPrivate || false,
             start: formData.start || false,
-            tags: formData.tags != null ? formData.tags.split(',') : undefined,
-          }).then(() => {
+            tags: parseTorrentTags(formData.tags),
+          }).then((submitted) => {
+            if (submitted === false) {
+              setIsCreatingTorrents(false);
+              return;
+            }
             UIStore.setActiveModal(null);
-          });
 
-          saveAddTorrentsUserPreferences({
-            start: formData.start,
-            destination: formData.sourcePath,
-            tab: 'by-creation',
+            saveAddTorrentsUserPreferences({
+              start: formData.start,
+              destination: formData.sourcePath,
+              tab: 'by-creation',
+            });
           });
         }}
         isAddingTorrents={isCreatingTorrents}
       />
     </Form>
   );
-};
+});
 
 export default AddTorrentsByCreation;

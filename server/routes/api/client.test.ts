@@ -1,10 +1,20 @@
+import fs from 'node:fs';
+
+import type {DelugeConnectionSettings} from '@shared/schema/ClientConnectionSettings';
 import fastify, {LogController} from 'fastify';
 import supertest from 'supertest';
-import {afterAll, beforeAll, describe, expect, it} from 'vitest';
+import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import type {ClientSettings} from '../../../shared/types/ClientSettings';
+import {getTempPath} from '../../models/TemporaryStorage';
+import Users from '../../models/Users';
+import * as services from '../../services';
+import DelugeClientGatewayService from '../../services/Deluge/clientGatewayService';
+import DelugeClientRequestManager from '../../services/Deluge/clientRequestManager';
 import {getAuthToken} from '../../util/authUtil';
 import constructRoutes from '..';
+
+vi.mock('../../services/Deluge/clientRequestManager');
 
 const app = fastify({logController: new LogController({disableRequestLogging: true}), logger: true});
 let request: supertest.Agent;
@@ -91,5 +101,151 @@ describe('GET /api/client/capabilities', () => {
 
   it('Rejects unauthenticated requests', async () => {
     await request.get('/api/client/capabilities').send().set('Accept', 'application/json').expect(401);
+  });
+});
+
+it('rejects a native label inventory request for a client without one', async () => {
+  await request.get('/api/client/labels').set('Cookie', [authToken]).expect(500);
+});
+
+describe('native Deluge labels over the API', () => {
+  const connection: DelugeConnectionSettings = {
+    client: 'Deluge',
+    type: 'rpc',
+    version: 1,
+    host: 'localhost',
+    port: 58846,
+    username: 'test',
+    password: '',
+  };
+  let rpc: ReturnType<typeof vi.mocked<DelugeClientRequestManager>>;
+  const destination = getTempPath('deluge');
+
+  beforeEach(() => {
+    const user = Users.getConfigUser();
+    const existingServices = services.getAllServices(user);
+    rpc = vi.mocked(new DelugeClientRequestManager(connection));
+    rpc.daemonGetMethodList.mockResolvedValue(['label.get_labels', 'label.add', 'label.set_torrent']);
+    rpc.coreGetEnabledPlugins.mockResolvedValue(['Label']);
+    rpc.labelGetLabels.mockResolvedValue(['unused']);
+    rpc.coreAddTorrentFile.mockResolvedValue('added');
+    rpc.coreForceRecheck.mockResolvedValue(undefined);
+    rpc.coreAddTorrentMagnet.mockResolvedValue('magnet');
+    const clientGatewayService = new DelugeClientGatewayService({...user, client: connection}, rpc);
+    vi.spyOn(services, 'getAllServices').mockReturnValue({...existingServices, clientGatewayService});
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('serves dynamic capabilities and the separate label inventory', async () => {
+    await request
+      .get('/api/client/capabilities')
+      .set('Cookie', [authToken])
+      .expect(200)
+      .expect(({body}) => {
+        expect(body).toMatchObject({client: 'Deluge', tags: true, tagLimit: 1});
+        expect(body).not.toHaveProperty('labels');
+      });
+    await request.get('/api/client/labels').set('Cookie', [authToken]).expect(200, ['unused']);
+
+    rpc.coreGetEnabledPlugins.mockResolvedValue([]);
+    await request
+      .get('/api/client/capabilities')
+      .set('Cookie', [authToken])
+      .expect(200)
+      .expect(({body}) => {
+        expect(body).toMatchObject({client: 'Deluge', tags: false});
+      });
+    await request.get('/api/client/labels').set('Cookie', [authToken]).expect(500);
+    expect(rpc.labelGetLabels).toHaveBeenCalledOnce();
+  });
+
+  it('requires authentication to retrieve native labels', async () => {
+    await request.get('/api/client/labels').expect(401);
+    expect(rpc.labelGetLabels).not.toHaveBeenCalled();
+  });
+
+  it('rejects unsupported explicit tag updates while accepting torrent adds', async () => {
+    rpc.daemonGetMethodList.mockResolvedValue([]);
+    await request
+      .patch('/api/torrents/tags')
+      .set('Cookie', [authToken])
+      .send({hashes: ['A'], tags: []})
+      .expect(500)
+      .expect(({body}) => {
+        expect(body).toMatchObject({message: 'Deluge does not support tags.'});
+      });
+    await request
+      .post('/api/torrents/add-files')
+      .set('Cookie', [authToken])
+      .send({destination, files: ['base64']})
+      .expect(200, ['ADDED']);
+    expect(rpc.labelSetTorrent).not.toHaveBeenCalled();
+  });
+
+  it('requires explicit confirmation to create a label during an add', async () => {
+    const options = {destination, files: ['base64'], tags: ['Movies']};
+    await request.post('/api/torrents/add-files').set('Cookie', [authToken]).send(options).expect(500);
+    expect(rpc.coreAddTorrentFile).not.toHaveBeenCalled();
+    expect(rpc.labelAdd).not.toHaveBeenCalled();
+
+    await request
+      .post('/api/torrents/add-files')
+      .set('Cookie', [authToken])
+      .set('x-flood-create-deluge-label', 'true')
+      .send(options)
+      .expect(200, ['ADDED']);
+    expect(rpc.labelAdd).toHaveBeenCalledExactlyOnceWith('movies');
+    expect(rpc.labelSetTorrent).toHaveBeenCalledExactlyOnceWith('added', 'movies');
+  });
+
+  it('returns the successful magnet addition with a separate label warning', async () => {
+    rpc.labelSetTorrent.mockRejectedValue(new Error('Label plugin stopped'));
+    await request
+      .post('/api/torrents/add-urls')
+      .set('Cookie', [authToken])
+      .send({destination, urls: ['magnet:?xt=urn:btih:0123456789012345678901234567890123456789'], tags: ['unused']})
+      .expect('x-flood-torrent-tag-warning', 'true')
+      .expect(200, ['magnet']);
+    expect(rpc.coreAddTorrentMagnet).toHaveBeenCalledOnce();
+  });
+
+  it('applies a native label while returning the created torrent file', async () => {
+    const sourcePath = getTempPath('deluge-source.txt');
+    fs.writeFileSync(sourcePath, 'test content');
+    await request
+      .post('/api/torrents/create')
+      .set('Cookie', [authToken])
+      .send({sourcePath, trackers: [], isPrivate: false, tags: ['unused']})
+      .expect('Content-Type', /application\/x-bittorrent/)
+      .expect(200);
+    expect(rpc.labelSetTorrent).toHaveBeenCalledExactlyOnceWith('added', 'unused');
+    expect(rpc.coreForceRecheck).toHaveBeenCalledExactlyOnceWith(['added']);
+  });
+
+  it('reports missing label consent when creating a torrent', async () => {
+    const sourcePath = getTempPath('unconfirmed-label-source.txt');
+    fs.writeFileSync(sourcePath, 'test content');
+    await request
+      .post('/api/torrents/create')
+      .set('Cookie', [authToken])
+      .send({sourcePath, trackers: [], isPrivate: false, tags: ['new']})
+      .expect(500)
+      .expect(({body}) => expect(body.message).toContain('Confirm creation'));
+    expect(rpc.coreAddTorrentFile).not.toHaveBeenCalled();
+  });
+
+  it('passes label creation consent through for explicit tag updates', async () => {
+    await request
+      .patch('/api/torrents/tags')
+      .set('Cookie', [authToken])
+      .set('x-flood-create-deluge-label', 'true')
+      .send({hashes: ['A', 'B'], tags: ['New']})
+      .expect(200);
+    expect(rpc.labelAdd).toHaveBeenCalledExactlyOnceWith('new');
+    expect(rpc.labelSetTorrent.mock.calls).toEqual([
+      ['A', 'new'],
+      ['B', 'new'],
+    ]);
   });
 });

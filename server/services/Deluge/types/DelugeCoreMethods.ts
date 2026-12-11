@@ -102,6 +102,8 @@ export type DelugeCoreTorrentState = 'Downloading' | 'Seeding' | 'Paused' | 'Che
 export type DelugeCoreTorrentStorageMode = 'sparse' | 'allocate';
 
 export interface DelugeCoreTorrentStatuses {
+  // Present only when the Deluge Label plugin is enabled.
+  label?: string;
   active_time: number;
   seeding_time: unknown;
   finished_time: number;
