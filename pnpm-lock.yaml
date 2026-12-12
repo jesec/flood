@@ -42,8 +42,8 @@ importers:
         specifier: 4.2.1
         version: 4.2.1
       '@fastify/sse':
-        specifier: 0.6.3
-        version: 0.6.3(fastify@5.12.9)
+        specifier: 0.6.4
+        version: 0.6.4(fastify@5.12.9)
       '@fastify/static':
         specifier: 11.0.0
         version: 11.0.0
@@ -1055,8 +1055,8 @@ packages:
   '@fastify/send@4.2.1':
     resolution: {integrity: sha512-zOB8L9z444PnGbd1Nd7gNXPz/7bnDR8Z4KNTNSwLVQuE3cTGsU9qUj1N4SjXKK0Tq4cauZYTwB+tqvlqosuKsw==}
 
-  '@fastify/sse@0.6.3':
-    resolution: {integrity: sha512-A1P4ml2BXNDazvyfjjpIwdqCF0tAMjBOLqgL0HvSj7e4/LGlKVHBwh7V1iU+bFYym90LglsP2IcAYP4RlSHyyQ==}
+  '@fastify/sse@0.6.4':
+    resolution: {integrity: sha512-j10idgRqPgnR4X91uSd2W+NbCGaCGBEetSkjFws8/vF0XmSIP1TI68wIDODzy7evgzdYFI7564o1O20xw3Svpw==}
     engines: {node: '>=20.20.2'}
     peerDependencies:
       fastify: ^5.x
@@ -8139,7 +8139,7 @@ snapshots:
       http-errors: 2.0.1
       mime: 3.0.0
 
-  '@fastify/sse@0.6.3(fastify@5.12.9)':
+  '@fastify/sse@0.6.4(fastify@5.12.9)':
     dependencies:
       '@fastify/error': 4.2.0
       fastify: 5.12.9
