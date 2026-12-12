@@ -11,6 +11,7 @@ import type {FloodSettings} from '@shared/types/FloodSettings';
 
 import ModalFormSectionHeader from '../ModalFormSectionHeader';
 import MiscUISettingsList from './lists/MiscUISettingsList';
+import RatioColorsSettings from './RatioColorsSettings';
 import TorrentContextMenuActionsList from './lists/TorrentContextMenuActionsList';
 import TorrentListColumnsList from './lists/TorrentListColumnsList';
 
@@ -92,6 +93,10 @@ const UITab: FC<UITabProps> = ({onSettingsChange}: UITabProps) => {
       <FormRow>
         <TorrentListColumnsList torrentListViewSize={torrentListViewSize} onSettingsChange={onSettingsChange} />
       </FormRow>
+      <ModalFormSectionHeader>
+        <Trans id="settings.ui.ratio.colors" />
+      </ModalFormSectionHeader>
+      <RatioColorsSettings onSettingsChange={onSettingsChange} />
       <ModalFormSectionHeader>
         <Trans id="settings.ui.displayed.context.menu.items" />
       </ModalFormSectionHeader>

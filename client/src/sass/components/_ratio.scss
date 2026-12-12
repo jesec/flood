@@ -1,0 +1,32 @@
+// Colors come from the user's ratio color levels, set per element by RatioValue.
+.ratio {
+  color: var(--ratio-color-light);
+  font-weight: 600;
+
+  .dark & {
+    color: var(--ratio-color-dark);
+  }
+}
+
+// The torrent details modal header is always dark, regardless of theme.
+.torrent-details__sub-heading {
+  .ratio {
+    color: var(--ratio-color-dark);
+  }
+}
+
+.torrent {
+  // Mute ratio colors for stopped torrents, like the rest of the row.
+  &--is-stopped {
+    .ratio {
+      opacity: 0.75;
+    }
+  }
+
+  // Selected rows have a colored background: fall back to the row's foreground for legibility.
+  &--is-selected {
+    .ratio {
+      color: inherit;
+    }
+  }
+}

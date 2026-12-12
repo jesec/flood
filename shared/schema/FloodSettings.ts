@@ -38,6 +38,8 @@ export const floodSettingKeySchema = z.enum(
     UISidebarFilterTracker: true,
     UISidebarFilterTag: true,
     UITrackerWarningEnabled: true,
+    UIRatioColorsEnabled: true,
+    UIRatioColorLevels: true,
   }) as [keyof FloodSettings, ...Array<keyof FloodSettings>],
 );
 
@@ -153,6 +155,25 @@ const speedLimitsSchema = speedLimitsSchemaBase.default({
   upload: [1024, 10240, 102400, 512000, 1048576, 2097152, 5242880, 10485760, 0],
 });
 
+const ratioColorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
+
+const ratioColorLevelSchema = z
+  .object({
+    min: z.number().nonnegative(),
+    light: ratioColorSchema,
+    dark: ratioColorSchema,
+  })
+  .strict();
+
+// Scale from https://github.com/Flood-UI/flood/issues/408#issuecomment-317402822
+export const defaultRatioColorLevels: FloodSettings['UIRatioColorLevels'] = [
+  {min: 0, light: '#e03131', dark: '#ff6b6b'},
+  {min: 0.8, light: '#e8590c', dark: '#ffa94d'},
+  {min: 1, light: '#5c940d', dark: '#c0eb75'},
+  {min: 2, light: '#2f9e44', dark: '#69db7c'},
+  {min: 10, light: '#1e7b34', dark: '#2fbf4f'},
+];
+
 export const floodSettingsSchema = z
   .object({
     language: languageSchema.default('auto'),
@@ -174,6 +195,8 @@ export const floodSettingsSchema = z
     UISidebarFilterTracker: z.boolean().default(true),
     UISidebarFilterTag: z.boolean().default(true),
     UITrackerWarningEnabled: z.boolean().default(true),
+    UIRatioColorsEnabled: z.boolean().default(false),
+    UIRatioColorLevels: z.array(ratioColorLevelSchema).default(defaultRatioColorLevels),
   })
   .strict();
 

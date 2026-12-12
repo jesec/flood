@@ -26,6 +26,7 @@ import {
 } from '@client/ui/icons';
 import Duration from '@client/components/general/Duration';
 import ProgressBar from '@client/components/general/ProgressBar';
+import RatioValue from '@client/components/general/RatioValue';
 import Size from '@client/components/general/Size';
 import {formatDate, formatNumber} from '@client/util/format';
 import {torrentStatusEffective} from '@client/util/torrentStatus';
@@ -99,12 +100,6 @@ const PeerCell: FC<{peersConnected: number; totalPeers: number}> = observer(
   },
 );
 
-const RatioCell: FC<{ratio: number}> = observer(({ratio}: {ratio: number}) => {
-  const {i18n} = useLingui();
-
-  return <span>{formatNumber(i18n.locale, ratio, {maximumFractionDigits: 2})}</span>;
-});
-
 const TagsCell: FC<{tags: string[]}> = observer(({tags}: {tags: string[]}) => (
   <ul className="torrent__tags tag">
     {tags.map((tag) => (
@@ -148,7 +143,7 @@ const DefaultTorrentListCellContent: FC<TorrentListCellContentProps> = observer(
       case 'selectedSizeBytes':
         return <Size value={torrent[column]} />;
       case 'ratio':
-        return <RatioCell ratio={torrent[column]} />;
+        return <RatioValue ratio={torrent[column]} formatOptions={{maximumFractionDigits: 2}} />;
       case 'isPrivate':
         return <BooleanCell value={torrent[column]} />;
       case 'tags':
