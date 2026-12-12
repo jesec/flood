@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>trim21/renovate-config"],
+  "extends": ["github>trim21/renovate-config", "github>trim21/renovate-config:monthly"],
   "homeassistant-manifest": {
     "enabled": false
   },
