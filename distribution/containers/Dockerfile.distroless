@@ -2,21 +2,14 @@ FROM docker.io/alpine AS build
 
 WORKDIR /root
 
-# Install Flood and dependencies to /bin
-RUN mkdir -p /root/sysroot/bin
+RUN mkdir -p /root/sysroot/usr/bin /root/sysroot/app /root/sysroot/home/download
 
-COPY ./artifacts artifacts
-RUN if [[ `uname -m` == "aarch64" ]]; \
-    then mv artifacts/flood-linux-arm64 flood; \
-    elif [[ `uname -m` == "x86_64" ]]; \
-    then mv artifacts/flood-linux-x64 flood; \
-    fi
-RUN mv flood /root/sysroot/bin/flood
-
-# The executables embed a small-icu Node.js, which needs the ICU data for Intl.Segmenter
-RUN mkdir -p /root/sysroot/usr/share/icu \
-    && mv artifacts/icudt78l.dat artifacts/icudt78l.dat.LICENSE /root/sysroot/usr/share/icu/
-
+ARG PACKAGE_TARBALL=artifacts/flood.tgz
+COPY ${PACKAGE_TARBALL} /tmp/flood.tgz
+RUN mkdir -p /tmp/flood-package \
+    && tar -xzf /tmp/flood.tgz -C /tmp/flood-package \
+    && mv /tmp/flood-package/package/dist/index.js /root/sysroot/app/index.js \
+    && rm -rf /tmp/flood.tgz /tmp/flood-package
 
 ARG COREUTILS_VERSION=0.9.0
 ARG TARGETARCH
@@ -24,28 +17,35 @@ RUN if [ "$TARGETARCH" = "arm64" ]; then COREUTILS_ARCH="aarch64"; else COREUTIL
     && wget -qO /tmp/coreutils.tar.gz \
        "https://github.com/uutils/coreutils/releases/download/${COREUTILS_VERSION}/coreutils-${COREUTILS_VERSION}-${COREUTILS_ARCH}-unknown-linux-musl.tar.gz" \
     && tar xzf /tmp/coreutils.tar.gz -C /tmp \
-    && mv /tmp/coreutils-${COREUTILS_VERSION}-${COREUTILS_ARCH}-unknown-linux-musl/coreutils /root/sysroot/bin/coreutils \
-    && ln -s coreutils /root/sysroot/bin/df \
+    && mv /tmp/coreutils-${COREUTILS_VERSION}-${COREUTILS_ARCH}-unknown-linux-musl/coreutils /root/sysroot/usr/bin/coreutils \
+    && ln -s coreutils /root/sysroot/usr/bin/df \
     && rm -rf /tmp/coreutils.tar.gz /tmp/coreutils-*
 
-RUN apk --no-cache add tini-static
-RUN cp /sbin/tini-static /root/sysroot/bin/tini
+ARG MEDIAINFO_VERSION=26.10
+RUN apk --no-cache add unzip \
+    && if [ "$TARGETARCH" = "arm64" ]; then MEDIAINFO_ARCH="arm64"; else MEDIAINFO_ARCH="x86_64"; fi \
+    && wget -qO /tmp/mediainfo.zip \
+       "https://mediaarea.net/download/binary/mediainfo/${MEDIAINFO_VERSION}/MediaInfo_CLI_${MEDIAINFO_VERSION}_Lambda_${MEDIAINFO_ARCH}.zip" \
+    && unzip -q /tmp/mediainfo.zip -d /tmp/mediainfo \
+    && mv /tmp/mediainfo/bin/mediainfo /root/sysroot/usr/bin/mediainfo \
+    && rm -rf /tmp/mediainfo.zip /tmp/mediainfo
 
-RUN chmod 0555 /root/sysroot/bin/*
+RUN apk --no-cache add tini-static
+RUN cp /sbin/tini-static /root/sysroot/usr/bin/tini
+
+RUN chmod 0555 /root/sysroot/usr/bin/*
 
 # Create 1001:1001 user
-RUN mkdir -p /root/sysroot/home/download
 RUN chown 1001:1001 /root/sysroot/home/download
 
 # flood image
-FROM scratch AS flood
+FROM gcr.io/distroless/nodejs24-debian13 AS flood
 LABEL org.opencontainers.image.source="https://github.com/jesec/flood"
 
 COPY --from=build /root/sysroot /
 
 # Run as 1001:1001 user
 ENV HOME=/home/download
-ENV NODE_ICU_DATA=/usr/share/icu
 USER 1001:1001
 
 # Expose port 3000
@@ -53,6 +53,4 @@ EXPOSE 3000
 
 # Flood
 ENV FLOOD_OPTION_HOST="0.0.0.0"
-ENTRYPOINT ["/bin/tini", "--", "flood"]
-
-
+ENTRYPOINT ["/usr/bin/tini", "--", "/nodejs/bin/node", "--enable-source-maps", "/app/index.js"]

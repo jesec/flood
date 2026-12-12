@@ -120,7 +120,6 @@ const build = async () => {
       target: 'node22',
     },
     platform: 'node',
-    external: ['geoip-country'],
   });
 
   console.log('Client build complete.');
