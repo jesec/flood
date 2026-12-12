@@ -48,6 +48,9 @@ const startWebServer = async () => {
   }
 
   for (const addressObject of instance.addresses()) {
+    if (typeof addressObject === 'string') {
+      continue;
+    }
     let hostname = addressObject.address;
     if (addressObject.family == 'IPv6') {
       hostname = `[${addressObject.address}]`;

@@ -57,7 +57,7 @@ jobs:
         run: |
           mkdir package
           tar -xzf "${{ steps.package.outputs.tarball }}" -C package --strip-components=1
-          cp pnpm-lock.yaml package/
+          cp pnpm-lock.yaml pnpm-workspace.yaml package/
 
       - uses: pnpm/action-setup@v6
 
