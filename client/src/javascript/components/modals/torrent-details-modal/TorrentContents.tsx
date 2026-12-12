@@ -1,7 +1,8 @@
 import classnames from 'classnames';
 import {observer} from 'mobx-react-lite';
-import {FC, useEffect, useRef, useState} from 'react';
+import {FC, useCallback, useEffect, useRef, useState} from 'react';
 import {Trans, useLingui} from '@lingui/react';
+import {useInterval} from 'react-use';
 
 import {Button, Checkbox, Form, FormRow, FormRowItem, Select, SelectItem} from '@client/ui';
 import ConfigStore from '@client/stores/ConfigStore';
@@ -26,19 +27,32 @@ const TorrentContents: FC = observer(() => {
   const [itemsTree, setItemsTree] = useState<TorrentContentSelectionTree>({});
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [prioritySelectToken, setPrioritySelectToken] = useState<number>(0);
+  const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const contentsReloadToken = useRef<number>(0);
   const {i18n} = useLingui();
 
-  useEffect(() => {
-    if (UIStore.activeModal?.id === 'torrent-details') {
-      TorrentActions.fetchTorrentContents(UIStore.activeModal?.hash).then((fetchedContents) => {
-        if (fetchedContents != null) {
-          setContents(fetchedContents);
+  const fetchContents = useCallback(() => {
+    if (UIStore.activeModal?.id !== 'torrent-details') {
+      return Promise.resolve();
+    }
+
+    return TorrentActions.fetchTorrentContents(UIStore.activeModal.hash).then((fetchedContents) => {
+      if (fetchedContents != null) {
+        setContents(fetchedContents);
+        if (fetchedContents.length > 0) {
           setItemsTree(selectionTree.getSelectionTree(fetchedContents));
         }
-      });
-    }
+        setIsLoaded(true);
+      }
+    });
   }, []);
+
+  useEffect(() => {
+    fetchContents();
+  }, [fetchContents]);
+
+  // Clients such as qBittorrent return an empty list until the magnet metadata has been fetched.
+  useInterval(fetchContents, contents.length === 0 ? ConfigStore.pollInterval : null);
 
   if (UIStore.activeModal?.id !== 'torrent-details') {
     return null;
@@ -126,7 +140,7 @@ const TorrentContents: FC = observer(() => {
     directoryHeadingIconContent = <Disk />;
     fileDetailContent = (
       <div className="directory-tree__node directory-tree__node--file">
-        <Trans id="torrents.details.files.loading" />
+        {isLoaded ? <Trans id="torrents.details.files.empty" /> : <Trans id="torrents.details.files.loading" />}
       </div>
     );
   }
