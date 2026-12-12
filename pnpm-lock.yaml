@@ -10,7 +10,7 @@ patchedDependencies:
 importers:
 
   .:
-    devDependencies:
+    dependencies:
       '@dnd-kit/core':
         specifier: 6.3.1
         version: 6.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -23,9 +23,6 @@ importers:
       '@dnd-kit/utilities':
         specifier: 3.2.2
         version: 3.2.2(react@19.3.1)
-      '@eslint/js':
-        specifier: 9.39.5
-        version: 9.39.5
       '@fastify/compress':
         specifier: 9.3.1
         version: 9.3.1
@@ -50,30 +47,178 @@ importers:
       '@fastify/swagger':
         specifier: 9.10.0
         version: 9.10.0(supports-color@11.0.0)
-      '@lingui/cli':
-        specifier: 6.13.0
-        version: 6.13.0(babel-plugin-macros@3.1.0)(esbuild@0.28.1)(rolldown@1.5.0)(supports-color@11.0.0)
       '@lingui/core':
         specifier: 6.13.0
         version: 6.13.0(@babel/core@7.29.7(supports-color@11.0.0))(babel-plugin-macros@3.1.0)
-      '@lingui/format-json':
-        specifier: 6.13.0
-        version: 6.13.0
       '@lingui/react':
         specifier: 6.13.0
         version: 6.13.0(@babel/core@7.29.7(supports-color@11.0.0))(babel-plugin-macros@3.1.0)(react@19.3.1)
-      '@lingui/vite-plugin':
-        specifier: 6.13.0
-        version: 6.13.0(@babel/core@7.29.7(supports-color@11.0.0))(@lingui/babel-plugin-lingui-macro@6.13.0(@babel/core@7.29.7(supports-color@11.0.0)))(babel-plugin-macros@3.1.0)(esbuild@0.28.1)(rolldown@1.5.0)(supports-color@11.0.0)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.1)(jiti@2.6.1)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.1)(yaml@2.9.0))
       '@maxmind/geoip2-node':
         specifier: 7.1.0
         version: 7.1.0
-      '@pandacss/dev':
-        specifier: 1.12.3
-        version: 1.12.3(@typescript/typescript6@6.0.2)
       '@seald-io/nedb':
         specifier: 4.1.2
         version: 4.1.2
+      '@trim21/neptune':
+        specifier: 0.1.0-dev.919
+        version: 0.1.0-dev.919
+      axios:
+        specifier: 1.22.0
+        version: 1.22.0(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0)
+      bencode:
+        specifier: 4.0.1
+        version: 4.0.1(patch_hash=2518f6f17ad50dfb3dd98826e75d43ba60d36e8c0a0116091c75d5f4536cd554)
+      classnames:
+        specifier: 2.5.1
+        version: 2.5.1
+      content-disposition:
+        specifier: 3.1.0
+        version: 3.1.0
+      create-torrent:
+        specifier: 6.1.3
+        version: 6.1.3
+      d3-array:
+        specifier: 3.2.5
+        version: 3.2.5
+      d3-scale:
+        specifier: 4.0.3
+        version: 4.0.3
+      d3-shape:
+        specifier: 3.2.1
+        version: 3.2.1
+      fast-json-patch:
+        specifier: 3.1.3
+        version: 3.1.3
+      fast-sort:
+        specifier: 3.4.1
+        version: 3.4.1
+      fastify:
+        specifier: 5.12.9
+        version: 5.12.9
+      fastify-type-provider-zod:
+        specifier: 7.0.0
+        version: 7.0.0(@fastify/swagger@9.10.0(supports-color@11.0.0))(fastify@5.12.9)(openapi-types@12.1.3)(zod@4.6.7)
+      feedsub:
+        specifier: 1.0.0
+        version: 1.0.0
+      form-data:
+        specifier: 4.0.7
+        version: 4.0.7
+      fs-extra:
+        specifier: 11.4.1
+        version: 11.4.1
+      get-user-locale:
+        specifier: 3.0.1
+        version: 3.0.1
+      hash-wasm:
+        specifier: 4.13.0
+        version: 4.13.0
+      js-file-download:
+        specifier: 0.4.12
+        version: 0.4.12
+      jsonwebtoken:
+        specifier: 9.0.3
+        version: 9.0.3
+      lodash:
+        specifier: 4.18.1
+        version: 4.18.1
+      mime-types:
+        specifier: 3.0.2
+        version: 3.0.2
+      mobx:
+        specifier: 7.1.8
+        version: 7.1.8
+      mobx-react-lite:
+        specifier: 5.1.4
+        version: 5.1.4(mobx@7.1.8)(react@19.3.1)
+      morgan:
+        specifier: 1.12.1
+        version: 1.12.1(supports-color@11.0.0)
+      overlayscrollbars:
+        specifier: 2.17.1
+        version: 2.17.1
+      overlayscrollbars-react:
+        specifier: 0.5.8
+        version: 0.5.8(overlayscrollbars@2.17.1)(react@19.3.1)
+      p-queue:
+        specifier: 10.0.0
+        version: 10.0.0
+      parse-torrent:
+        specifier: 11.0.24
+        version: 11.0.24
+      pino:
+        specifier: 10.4.0
+        version: 10.4.0
+      pino-pretty:
+        specifier: 13.2.0
+        version: 13.2.0
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      react-dropzone:
+        specifier: 20.2.1
+        version: 20.2.1(@types/react@19.3.3)(react@19.3.1)
+      react-markdown:
+        specifier: 10.1.0
+        version: 10.1.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0)
+      react-measure:
+        specifier: 2.5.2
+        version: 2.5.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-router:
+        specifier: 8.5.4
+        version: 8.5.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-transition-state:
+        specifier: 2.4.2
+        version: 2.4.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-use:
+        specifier: 17.6.1
+        version: 17.6.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-window:
+        specifier: 2.5.6
+        version: 2.5.6(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      ress:
+        specifier: 5.0.2
+        version: 5.0.2
+      sanitize-filename:
+        specifier: 1.6.5
+        version: 1.6.5
+      saxen:
+        specifier: 11.2.0
+        version: 11.2.0
+      tar-fs:
+        specifier: 3.1.4
+        version: 3.1.4
+      tldts:
+        specifier: 7.6.7
+        version: 7.6.7
+      typed-emitter:
+        specifier: 2.1.0
+        version: 2.1.0
+      yargs:
+        specifier: 18.2.1
+        version: 18.2.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@eslint/js':
+        specifier: 9.39.5
+        version: 9.39.5
+      '@lingui/cli':
+        specifier: 6.13.0
+        version: 6.13.0(babel-plugin-macros@3.1.0)(esbuild@0.28.1)(rolldown@1.5.0)(supports-color@11.0.0)
+      '@lingui/format-json':
+        specifier: 6.13.0
+        version: 6.13.0
+      '@lingui/vite-plugin':
+        specifier: 6.13.0
+        version: 6.13.0(@babel/core@7.29.7(supports-color@11.0.0))(@lingui/babel-plugin-lingui-macro@6.13.0(@babel/core@7.29.7(supports-color@11.0.0)))(babel-plugin-macros@3.1.0)(esbuild@0.28.1)(rolldown@1.5.0)(supports-color@11.0.0)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.1)(jiti@2.6.1)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.1)(yaml@2.9.0))
+      '@pandacss/dev':
+        specifier: 1.12.3
+        version: 1.12.3(@typescript/typescript6@6.0.2)
       '@storybook/addon-onboarding':
         specifier: 10.6.10
         version: 10.6.10(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
@@ -83,9 +228,6 @@ importers:
       '@storybook/test-runner':
         specifier: 0.26.1
         version: 0.26.1(@types/node@22.20.8)(babel-plugin-macros@3.1.0)(debug@4.4.3(supports-color@11.0.0))(storybook@10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))(supports-color@11.0.0)(ts-node@10.9.2(@swc/core@1.15.32)(@types/node@22.20.8)(@typescript/typescript6@6.0.2))
-      '@trim21/neptune':
-        specifier: 0.1.0-dev.919
-        version: 0.1.0-dev.919
       '@types/bencode':
         specifier: 4.0.0
         version: 4.0.0
@@ -176,42 +318,18 @@ importers:
       autoprefixer:
         specifier: 10.7.1
         version: 10.7.1(postcss@8.5.35)
-      axios:
-        specifier: 1.22.0
-        version: 1.22.0(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0)
       axios-mock-adapter:
         specifier: 2.1.0
         version: 2.1.0(axios@1.22.0(debug@4.4.3(supports-color@11.0.0))(supports-color@11.0.0))
-      bencode:
-        specifier: 4.0.1
-        version: 4.0.1(patch_hash=2518f6f17ad50dfb3dd98826e75d43ba60d36e8c0a0116091c75d5f4536cd554)
       chalk:
         specifier: 6.0.1
         version: 6.0.1
-      classnames:
-        specifier: 2.5.1
-        version: 2.5.1
       concurrently:
         specifier: 10.1.0
         version: 10.1.0
-      content-disposition:
-        specifier: 3.1.0
-        version: 3.1.0
-      create-torrent:
-        specifier: 6.1.3
-        version: 6.1.3
-      d3-array:
-        specifier: 3.2.5
-        version: 3.2.5
-      d3-scale:
-        specifier: 4.0.3
-        version: 4.0.3
       d3-selection:
         specifier: 3.0.1
         version: 3.0.1
-      d3-shape:
-        specifier: 3.2.1
-        version: 3.2.1
       eslint:
         specifier: 9.39.5
         version: 9.39.5(jiti@2.6.1)(supports-color@11.0.0)
@@ -233,159 +351,48 @@ importers:
       eslint-plugin-storybook:
         specifier: 10.6.10
         version: 10.6.10(@typescript/typescript6@6.0.2)(eslint@9.39.5(jiti@2.6.1)(supports-color@11.0.0))(supports-color@11.0.0)
-      fast-json-patch:
-        specifier: 3.1.3
-        version: 3.1.3
-      fast-sort:
-        specifier: 3.4.1
-        version: 3.4.1
-      fastify:
-        specifier: 5.12.9
-        version: 5.12.9
-      fastify-type-provider-zod:
-        specifier: 7.0.0
-        version: 7.0.0(@fastify/swagger@9.10.0(supports-color@11.0.0))(fastify@5.12.9)(openapi-types@12.1.3)(zod@4.6.7)
-      feedsub:
-        specifier: 1.0.0
-        version: 1.0.0
-      form-data:
-        specifier: 4.0.7
-        version: 4.0.7
-      fs-extra:
-        specifier: 11.4.1
-        version: 11.4.1
-      get-user-locale:
-        specifier: 3.0.1
-        version: 3.0.1
       globals:
         specifier: 17.15.0
         version: 17.15.0
-      hash-wasm:
-        specifier: 4.13.0
-        version: 4.13.0
       http-errors:
         specifier: 2.0.1
         version: 2.0.1
       husky:
         specifier: 9.1.7
         version: 9.1.7
-      js-file-download:
-        specifier: 0.4.12
-        version: 0.4.12
-      jsonwebtoken:
-        specifier: 9.0.3
-        version: 9.0.3
       lint-staged:
         specifier: 17.7.0
         version: 17.7.0
-      lodash:
-        specifier: 4.18.1
-        version: 4.18.1
-      mime-types:
-        specifier: 3.0.2
-        version: 3.0.2
-      mobx:
-        specifier: 7.1.8
-        version: 7.1.8
-      mobx-react-lite:
-        specifier: 5.1.4
-        version: 5.1.4(mobx@7.1.8)(react@19.3.1)
-      morgan:
-        specifier: 1.12.1
-        version: 1.12.1(supports-color@11.0.0)
-      overlayscrollbars:
-        specifier: 2.17.1
-        version: 2.17.1
-      overlayscrollbars-react:
-        specifier: 0.5.8
-        version: 0.5.8(overlayscrollbars@2.17.1)(react@19.3.1)
-      p-queue:
-        specifier: 10.0.0
-        version: 10.0.0
-      parse-torrent:
-        specifier: 11.0.24
-        version: 11.0.24
       passport:
         specifier: 0.7.0
         version: 0.7.0
       passport-jwt:
         specifier: 4.0.1
         version: 4.0.1
-      pino:
-        specifier: 10.4.0
-        version: 10.4.0
-      pino-pretty:
-        specifier: 13.2.0
-        version: 13.2.0
       postcss:
         specifier: 8.5.35
         version: 8.5.35
       prettier:
         specifier: 3.10.2
         version: 3.10.2
-      react:
-        specifier: 19.3.1
-        version: 19.3.1
-      react-dom:
-        specifier: 19.3.1
-        version: 19.3.1(react@19.3.1)
-      react-dropzone:
-        specifier: 20.2.1
-        version: 20.2.1(@types/react@19.3.3)(react@19.3.1)
-      react-markdown:
-        specifier: 10.1.0
-        version: 10.1.0(@types/react@19.3.3)(react@19.3.1)(supports-color@11.0.0)
-      react-measure:
-        specifier: 2.5.2
-        version: 2.5.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react-router:
-        specifier: 8.5.4
-        version: 8.5.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react-transition-state:
-        specifier: 2.4.2
-        version: 2.4.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react-use:
-        specifier: 17.6.1
-        version: 17.6.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react-window:
-        specifier: 2.5.6
-        version: 2.5.6(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      ress:
-        specifier: 5.0.2
-        version: 5.0.2
       rolldown:
         specifier: 1.5.0
         version: 1.5.0
-      sanitize-filename:
-        specifier: 1.6.5
-        version: 1.6.5
       sass:
         specifier: 1.109.0
         version: 1.109.0
-      saxen:
-        specifier: 11.2.0
-        version: 11.2.0
       storybook:
         specifier: 10.6.10
         version: 10.6.10(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
       supertest:
         specifier: 7.3.2
         version: 7.3.2(supports-color@11.0.0)
-      tar-fs:
-        specifier: 3.1.4
-        version: 3.1.4
       terser:
         specifier: 5.51.4
         version: 5.51.4
-      tldts:
-        specifier: 7.6.7
-        version: 7.6.7
       tsconfig-paths:
         specifier: 4.2.0
         version: 4.2.0
-      typed-emitter:
-        specifier: 2.1.0
-        version: 2.1.0
       typescript:
         specifier: npm:@typescript/typescript6@6.0.2
         version: '@typescript/typescript6@6.0.2'
@@ -404,12 +411,6 @@ importers:
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.1)(jiti@2.6.1)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.1)(yaml@2.9.0))
-      yargs:
-        specifier: 18.2.1
-        version: 18.2.1
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
 
 packages:
 

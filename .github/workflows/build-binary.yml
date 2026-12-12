@@ -63,7 +63,7 @@ jobs:
           cp pnpm-lock.yaml pnpm-workspace.yaml package/
           cp -r patches package/
           mkdir -p package/scripts
-          cp scripts/fetch-icu-data.mjs package/scripts/
+          cp scripts/fetch-icu-data.mjs scripts/prepare-npm-package.mjs scripts/pkg.mjs package/scripts/
 
       - uses: pnpm/action-setup@v6
 

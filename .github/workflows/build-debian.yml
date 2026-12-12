@@ -32,6 +32,13 @@ jobs:
       - run: pnpm install
       - run: pnpm run build
 
+      # pkg walks the dependencies of the manifest it packages, and the repository manifest now lists
+      # runtime dependencies. The .deb binaries are cut from the published package, which has none.
+      - name: Use the published manifest for pkg
+        run: |
+          node scripts/prepare-npm-package.mjs
+          cp artifacts/npm-package/package.json package.json
+
       - name: Set up QEMU
         run: |
           sudo apt-get update -y
