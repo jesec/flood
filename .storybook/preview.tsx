@@ -7,7 +7,8 @@ import './storybook-layout.css'; // Ensures proper layout hierarchy in Storybook
 import {i18n} from '@lingui/core';
 import {I18nProvider} from '@lingui/react';
 import type {Preview} from '@storybook/react';
-import {useEffect} from 'react';
+import type {ReactNode} from 'react';
+import {useEffect, useLayoutEffect, useState} from 'react';
 import {BrowserRouter} from 'react-router';
 
 // Import language files with Lingui loader
@@ -16,6 +17,17 @@ import {messages as enMessages} from '../client/src/javascript/i18n/strings/en.j
 // Configure i18n with proper message format
 i18n.load('en', enMessages);
 i18n.activate('en');
+
+// Render the story only after #app is in the DOM so portals targeting it can find it.
+const AppContainer = ({children}: {children: ReactNode}) => {
+  const [isMounted, setIsMounted] = useState(false);
+
+  useLayoutEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  return <div id="app">{isMounted ? children : null}</div>;
+};
 
 const preview: Preview = {
   parameters: {
@@ -85,19 +97,21 @@ const preview: Preview = {
       return (
         <BrowserRouter>
           <I18nProvider i18n={i18n}>
-            <div id="app">
+            <AppContainer>
               <Story />
-            </div>
+            </AppContainer>
           </I18nProvider>
         </BrowserRouter>
       );
     },
   ],
+  initialGlobals: {
+    theme: 'light',
+  },
   globalTypes: {
     theme: {
       name: 'Theme',
       description: 'Global theme for components',
-      defaultValue: 'light',
       toolbar: {
         icon: 'circlehollow',
         items: [
