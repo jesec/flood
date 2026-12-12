@@ -171,8 +171,8 @@ importers:
         specifier: 5.0.3
         version: 5.0.3(vitest@5.0.3)
       '@yao-pkg/pkg':
-        specifier: 6.24.0
-        version: 6.24.0(supports-color@11.0.0)
+        specifier: 6.26.3
+        version: 6.26.3(supports-color@11.0.0)
       autoprefixer:
         specifier: 10.6.1
         version: 10.6.1(postcss@8.5.28)
@@ -1795,8 +1795,8 @@ packages:
   '@remix-run/route-pattern@0.22.1':
     resolution: {integrity: sha512-czdGJWh09Lapvcqt7Vb09KlrU2PhRJ8xQaI+AItTuD9aDJ5MAgxnS38lnys6Ll+6RJEqPiaUqTwIQhVLwFvv+w==}
 
-  '@roberts_lando/vfs@0.3.3':
-    resolution: {integrity: sha512-YjkxVSLw5WMZQoARaryRAjcxA+GbBzWMJdwYZX5oLUt9cC/gew9as4Dn7tcLzPp7BPoR221VpTZ+78TRPawnjg==}
+  '@roberts_lando/vfs@0.4.0':
+    resolution: {integrity: sha512-8gk53fJyCgTHEqJcMnwcuSyJA12w42uP2LWBL8Zfnzu7s/A7how1HBN+xbU5d6Hwqa5al16++TcnZ1lIYd+ImQ==}
     engines: {node: '>= 22'}
 
   '@rolldown/binding-android-arm-eabi@1.2.16':
@@ -3081,12 +3081,12 @@ packages:
   '@xobotyi/scrollbar-width@1.9.5':
     resolution: {integrity: sha512-N8tkAACJx2ww8vFMneJmaAgmjAG1tnVBZJRLRcx061tmsLRZHSEZSLuGWnwPtunsSLvSqXQ2wfp7Mgqg1I+2dQ==}
 
-  '@yao-pkg/pkg-fetch@3.6.7':
-    resolution: {integrity: sha512-uEeU5druVgHffruTAXzW6nf0wHfREWlCq5LBtQ4hCdLBDbwTteuym5NrxREur3EgNcqFRenEi6Rivwo723PkHg==}
+  '@yao-pkg/pkg-fetch@3.6.10':
+    resolution: {integrity: sha512-9c0RWpIwvzMMlx6LMqpVEWKbaVVoaIVlNv561tpA/7kLdvErGVLcVBSXnUc4cp4nFtkfMAozn1pTjdmgERoH5Q==}
     hasBin: true
 
-  '@yao-pkg/pkg@6.24.0':
-    resolution: {integrity: sha512-SMwFLic12noHLbqxhhQVClVX6YZlQtzwwez6dq7Xj64rXX6OFgZTTQbPgw4wgec5IoUN+6rCRKgyW/cnVPOwkA==}
+  '@yao-pkg/pkg@6.26.3':
+    resolution: {integrity: sha512-yvQc9ZwghrsoTiRCzHYS/6H17Gc6c6tRZEi5tbmHePW2Sb6X6+QmRd3V855kTe3OXpkJSa5IQKka0CxlNah5og==}
     engines: {node: '>=22.0.0'}
     hasBin: true
 
@@ -4540,6 +4540,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   glob@14.0.9:
     resolution: {integrity: sha512-b/6Wnp44YaDWEjgsUduPeOq2X/1/ZvhRpSOwKI5+QpCtLKGpCydMXuQDcmiqFOVosTOoI+g7vXwZrmpz9bU9Lw==}
@@ -8930,7 +8931,7 @@ snapshots:
 
   '@remix-run/route-pattern@0.22.1': {}
 
-  '@roberts_lando/vfs@0.3.3': {}
+  '@roberts_lando/vfs@0.4.0': {}
 
   '@rolldown/binding-android-arm-eabi@1.2.16':
     optional: true
@@ -10063,7 +10064,7 @@ snapshots:
 
   '@xobotyi/scrollbar-width@1.9.5': {}
 
-  '@yao-pkg/pkg-fetch@3.6.7':
+  '@yao-pkg/pkg-fetch@3.6.10':
     dependencies:
       picocolors: 1.1.1
       progress: 2.0.3
@@ -10076,14 +10077,14 @@ snapshots:
       - bare-buffer
       - react-native-b4a
 
-  '@yao-pkg/pkg@6.24.0(supports-color@11.0.0)':
+  '@yao-pkg/pkg@6.26.3(supports-color@11.0.0)':
     dependencies:
       '@babel/generator': 7.29.7
       '@babel/parser': 7.29.7
       '@babel/traverse': 7.29.7(supports-color@11.0.0)
       '@babel/types': 7.29.7
-      '@roberts_lando/vfs': 0.3.3
-      '@yao-pkg/pkg-fetch': 3.6.7
+      '@roberts_lando/vfs': 0.4.0
+      '@yao-pkg/pkg-fetch': 3.6.10
       esbuild: 0.28.1
       into-stream: 9.1.0
       multistream: 4.1.0
