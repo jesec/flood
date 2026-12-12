@@ -80,7 +80,6 @@ taskfile.yaml
 .playwright-mcp
 
 # Storybook
-css-snapshots/
 *storybook.log
 storybook-static
 
