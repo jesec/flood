@@ -1,10 +1,12 @@
 import classnames from 'classnames';
 import {observer} from 'mobx-react-lite';
-import {FC, useEffect, useRef, useState} from 'react';
+import {FC, useCallback, useEffect, useRef, useState} from 'react';
 import {Trans, useLingui} from '@lingui/react';
+import {useInterval} from 'react-use';
 
 import {Button, Checkbox, Form, FormRow, FormRowItem, Select, SelectItem} from '@client/ui';
 import ConfigStore from '@client/stores/ConfigStore';
+import SettingStore from '@client/stores/SettingStore';
 import {Disk} from '@client/ui/icons';
 import selectionTree from '@client/util/selectionTree';
 import TorrentActions from '@client/actions/TorrentActions';
@@ -25,25 +27,39 @@ const TorrentContents: FC = observer(() => {
   const [itemsTree, setItemsTree] = useState<TorrentContentSelectionTree>({});
   const [selectedIndices, setSelectedIndices] = useState<number[]>([]);
   const [prioritySelectToken, setPrioritySelectToken] = useState<number>(0);
+  const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const contentsReloadToken = useRef<number>(0);
   const {i18n} = useLingui();
 
-  useEffect(() => {
-    if (UIStore.activeModal?.id === 'torrent-details') {
-      TorrentActions.fetchTorrentContents(UIStore.activeModal?.hash).then((fetchedContents) => {
-        if (fetchedContents != null) {
-          setContents(fetchedContents);
+  const fetchContents = useCallback(() => {
+    if (UIStore.activeModal?.id !== 'torrent-details') {
+      return Promise.resolve();
+    }
+
+    return TorrentActions.fetchTorrentContents(UIStore.activeModal.hash).then((fetchedContents) => {
+      if (fetchedContents != null) {
+        setContents(fetchedContents);
+        if (fetchedContents.length > 0) {
           setItemsTree(selectionTree.getSelectionTree(fetchedContents));
         }
-      });
-    }
+        setIsLoaded(true);
+      }
+    });
   }, []);
+
+  useEffect(() => {
+    fetchContents();
+  }, [fetchContents]);
+
+  // Clients such as qBittorrent return an empty list until the magnet metadata has been fetched.
+  useInterval(fetchContents, contents.length === 0 ? ConfigStore.pollInterval : null);
 
   if (UIStore.activeModal?.id !== 'torrent-details') {
     return null;
   }
 
   const {hash} = UIStore.activeModal;
+  const showFilePriority = SettingStore.clientCapabilities?.filePriority ?? false;
 
   const setPriority = (indices: number[], priority: TorrentContentPriority) => {
     if (indices.length === 0) {
@@ -117,13 +133,14 @@ const TorrentContents: FC = observer(() => {
         hash={hash}
         path={[]}
         itemsTree={itemsTree}
+        showFilePriority={showFilePriority}
       />
     );
   } else {
     directoryHeadingIconContent = <Disk />;
     fileDetailContent = (
       <div className="directory-tree__node directory-tree__node--file">
-        <Trans id="torrents.details.files.loading" />
+        {isLoaded ? <Trans id="torrents.details.files.empty" /> : <Trans id="torrents.details.files.loading" />}
       </div>
     );
   }
@@ -199,14 +216,16 @@ const TorrentContents: FC = observer(() => {
               }}
             />
           </Button>
-          <Select id="file-priority" key={prioritySelectToken} persistentPlaceholder shrink={false} defaultID="">
-            <SelectItem id={-1} isPlaceholder>
-              <Trans id="torrents.details.selected.files.set.priority" />
-            </SelectItem>
-            <SelectItem id={0}>{i18n._('priority.dont.download')}</SelectItem>
-            <SelectItem id={1}>{i18n._('priority.normal')}</SelectItem>
-            <SelectItem id={2}>{i18n._('priority.high')}</SelectItem>
-          </Select>
+          {showFilePriority && (
+            <Select id="file-priority" key={prioritySelectToken} persistentPlaceholder shrink={false} defaultID="">
+              <SelectItem id={-1} isPlaceholder>
+                <Trans id="torrents.details.selected.files.set.priority" />
+              </SelectItem>
+              <SelectItem id={0}>{i18n._('priority.dont.download')}</SelectItem>
+              <SelectItem id={1}>{i18n._('priority.normal')}</SelectItem>
+              <SelectItem id={2}>{i18n._('priority.high')}</SelectItem>
+            </Select>
+          )}
         </FormRow>
       </div>
       <div className="directory-tree torrent-details__section torrent-details__section--file-tree modal__content--nested-scroll__content">

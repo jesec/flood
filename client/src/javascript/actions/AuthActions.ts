@@ -47,7 +47,6 @@ const AuthActions = {
       )
       .then(() =>
         Promise.all([
-          ClientActions.fetchCapabilities(),
           ClientActions.fetchSettings(),
           SettingActions.fetchSettings(),
           Promise.resolve(FloodActions.restartActivityStream()),
@@ -117,11 +116,7 @@ const AuthActions = {
       .then((data) => {
         AuthStore.handleAuthVerificationSuccess(data);
 
-        return Promise.all([
-          ClientActions.fetchCapabilities(),
-          ClientActions.fetchSettings(),
-          SettingActions.fetchSettings(),
-        ]).then(() => data);
+        return Promise.all([ClientActions.fetchSettings(), SettingActions.fetchSettings()]).then(() => data);
       })
       .catch((error) => {
         AuthStore.handleAuthVerificationError();

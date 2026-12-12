@@ -58,7 +58,7 @@ Install [Node.js runtime](https://nodejs.org/). Flood tracks `Current` and provi
 
 - (sudo) `npm install --global flood` or `npx flood`. Use `@jesec/flood` for cutting-edge builds.
 - Download a single-executable build from [Releases](https://github.com/jesec/flood/releases) (or rolling build from [Actions](https://nightly.link/jesec/flood/workflows/publish-rolling/master)). It bundles `Node.js`, so [Pre-Requisites](#pre-requisites) do not apply, and supports `Linux`, `macOS` and `Windows`.
-  - These builds bundle a `small-icu` Node.js without break-iterator data, so `flood --help` aborts in `Intl.Segmenter#segment()` (reached via `yargs` → `cliui` → `string-width`) with a `RangeError`, or a plain crash such as `SIGSEGV` on older builds ([nodejs/node#51752](https://github.com/nodejs/node/issues/51752), [yao-pkg/pkg#289](https://github.com/yao-pkg/pkg/issues/289)). Normal startup is unaffected. The matching ICU data (`icudt78l.dat`) ships next to them, so point `NODE_ICU_DATA` at the directory holding it: `NODE_ICU_DATA=/opt/flood ./flood --help`. It must match `process.versions.icu` of the bundled Node.js. `npm` installs and the standard Docker image run on a stock `full-icu` Node.js and are unaffected; the `.deb` package and the distroless image install the data and set `NODE_ICU_DATA` themselves.
+  - These builds bundle a `small-icu` Node.js without break-iterator data, so `flood --help` aborts in `Intl.Segmenter#segment()` (reached via `yargs` → `cliui` → `string-width`) with a `RangeError`, or a plain crash such as `SIGSEGV` on older builds ([nodejs/node#51752](https://github.com/nodejs/node/issues/51752), [yao-pkg/pkg#289](https://github.com/yao-pkg/pkg/issues/289)). Normal startup is unaffected. The matching ICU data (`icudt78l.dat`) ships next to them, so point `NODE_ICU_DATA` at the directory holding it: `NODE_ICU_DATA=/opt/flood ./flood --help`. It must match `process.versions.icu` of the bundled Node.js. `npm` installs, the standard Docker image, and the distroless image run on a stock `full-icu` Node.js and are unaffected; the `.deb` package installs the data and sets `NODE_ICU_DATA` itself.
 - [Build from source](https://github.com/jesec/flood#Building-Flood).
 
 ### Run
@@ -106,9 +106,21 @@ Run the installation command again.
 
 `docker run -it jesec/flood --help`
 
-Or `jesec/flood:master` for cutting-edge builds.
+Images are published to `jesec/flood` on Docker Hub and `ghcr.io/jesec/flood` on GHCR for `linux/amd64` and `linux/arm64`.
 
-To upgrade, `docker pull jesec/flood`.
+| Tag                                   | Source                                                  |
+| ------------------------------------- | ------------------------------------------------------- |
+| `latest`, `<version>` (e.g. `4.17.0`) | GitHub releases. `latest` points to the newest release. |
+| `master`                              | Rolling build of the `master` branch.                   |
+| `master-distroless`                   | Rolling distroless build of the `master` branch.        |
+
+Use `latest` for stable releases (there is no separate `stable` tag) and `master` for cutting-edge builds. The distroless variant is only published for `master`.
+
+The regular image (`latest`, `<version>`, `master`) is based on Alpine. It contains Node.js, npm, a shell, `mediainfo`, `tini` and coreutils, and runs as the non-root `download` user.
+
+The distroless image (`master-distroless`) is based on Debian via `gcr.io/distroless/nodejs24-debian13`. It contains Flood, Node.js, `tini` and the `df` command; there is no shell, no package manager and no `mediainfo`, so the media info API is unavailable. It is smaller and exposes less surface, but you cannot exec into it for debugging. It runs as UID/GID `1001`.
+
+To upgrade, `docker pull jesec/flood` (or the tag you use).
 
 Note that you have to let Docker know which port should be exposed (e.g. `-p 3000:3000`) and folder mapping (e.g. `-v /data:/data`).
 

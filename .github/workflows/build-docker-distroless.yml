@@ -3,10 +3,10 @@ name: build-docker-distroless
 on:
   workflow_call:
     inputs:
-      binary-artifact:
-        description: Artifact name containing the pkg executables
+      package-artifact:
+        description: Artifact name containing the npm package tarball
         required: false
-        default: pkg-binaries
+        default: npm-package
         type: string
       push:
         description: Whether to push the built images
@@ -50,11 +50,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Download pkg binaries artifact
+      - name: Download package artifact
         uses: actions/download-artifact@v8
         with:
-          name: ${{ inputs['binary-artifact'] }}
+          name: ${{ inputs['package-artifact'] }}
           path: artifacts
+
+      - name: Locate package tarball
+        id: package
+        run: echo "tarball=$(ls artifacts/*.tgz)" >> "$GITHUB_OUTPUT"
 
       - name: Compute local image tags
         id: local
@@ -103,6 +107,8 @@ jobs:
           push: true
           pull: false
           tags: ${{ steps.local.outputs.flood }}
+          build-args: |
+            PACKAGE_TARBALL=${{ steps.package.outputs.tarball }}
 
       - name: Verify flood distroless image
         if: contains(inputs.platforms, 'linux/amd64')

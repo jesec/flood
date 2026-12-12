@@ -4,11 +4,13 @@ import ClientStatusStore from '@client/stores/ClientStatusStore';
 import ConfigStore from '@client/stores/ConfigStore';
 import DiskUsageStore from '@client/stores/DiskUsageStore';
 import NotificationStore from '@client/stores/NotificationStore';
+import SettingStore from '@client/stores/SettingStore';
 import TorrentFilterStore from '@client/stores/TorrentFilterStore';
 import TorrentStore from '@client/stores/TorrentStore';
 import TransferDataStore from '@client/stores/TransferDataStore';
 import UIStore from '@client/stores/UIStore';
 
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {DirectoryListResponse} from '@shared/types/api';
 import type {NotificationFetchOptions, NotificationState} from '@shared/types/Notification';
 import type {ServerEvents} from '@shared/types/ServerEvents';
@@ -20,6 +22,16 @@ let visibilityChangeTimeout: NodeJS.Timeout;
 
 // TODO: Use standard Event interfaces
 const ServerEventHandlers: Record<keyof ServerEvents, (event: unknown) => void> = {
+  CLIENT_CAPABILITIES_UPDATE: (event: unknown) => {
+    const capabilities = JSON.parse((event as {data: string}).data) as ClientCapabilities | null;
+
+    if (capabilities != null) {
+      SettingStore.handleClientCapabilitiesFetchSuccess(capabilities);
+    }
+
+    UIStore.satisfyDependency('client-capabilities');
+  },
+
   CLIENT_CONNECTIVITY_STATUS_CHANGE: (event: unknown) => {
     ClientStatusStore.handleConnectivityStatusChange(JSON.parse((event as {data: string}).data));
   },

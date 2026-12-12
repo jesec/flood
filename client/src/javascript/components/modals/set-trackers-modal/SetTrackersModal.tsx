@@ -6,7 +6,7 @@ import TorrentActions from '@client/actions/TorrentActions';
 import TorrentStore from '@client/stores/TorrentStore';
 import UIStore from '@client/stores/UIStore';
 
-import {TorrentTrackerType} from '@shared/types/TorrentTracker';
+import {getEnabledTrackerURLs} from '@client/util/trackerUtil';
 
 import Modal from '../Modal';
 import TextboxRepeater, {getTextArray} from '../../general/form-elements/TextboxRepeater';
@@ -28,9 +28,7 @@ const SetTrackersModal: FC = () => {
       if (trackers != null) {
         setTrackerState({
           isLoadingTrackers: false,
-          trackerURLs: trackers
-            .filter((tracker) => tracker.type !== TorrentTrackerType.DHT)
-            .map((tracker) => tracker.url),
+          trackerURLs: getEnabledTrackerURLs(trackers),
         });
       }
     });

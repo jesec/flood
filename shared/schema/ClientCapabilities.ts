@@ -11,6 +11,7 @@ export const clientCapabilitiesSchema = strictObject({
   initialSeeding: boolean(),
   sequential: boolean(),
   torrentPriority: torrentPriorityModelSchema,
+  filePriority: boolean(),
   add: strictObject({
     url: boolean(),
     magnet: boolean(),
@@ -20,6 +21,10 @@ export const clientCapabilitiesSchema = strictObject({
     files: boolean(),
     checkHash: boolean(),
     basePath: boolean(),
+  }),
+  trackers: strictObject({
+    toggle: boolean(),
+    remove: boolean(),
   }),
   clientSettings: array(clientSettingsSchema.keyof()),
 });

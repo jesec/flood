@@ -2,8 +2,8 @@ name: Update GeoLite2 MMDB
 
 on:
   schedule:
-    # 3 times per year
-    - cron: '17 * 15 1,5,9 *'
+    # Quarterly, on the 15th at 03:17 UTC
+    - cron: '17 3 15 1,4,7,10 *'
   workflow_dispatch: {}
   push:
     branches:
@@ -51,9 +51,20 @@ jobs:
       - name: Update encoded source
         run: node scripts/update-mmdb.mjs
 
-      - run: pnpm exec prettier --ignore-unknown -w
+      - name: Format encoded source
+        run: pnpm exec prettier --ignore-unknown -w server/geoip/data.ts
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Create pull request
+        if: steps.diff.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}

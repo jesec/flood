@@ -13,6 +13,11 @@ focused bug fix) should include OpenSpec artifacts under `openspec/changes/<chan
 Coding agents must ask the user whether to follow the OpenSpec flow before starting such work, instead
 of silently assuming it or skipping straight to implementation.
 
+## Pull Requests
+
+Coding agents must read `.github/PULL_REQUEST_TEMPLATE.md` before opening or updating a pull request,
+and follow what it says there.
+
 ## CRITICAL: Iterative Development Process
 
 **⚠️ IMPORTANT: Validate early and often. Never make large changes without validation.**
@@ -79,10 +84,9 @@ pnpm run start:development:client  # Client Vite dev server (port 4200, with Pan
 ### Testing
 
 ```bash
-pnpm test                        # Run all Vitest projects (driver projects spawn real torrent clients)
+pnpm test                        # Run all backend Vitest projects (driver projects spawn real torrent clients)
 pnpm test:watch                  # Watch mode with Vitest
 pnpm exec vitest run --project app server/routes/api/torrents.test.ts  # Run a specific application test
-pnpm run test-storybook          # Run Storybook interaction tests
 pnpm run test-storybook          # Run Storybook interaction tests
 
 # Run a specific Vitest project:
@@ -93,7 +97,7 @@ pnpm exec vitest run --project transmission  # Transmission driver tests
 pnpm exec vitest run --project auth
 ```
 
-> **Note**: `vitest.config.mts` only configures backend (`server/`) integration test projects. The frontend (`client/`) does not use Vitest — frontend tests are covered by Storybook interaction tests (`pnpm run test-storybook`). Do not add Vitest projects or `.test.ts` unit tests for client code.
+> **Note**: `pnpm test` runs only the backend (`server/`) Vitest projects. Frontend tests run through the `storybook` Vitest browser project (`pnpm run test-storybook`). Do not add `.test.ts` unit tests for client code.
 
 ## Critical Architectural Patterns
 
