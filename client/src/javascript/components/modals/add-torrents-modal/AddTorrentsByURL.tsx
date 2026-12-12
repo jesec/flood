@@ -1,4 +1,5 @@
 import {FC, useRef, useState} from 'react';
+import {observer} from 'mobx-react-lite';
 import {useLingui} from '@lingui/react';
 
 import {css} from '@client/styled-system/css';
@@ -27,12 +28,13 @@ type AddTorrentsByURLFormData = {
   tags: string;
 };
 
-const AddTorrentsByURL: FC = () => {
+const AddTorrentsByURL: FC = observer(() => {
   const formRef = useRef<FormHandle>(null);
   const textboxRef = useRef<HTMLInputElement>(null);
   const [isAddingTorrents, setIsAddingTorrents] = useState<boolean>(false);
 
   const {i18n} = useLingui();
+  const capabilities = SettingStore.clientCapabilities;
 
   return (
     <Form className="inverse" ref={formRef}>
@@ -41,7 +43,7 @@ const AddTorrentsByURL: FC = () => {
         label={
           <div>
             {i18n._('torrents.add.torrents.label')}
-            {typeof navigator.registerProtocolHandler === 'function' && (
+            {capabilities?.add.magnet && typeof navigator.registerProtocolHandler === 'function' && (
               <button
                 className={css({
                   float: 'right',
@@ -97,9 +99,9 @@ const AddTorrentsByURL: FC = () => {
         label={i18n._('torrents.add.destination.label')}
         ref={textboxRef}
         selectable="directories"
-        showBasePathToggle
+        showBasePathToggle={capabilities?.add.basePath}
         showCompletedToggle
-        showSequentialToggle
+        showSequentialToggle={capabilities?.sequential}
       />
       <AddTorrentsActions
         onAddTorrentsClick={() => {
@@ -153,6 +155,6 @@ const AddTorrentsByURL: FC = () => {
       />
     </Form>
   );
-};
+});
 
 export default AddTorrentsByURL;

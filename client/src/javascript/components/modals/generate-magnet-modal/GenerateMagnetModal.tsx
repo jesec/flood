@@ -6,7 +6,7 @@ import {Form, FormElementAddon, FormError, FormRow, Textbox} from '@client/ui';
 import TorrentActions from '@client/actions/TorrentActions';
 import TorrentStore from '@client/stores/TorrentStore';
 
-import {TorrentTrackerType} from '@shared/types/TorrentTracker';
+import {getEnabledTrackerURLs} from '@client/util/trackerUtil';
 
 import Modal from '../Modal';
 
@@ -42,10 +42,7 @@ const GenerateMagnetModal: FC = () => {
       if (trackers != null) {
         setTrackerState({
           isLoadingTrackers: false,
-          magnetTrackersLink: generateMagnet(
-            TorrentStore.selectedTorrents[0],
-            trackers.filter((tracker) => tracker.type !== TorrentTrackerType.DHT).map((tracker) => tracker.url),
-          ),
+          magnetTrackersLink: generateMagnet(TorrentStore.selectedTorrents[0], getEnabledTrackerURLs(trackers)),
         });
       }
     });

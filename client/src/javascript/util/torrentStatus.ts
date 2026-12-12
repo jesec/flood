@@ -32,7 +32,7 @@ export const torrentStatusEffective = (
   const warningEnabled = options?.trackerWarningEnabled ?? true;
   let result: TorrentProperties['status'][number] = 'stopped';
 
-  ['warning', 'error', 'moving', 'checking', 'stopped', 'downloading', 'seeding'].some((state) => {
+  ['warning', 'error', 'moving', 'checking', 'queued', 'stopped', 'downloading', 'seeding'].some((state) => {
     if (state === 'warning' && !warningEnabled) {
       return false;
     }

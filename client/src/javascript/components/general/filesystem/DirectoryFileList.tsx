@@ -6,7 +6,11 @@ import {Checkmark, Clipboard, File as FileIcon} from '@client/ui/icons';
 import ConfigStore from '@client/stores/ConfigStore';
 import TorrentActions from '@client/actions/TorrentActions';
 
-import type {TorrentContentSelection, TorrentContentSelectionTree} from '@shared/types/TorrentContent';
+import type {
+  TorrentContentPriority,
+  TorrentContentSelection,
+  TorrentContentSelectionTree,
+} from '@shared/types/TorrentContent';
 import type {TorrentProperties} from '@shared/types/Torrent';
 
 import PriorityMeter from '../PriorityMeter';
@@ -18,9 +22,19 @@ interface DirectoryFilesProps {
   items: TorrentContentSelectionTree['files'];
   path: Array<string>;
   onItemSelect: (selection: TorrentContentSelection) => void;
+  onPriorityChange: (index: number, priority: TorrentContentPriority) => void;
+  showFilePriority: boolean;
 }
 
-const DirectoryFiles: FC<DirectoryFilesProps> = ({depth, items, hash, path, onItemSelect}: DirectoryFilesProps) => {
+const DirectoryFiles: FC<DirectoryFilesProps> = ({
+  depth,
+  items,
+  hash,
+  path,
+  onItemSelect,
+  onPriorityChange,
+  showFilePriority,
+}: DirectoryFilesProps) => {
   const [copiedToClipboard, setCopiedToClipboard] = useState<number | null>(null);
   const contentPermalinks = useRef<Record<number, string | null>>({});
 
@@ -78,24 +92,23 @@ const DirectoryFiles: FC<DirectoryFilesProps> = ({depth, items, hash, path, onIt
             <Size value={file.sizeBytes} precision={1} />
           </div>
           <div className="file__detail file__detail--secondary">{Math.trunc(file.percentComplete)}%</div>
-          <div
-            className="file__detail file__detail--secondary
+          {showFilePriority && (
+            <div
+              className="file__detail file__detail--secondary
             file__detail--priority"
-          >
-            <PriorityMeter
-              key={`${file.index}-${file.filename}`}
-              level={file.priority}
-              id={file.index}
-              maxLevel={2}
-              onChange={(fileIndex: string | number, priorityLevel: number) =>
-                TorrentActions.setFilePriority(hash, {
-                  indices: [Number(fileIndex)],
-                  priority: priorityLevel,
-                })
-              }
-              priorityType="file"
-            />
-          </div>
+            >
+              <PriorityMeter
+                key={`${file.index}-${file.filename}`}
+                level={file.priority}
+                id={file.index}
+                maxLevel={2}
+                onChange={(fileIndex: string | number, priorityLevel: number) =>
+                  onPriorityChange(Number(fileIndex), priorityLevel)
+                }
+                priorityType="file"
+              />
+            </div>
+          )}
           {typeof navigator.clipboard?.writeText === 'function' && (
             <button
               className="file__detail file__detail--secondary file__detail--clipboard"

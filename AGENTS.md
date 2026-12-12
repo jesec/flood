@@ -4,6 +4,20 @@ This file provides guidance to AI coding agents when working with code in this r
 
 Flood is a modern web UI for various torrent clients (rTorrent, qBittorrent, Transmission, Deluge) with multi-user and multi-client support. Built with TypeScript, React, MobX, and Node.js/Fastify.
 
+## OpenSpec for Larger Changes
+
+A relatively large change (new feature, behavior change spanning several modules, or anything beyond a
+focused bug fix) should include OpenSpec artifacts under `openspec/changes/<change-name>/`:
+`proposal.md`, the spec delta under `specs/<capability>/spec.md`, `design.md`, and `tasks.md`.
+
+Coding agents must ask the user whether to follow the OpenSpec flow before starting such work, instead
+of silently assuming it or skipping straight to implementation.
+
+## Pull Requests
+
+Coding agents must read `.github/PULL_REQUEST_TEMPLATE.md` before opening or updating a pull request,
+and follow what it says there.
+
 ## CRITICAL: Iterative Development Process
 
 **⚠️ IMPORTANT: Validate early and often. Never make large changes without validation.**
@@ -70,17 +84,18 @@ pnpm run start:development:client  # Client Vite dev server (port 4200, with Pan
 ### Testing
 
 ```bash
-pnpm test                        # Run all Vitest integration tests (spawns real torrent clients!)
+pnpm test                        # Run all Vitest projects (driver projects spawn real torrent clients)
 pnpm test:watch                  # Watch mode with Vitest
-pnpm test -- --project rtorrent server/routes/api/torrents.test.ts  # Run a specific server test against rTorrent
+pnpm exec vitest run --project app server/routes/api/torrents.test.ts  # Run a specific application test
 pnpm run test-storybook          # Run Storybook interaction tests
 pnpm run test-storybook          # Run Storybook interaction tests
 
-# Test specific torrent clients (runs relevant Vitest project):
-pnpm test -- --project rtorrent
-pnpm test -- --project qbittorrent
-pnpm test -- --project transmission
-pnpm test -- --project auth
+# Run a specific Vitest project:
+pnpm exec vitest run --project app           # Application tests with the in-memory mock client
+pnpm exec vitest run --project rtorrent      # rTorrent driver tests
+pnpm exec vitest run --project qbittorrent   # qBittorrent driver tests
+pnpm exec vitest run --project transmission  # Transmission driver tests
+pnpm exec vitest run --project auth
 ```
 
 > **Note**: `vitest.config.mts` only configures backend (`server/`) integration test projects. The frontend (`client/`) does not use Vitest — frontend tests are covered by Storybook interaction tests (`pnpm run test-storybook`). Do not add Vitest projects or `.test.ts` unit tests for client code.
@@ -219,6 +234,12 @@ Integration tests spawn actual torrent clients:
 - 20-second timeouts for client startup
 - SSE stream testing via PassThrough streams
 - Mocks HTTP requests with axios-mock-adapter
+
+Tests are split in two: the `app` Vitest project replaces the client gateway with an in-memory
+implementation in `server/testing/mockClient/`, wired up by `server/.jest/mock.setup.js`, and runs
+the application tests (routes, services, shared utilities) without spawning a torrent client. The
+`qbittorrent`, `rtorrent`, and `transmission` projects only run the tests under their own
+`server/services/<Client>/` directory, so real clients are spawned only for driver tests.
 
 ### Fastify
 

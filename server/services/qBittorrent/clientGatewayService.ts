@@ -9,6 +9,7 @@ import type {
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {QBittorrentConnectionSettings} from '@shared/schema/ClientConnectionSettings';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 import type {
@@ -37,13 +38,14 @@ import {TorrentTrackerType} from '../../../shared/types/TorrentTracker';
 import {fetchUrls} from '../../util/fetchUtil';
 import {getDomainsFromURLs} from '../../util/torrentPropertiesUtil';
 import BaseClientGatewayService, {type ClientGatewayService} from '../clientGatewayService';
+import {qBittorrentCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
 import {QBittorrentTorrentContentPriority, QBittorrentTorrentTrackerStatus} from './types/QBittorrentTorrentsMethods';
 import {isApiVersionAtLeast} from './util/apiVersionCheck';
 import {
   getTorrentPeerPropertiesFromFlags,
   getTorrentStatusFromState,
-  getTorrentTrackerTypeFromURL,
+  processTorrentTracker,
 } from './util/torrentPropertiesUtil';
 
 class QBittorrentClientGatewayService extends BaseClientGatewayService implements ClientGatewayService {
@@ -273,12 +275,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
       .then((trackers) => {
         return trackers
           .filter((tracker) => tracker.status !== QBittorrentTorrentTrackerStatus.DISABLED)
-          .map((tracker) => {
-            return {
-              url: tracker.url,
-              type: getTorrentTrackerTypeFromURL(tracker.url),
-            };
-          });
+          .map(processTorrentTracker);
       });
   }
 
@@ -362,6 +359,10 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
           .then(() => delete this.cachedProperties[hash.toLowerCase()]);
       }),
     ).then(() => undefined);
+  }
+
+  async setTorrentTrackersEnabled(): Promise<void> {
+    throw new Error('qBittorrent does not support enabling or disabling trackers.');
   }
 
   async setTorrentContentsPriority(
@@ -552,6 +553,10 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
           trackersNumWant: 0,
         };
       });
+  }
+
+  protected async resolveCapabilities(): Promise<ClientCapabilities> {
+    return qBittorrentCapabilities;
   }
 
   async setClientSettings(settings: SetClientSettingsOptions): Promise<void> {

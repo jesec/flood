@@ -6,6 +6,7 @@
 @use '../tools/themes';
 
 @use '../ui/config/spacing.scss';
+@use '../ui/config/variables.scss' as config-variables;
 
 @use './modals';
 
@@ -406,9 +407,29 @@ $torrent-details--tags--foreground: #1a2028;
   }
 
   &__trackers {
-    &--url {
-      overflow-wrap: anywhere;
-      text-wrap: balance;
+    &--enabled,
+    &--tier,
+    &--type {
+      white-space: nowrap;
+      width: 1%;
+    }
+
+    &--enabled {
+      padding: spacing.$spacing--xx-small 0;
+
+      // The checkbox indicator is absolutely positioned, so give the checkbox a height to keep it inside the cell.
+      .toggle-input {
+        height: config-variables.$toggle-input--height;
+      }
+    }
+
+    &--url,
+    &--message {
+      max-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      width: 50%;
     }
   }
 }

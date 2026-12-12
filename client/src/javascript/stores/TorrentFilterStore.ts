@@ -12,6 +12,7 @@ class TorrentFilterStore {
   locationFilter: Array<string> = [];
   searchFilter = '';
   statusFilter: Array<TorrentStatus> = [];
+  statusFilterMatchAll = false;
   tagFilter: Array<string> = [];
   trackerFilter: Array<string> = [];
 
@@ -64,6 +65,7 @@ class TorrentFilterStore {
     this.locationFilter = [];
     this.searchFilter = '';
     this.statusFilter = [];
+    this.statusFilterMatchAll = false;
     this.tagFilter = [];
     this.trackerFilter = [];
     this.filterTrigger = !this.filterTrigger;
@@ -90,6 +92,11 @@ class TorrentFilterStore {
 
   setStatusFilters(filter: TorrentStatus | '', event: KeyboardEvent | MouseEvent | TouchEvent) {
     this.computeFilters(torrentStatusMap, this.statusFilter, filter, event);
+    this.filterTrigger = !this.filterTrigger;
+  }
+
+  setStatusFilterMatchAll(matchAll: boolean) {
+    this.statusFilterMatchAll = matchAll;
     this.filterTrigger = !this.filterTrigger;
   }
 

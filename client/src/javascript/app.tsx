@@ -24,6 +24,13 @@ const FloodApp: FC = observer(() => {
   useEffect(() => {
     UIStore.registerDependency([
       {
+        id: 'client-capabilities',
+        message: {id: 'dependency.loading.client.capabilities'},
+      },
+    ]);
+
+    UIStore.registerDependency([
+      {
         id: 'notifications',
         message: {id: 'dependency.loading.notifications'},
       },

@@ -2,7 +2,7 @@ name: Renovate
 
 on:
   schedule:
-    - cron: '48 7 * * *' # daily at 06:00 UTC
+    - cron: '48 7 * * 1' # weekly on Monday at 07:48 UTC
   push:
     branches:
       - master
@@ -12,7 +12,7 @@ permissions:
   actions: write
   contents: write
   pull-requests: write
-  security-events: read
+  vulnerability-alerts: read
   issues: write
 
 jobs:

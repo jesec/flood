@@ -65,3 +65,32 @@ describe('GET /api/client/settings', () => {
     expect(res.body).toMatchObject(settings);
   });
 });
+
+describe('GET /api/client/capabilities', () => {
+  it('Gets the capabilities of the connected client', async () => {
+    const res = await request
+      .get('/api/client/capabilities')
+      .send()
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200)
+      .expect('Content-Type', /json/);
+
+    expect(res.body).toMatchObject({
+      client: 'rTorrent',
+      tags: true,
+      initialSeeding: true,
+      sequential: true,
+      torrentPriority: 'levels',
+      filePriority: true,
+      add: {url: true, magnet: true, basePath: true},
+      move: {files: true, checkHash: true, basePath: true},
+      trackers: {toggle: true, remove: true},
+    });
+    expect(res.body.clientSettings).toContain('dht');
+  });
+
+  it('Rejects unauthenticated requests', async () => {
+    await request.get('/api/client/capabilities').send().set('Accept', 'application/json').expect(401);
+  });
+});

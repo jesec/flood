@@ -15,8 +15,8 @@ import type {
 } from './types/DelugeCoreMethods';
 import type {RencodableArray, RencodableData, RencodableObject} from './util/rencode';
 import {decode, encode} from './util/rencode';
+import {DELUGE_RPC_PROTOCOL_VERSION, DelugeRpcFrameDecoder} from './util/rpcFrameDecoder';
 
-const DELUGE_RPC_PROTOCOL_VERSION = 0x01;
 const protocolVerBuf = Buffer.alloc(1);
 protocolVerBuf[0] = DELUGE_RPC_PROTOCOL_VERSION;
 
@@ -32,8 +32,10 @@ class ClientRequestManager {
   private requestQueue: Record<number, [(data: RencodableData) => void, (err: Error) => void]> = {};
   private rpc?: Promise<tls.TLSSocket>;
   private rpcWithAuth?: Promise<tls.TLSSocket>;
+  private activeSocket?: tls.TLSSocket;
+  private connectionError?: Error;
 
-  private async receive(data: Buffer): Promise<void> {
+  private receive(data: Buffer): void {
     const response = decode(data) as RencodableArray;
     switch (response[0]) {
       case DelugeRpcResponseType.RESPONSE: {
@@ -63,31 +65,48 @@ class ClientRequestManager {
     }
   }
 
+  private rejectPendingRequests(error: Error): void {
+    for (const [, reject] of Object.values(this.requestQueue)) {
+      reject(error);
+    }
+
+    this.requestQueue = {};
+  }
+
   private async methodCall(request: [string, RencodableArray, RencodableObject], auth = true): Promise<RencodableData> {
     const rpc = await (auth ? this.rpcWithAuth : this.rpc);
     if (rpc == undefined) {
-      throw new Error('RPC is not connected.');
+      throw new Error('RPC is not connected.', {cause: this.connectionError});
     }
 
     const requestId = this.requestId++;
 
     return await new Promise<RencodableData>((resolve, reject) => {
+      this.requestQueue[requestId] = [resolve, reject];
+
       deflate(encode([[requestId, ...request]]), (err, payloadBuf) => {
         if (err) {
+          delete this.requestQueue[requestId];
           reject(err);
           return;
         }
 
         const {length} = payloadBuf;
         if (length > 0xff_ff_ff_ff) {
+          delete this.requestQueue[requestId];
           reject(new Error('Payload is too large.'));
+          return;
+        }
+
+        if (this.activeSocket !== rpc) {
+          delete this.requestQueue[requestId];
+          reject(new Error('RPC is not connected.', {cause: this.connectionError}));
           return;
         }
 
         const lengthBuf = Buffer.alloc(4);
         lengthBuf.writeUInt32BE(length, 0);
 
-        this.requestQueue[requestId] = [resolve, reject];
         rpc.write(Buffer.concat([protocolVerBuf, lengthBuf, payloadBuf]));
       });
     });
@@ -95,17 +114,14 @@ class ClientRequestManager {
 
   private connect(): Promise<tls.TLSSocket> {
     return new Promise<tls.TLSSocket>((resolve, reject) => {
-      Object.keys(this.requestQueue).forEach((id) => {
-        const idAsNumber = Number(id);
-        const [, rejectRequest] = this.requestQueue[idAsNumber];
-        rejectRequest(new Error('Session is no longer active.'));
-      });
-
+      this.rejectPendingRequests(new Error('Session is no longer active.'));
       this.requestId = 0;
-      this.requestQueue = {};
 
-      let rpcBufferSize = 0;
-      let rpcBuffer: Buffer | null = null;
+      this.activeSocket?.destroy();
+      this.activeSocket = undefined;
+      this.connectionError = undefined;
+
+      const frameDecoder = new DelugeRpcFrameDecoder();
 
       const tlsSocket = tls.connect({
         host: this.connectionSettings.host,
@@ -113,44 +129,51 @@ class ClientRequestManager {
         timeout: 30,
         rejectUnauthorized: false,
       });
+      this.activeSocket = tlsSocket;
 
-      const handleError = (e: Error) => {
+      const handleError = (error: Error) => {
+        if (this.activeSocket !== tlsSocket) {
+          return;
+        }
+
+        this.activeSocket = undefined;
+        this.connectionError = error;
+        this.rpcWithAuth = this.rpc = undefined;
+        this.rejectPendingRequests(new Error('Connection failed', {cause: error}));
+
         tlsSocket.destroy();
-        this.rpcWithAuth = this.rpc = Promise.reject(new Error('Connection failed', {cause: e}));
-        reject(e);
+        reject(error);
       };
 
       tlsSocket.once('error', handleError);
-      tlsSocket.once('close', handleError);
+      tlsSocket.once('close', () => handleError(new Error('Deluge RPC connection closed.')));
 
       tlsSocket.on('secureConnect', () => {
         tlsSocket.on('data', (chunk: Buffer) => {
-          if (rpcBuffer != null) {
-            rpcBuffer = Buffer.concat(
-              [rpcBuffer, chunk],
-              rpcBufferSize <= rpcBuffer.length + chunk.length ? rpcBufferSize : undefined,
-            );
-          } else {
-            if (chunk[0] !== DELUGE_RPC_PROTOCOL_VERSION) {
-              handleError(new Error('Unexpected Deluge RPC version.'));
-              return;
-            }
-
-            rpcBufferSize = chunk.subarray(1, 5).readUInt32BE(0);
-            rpcBuffer = chunk.subarray(5);
+          let payloads: Buffer[];
+          try {
+            payloads = frameDecoder.push(chunk);
+          } catch (e) {
+            handleError(e as Error);
+            return;
           }
 
-          if (rpcBuffer.length >= rpcBufferSize) {
-            const buf = rpcBuffer;
-            rpcBuffer = null;
-            rpcBufferSize = 0;
-            inflate(buf, (err, data) => {
+          for (const payload of payloads) {
+            inflate(payload, (err, data) => {
+              if (this.activeSocket !== tlsSocket) {
+                return;
+              }
+
               if (err) {
                 handleError(err);
                 return;
               }
 
-              this.receive(data);
+              try {
+                this.receive(data);
+              } catch (e) {
+                handleError(e as Error);
+              }
             });
           }
         });

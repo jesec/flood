@@ -7,6 +7,7 @@ import type {
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {TransmissionConnectionSettings} from '@shared/schema/ClientConnectionSettings';
 import type {SetClientSettingsOptions} from '@shared/types/api/client';
 import type {
@@ -28,11 +29,11 @@ import type {TransferSummary} from '@shared/types/TransferData';
 
 import {TorrentPriority} from '../../../shared/types/Torrent';
 import {TorrentContentPriority} from '../../../shared/types/TorrentContent';
-import {TorrentTrackerType} from '../../../shared/types/TorrentTracker';
 import {fetchUrls} from '../../util/fetchUtil';
 import {getDomainsFromURLs} from '../../util/torrentPropertiesUtil';
 import BaseClientGatewayService, {type ClientGatewayService} from '../clientGatewayService';
 import * as geoip from '../geoip';
+import {resolveTransmissionCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
 import {TransmissionPriority, TransmissionTorrentsSetArguments} from './types/TransmissionTorrentsMethods';
 import torrentPropertiesUtil from './util/torrentPropertiesUtil';
@@ -229,10 +230,9 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
           throw new Error();
         }
 
-        const torrentTrackers: Array<TorrentTracker> = torrent.trackerStats.map((tracker) => ({
-          url: tracker.announce,
-          type: tracker.announce.startsWith('udp') ? TorrentTrackerType.UDP : TorrentTrackerType.HTTP,
-        }));
+        const torrentTrackers: Array<TorrentTracker> = torrent.trackerStats.map(
+          torrentPropertiesUtil.processTorrentTracker,
+        );
 
         return torrentTrackers;
       });
@@ -319,6 +319,10 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }
 
+  async setTorrentTrackersEnabled(): Promise<void> {
+    throw new Error('Transmission does not support enabling or disabling trackers.');
+  }
+
   async setTorrentContentsPriority(
     hash: string,
     {indices, priority}: SetTorrentContentsPropertiesOptions,
@@ -394,7 +398,7 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
           {},
           ...(await Promise.all(
             torrents.map(async (torrent) => {
-              const percentComplete = (torrent.haveValid / torrent.totalSize) * 100;
+              const percentComplete = torrent.sizeWhenDone > 0 ? (torrent.haveValid / torrent.sizeWhenDone) * 100 : 0;
               const ratio =
                 torrent.downloadedEver === 0
                   ? torrent.uploadedEver / torrent.totalSize
@@ -522,6 +526,10 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
 
         return clientSettings;
       });
+  }
+
+  protected async resolveCapabilities(): Promise<ClientCapabilities> {
+    return resolveTransmissionCapabilities(await this.clientRequestManager.getRpcVersion());
   }
 
   async setClientSettings(settings: SetClientSettingsOptions): Promise<void> {

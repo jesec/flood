@@ -6,6 +6,7 @@ import {
   Active,
   All,
   CircleExclamation,
+  Clock,
   Completed,
   DownloadSmall,
   Error,
@@ -39,6 +40,11 @@ const StatusFilters: FC = observer(() => {
       label: i18n._('filter.status.downloading'),
       slug: 'downloading',
       icon: <DownloadSmall />,
+    },
+    {
+      label: i18n._('filter.status.queued'),
+      slug: 'queued',
+      icon: <Clock />,
     },
     {
       label: i18n._('filter.status.seeding'),
@@ -106,6 +112,8 @@ const StatusFilters: FC = observer(() => {
     ));
 
   const title = i18n._('filter.status.title');
+  const matchAllTitle = i18n._('filter.status.matchAll');
+  const matchAll = TorrentFilterStore.statusFilterMatchAll;
 
   const [expanded, setExpanded] = useState<boolean>(true);
   const expandoClick = () => {
@@ -114,10 +122,23 @@ const StatusFilters: FC = observer(() => {
 
   return (
     <ul aria-label={title} className="sidebar-filter sidebar__item" role="menu">
-      <li className="sidebar-filter__item" role="none">
+      <li className="sidebar-filter__heading" role="none">
         <Expando className="sidebar-filter__item--heading" expanded={expanded} handleClick={expandoClick}>
           {title}
         </Expando>
+        <button
+          aria-checked={matchAll}
+          aria-label={matchAllTitle}
+          className="sidebar-filter__match-toggle"
+          disabled={TorrentFilterStore.statusFilter.length < 2}
+          onClick={(event) => {
+            event.stopPropagation();
+            TorrentFilterStore.setStatusFilterMatchAll(!matchAll);
+          }}
+          role="switch"
+          title={matchAllTitle}
+          type="button"
+        />
       </li>
       {expanded && filterElements}
     </ul>

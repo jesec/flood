@@ -21,6 +21,7 @@ import {
   SetTorrentsPriorityOptions,
   SetTorrentsSequentialOptions,
   SetTorrentsTrackersOptions,
+  SetTorrentTrackersEnabledOptions,
   StartTorrentsOptions,
   StopTorrentsOptions,
   TorrentAddResponse,
@@ -255,6 +256,22 @@ const TorrentActions = {
       () => {
         // do nothing.
       },
+    ),
+
+  setTorrentTrackersEnabled: (
+    hash: TorrentProperties['hash'],
+    options: SetTorrentTrackersEnabledOptions,
+  ): Promise<void> =>
+    axios.patch(`${baseURI}api/torrents/${hash}/trackers`, options).then(
+      () => {
+        // do nothing.
+      },
+      () =>
+        AlertStore.add({
+          id: 'alert.torrent.trackers.update.failed',
+          type: 'error',
+          count: options.indices.length,
+        }),
     ),
 
   setTrackers: (options: SetTorrentsTrackersOptions): Promise<void> =>
