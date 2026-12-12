@@ -1,11 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "labels": ["dependencies"],
-  "rangeStrategy": "pin",
-  "rebaseWhen": "behind",
-  "osvVulnerabilityAlerts": true,
-  "separateMultipleMajor": true,
+  "extends": ["github>trim21/renovate-config"],
   "homeassistant-manifest": {
     "enabled": false
   },
