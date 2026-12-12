@@ -21,15 +21,6 @@ RUN if [ "$TARGETARCH" = "arm64" ]; then COREUTILS_ARCH="aarch64"; else COREUTIL
     && ln -s coreutils /root/sysroot/usr/bin/df \
     && rm -rf /tmp/coreutils.tar.gz /tmp/coreutils-*
 
-ARG MEDIAINFO_VERSION=26.10
-RUN apk --no-cache add unzip \
-    && if [ "$TARGETARCH" = "arm64" ]; then MEDIAINFO_ARCH="arm64"; else MEDIAINFO_ARCH="x86_64"; fi \
-    && wget -qO /tmp/mediainfo.zip \
-       "https://mediaarea.net/download/binary/mediainfo/${MEDIAINFO_VERSION}/MediaInfo_CLI_${MEDIAINFO_VERSION}_Lambda_${MEDIAINFO_ARCH}.zip" \
-    && unzip -q /tmp/mediainfo.zip -d /tmp/mediainfo \
-    && mv /tmp/mediainfo/bin/mediainfo /root/sysroot/usr/bin/mediainfo \
-    && rm -rf /tmp/mediainfo.zip /tmp/mediainfo
-
 RUN apk --no-cache add tini-static
 RUN cp /sbin/tini-static /root/sysroot/usr/bin/tini
 

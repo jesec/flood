@@ -106,9 +106,21 @@ Run the installation command again.
 
 `docker run -it jesec/flood --help`
 
-Or `jesec/flood:master` for cutting-edge builds.
+Images are published to `jesec/flood` on Docker Hub and `ghcr.io/jesec/flood` on GHCR for `linux/amd64` and `linux/arm64`.
 
-To upgrade, `docker pull jesec/flood`.
+| Tag                                   | Source                                                  |
+| ------------------------------------- | ------------------------------------------------------- |
+| `latest`, `<version>` (e.g. `4.17.0`) | GitHub releases. `latest` points to the newest release. |
+| `master`                              | Rolling build of the `master` branch.                   |
+| `master-distroless`                   | Rolling distroless build of the `master` branch.        |
+
+Use `latest` for stable releases (there is no separate `stable` tag) and `master` for cutting-edge builds. The distroless variant is only published for `master`.
+
+The regular image (`latest`, `<version>`, `master`) is based on Alpine. It contains Node.js, npm, a shell, `mediainfo`, `tini` and coreutils, and runs as the non-root `download` user.
+
+The distroless image (`master-distroless`) is based on Debian via `gcr.io/distroless/nodejs24-debian13`. It contains Flood, Node.js, `tini` and the `df` command; there is no shell, no package manager and no `mediainfo`, so the media info API is unavailable. It is smaller and exposes less surface, but you cannot exec into it for debugging. It runs as UID/GID `1001`.
+
+To upgrade, `docker pull jesec/flood` (or the tag you use).
 
 Note that you have to let Docker know which port should be exposed (e.g. `-p 3000:3000`) and folder mapping (e.g. `-v /data:/data`).
 

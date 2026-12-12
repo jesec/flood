@@ -116,12 +116,6 @@ jobs:
           LOCAL_TAG: ${{ steps.local.outputs.flood }}
         run: docker run --rm "$LOCAL_TAG" --help > /dev/null
 
-      - name: Verify mediainfo in flood distroless image
-        if: contains(inputs.platforms, 'linux/amd64')
-        env:
-          LOCAL_TAG: ${{ steps.local.outputs.flood }}
-        run: docker run --rm --entrypoint /usr/bin/mediainfo "$LOCAL_TAG" --Version
-
       - name: Mirror flood distroless image to targets
         if: inputs.push
         env:
