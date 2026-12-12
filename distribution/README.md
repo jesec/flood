@@ -35,7 +35,7 @@ Other distribution methods may rely on generated standalone executables.
 - Debugging (`*-dbg`): Node.js Current on Alpine Linux (parent image: `node:alpine`)
   - Contains full sources (not minimized) and development dependencies
 - Distroless (`*-distroless`): Node.js Active LTS on Debian (parent image: `gcr.io/distroless/nodejs24-debian13`)
-  - Contains `flood`, `mediainfo`, `tini` and the `df` command
+  - Contains `flood`, `tini` and the `df` command
   - No shell, no package manager
 
 **Stages:**

@@ -9,17 +9,6 @@
   "homeassistant-manifest": {
     "enabled": false
   },
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "Track the MediaInfo version pinned in the distroless image",
-      "managerFilePatterns": ["**/Dockerfile.distroless"],
-      "matchStrings": ["ARG MEDIAINFO_VERSION=(?<currentValue>\\S+)"],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "MediaArea/MediaInfo",
-      "extractVersionTemplate": "^v(?<version>.+)$"
-    }
-  ],
   "packageRules": [
     {
       "matchDepTypes": ["engines"],
