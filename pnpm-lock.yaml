@@ -24,8 +24,8 @@ importers:
         specifier: 3.2.2
         version: 3.2.2(react@19.3.1)
       '@fastify/compress':
-        specifier: 9.3.1
-        version: 9.3.1
+        specifier: 9.4.2
+        version: 9.4.2
       '@fastify/cookie':
         specifier: 11.1.5
         version: 11.1.5
@@ -192,8 +192,8 @@ importers:
         specifier: 3.1.4
         version: 3.1.4
       tldts:
-        specifier: 7.6.7
-        version: 7.6.7
+        specifier: 7.6.8
+        version: 7.6.8
       typed-emitter:
         specifier: 2.1.0
         version: 2.1.0
@@ -756,8 +756,8 @@ packages:
   '@fastify/ajv-compiler@4.0.5':
     resolution: {integrity: sha512-KoWKW+MhvfTRWL4qrhUwAAZoaChluo0m0vbiJlGMt2GXvL4LVPQEjt8kSpHI3IBq5Rez8fg+XeH3cneztq+C7A==}
 
-  '@fastify/compress@9.3.1':
-    resolution: {integrity: sha512-xEjBCGneDI9unbs4dSU+S00/62huhd+I1C0WZaMnLIw6tkT/pdaYIaUEh6VhU81htFkMqZG4QqZgQn+Ngibpzw==}
+  '@fastify/compress@9.4.2':
+    resolution: {integrity: sha512-jPL7ibSB/DUAnGvO0yf7QjZsp4Z1hWus2+RirQC2qTYtzfJouUslaDzjUgFwRJbDOBEPfpgdDjOZ+uAjnk41qg==}
 
   '@fastify/cookie@11.1.5':
     resolution: {integrity: sha512-hs7e0otf7n/lJMpt63EFdQb5/u8kO6DeexEtLPVTybSdItC6SwJ1O0vtTyWvKNR70LZcHLlsUr/y3jFpqtyWRA==}
@@ -5248,11 +5248,11 @@ packages:
     resolution: {integrity: sha512-r3yUlyWK2Y942xGPwo7OOb0Qsb6/XtFfcyZxbCbvHjhg5BsyjbWwaWIrubnOprzT22aJQo5JgC4ChRlg6AscgA==}
     engines: {node: '>=14.0.0'}
 
-  tldts-core@7.6.7:
-    resolution: {integrity: sha512-XKwBJNIoQbr1fSjG8c5XMlmRX4MEuSRSqKfwf/F7sfhRVAWR/azbpUdPJCnKo2c3T9bemDgCKPqAAH30Lr9k2A==}
+  tldts-core@7.6.8:
+    resolution: {integrity: sha512-CChhaCa8RBvOIB7nSEntIWHyh9OBUr0ZrrBEDRhBf8BqCeXqzZcDQMEArtwdMRPrgWNXNMburI7RbkPnrcaKQg==}
 
-  tldts@7.6.7:
-    resolution: {integrity: sha512-NXpO45vQGNakb48p6aosE8msUBe6DxBZQd3bRObCe5EXCYwRRrQLWQ26/cwaQbvMHvh6dsZn/c2QEzeBjPDRhw==}
+  tldts@7.6.8:
+    resolution: {integrity: sha512-ThrKz/7EJkhuYCHG89H9uWdrC22NGdmCVe741AiKpOTqVak56tpcx5U6GZGVS91tpOeuyNkrmlbuV5PumPgNdg==}
     hasBin: true
 
   to-regex-range@5.0.1:
@@ -5942,7 +5942,7 @@ snapshots:
       ajv-formats: 3.0.1
       fast-uri: 3.1.9
 
-  '@fastify/compress@9.3.1':
+  '@fastify/compress@9.4.2':
     dependencies:
       '@fastify/accept-negotiator': 2.0.1
       fastify-plugin: 6.0.0
@@ -10709,11 +10709,11 @@ snapshots:
 
   tinyrainbow@3.2.1: {}
 
-  tldts-core@7.6.7: {}
+  tldts-core@7.6.8: {}
 
-  tldts@7.6.7:
+  tldts@7.6.8:
     dependencies:
-      tldts-core: 7.6.7
+      tldts-core: 7.6.8
 
   to-regex-range@5.0.1:
     dependencies:

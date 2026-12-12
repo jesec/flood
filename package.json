@@ -61,7 +61,7 @@
     "@dnd-kit/modifiers": "9.0.0",
     "@dnd-kit/sortable": "10.0.0",
     "@dnd-kit/utilities": "3.2.2",
-    "@fastify/compress": "9.3.1",
+    "@fastify/compress": "9.4.2",
     "@fastify/cookie": "11.1.5",
     "@fastify/error": "5.0.0",
     "@fastify/rate-limit": "11.3.0",
@@ -117,7 +117,7 @@
     "sanitize-filename": "1.6.5",
     "saxen": "12.1.0",
     "tar-fs": "3.1.4",
-    "tldts": "7.6.7",
+    "tldts": "7.6.8",
     "typed-emitter": "2.1.0",
     "yargs": "18.2.1",
     "zod": "4.6.7"
