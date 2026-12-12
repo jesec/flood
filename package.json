@@ -113,7 +113,7 @@
     "react-transition-state": "2.4.2",
     "react-use": "17.6.1",
     "react-window": "2.5.6",
-    "ress": "5.0.2",
+    "ress": "6.0.0",
     "sanitize-filename": "1.6.5",
     "saxen": "11.2.0",
     "tar-fs": "3.1.4",
