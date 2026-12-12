@@ -5,6 +5,7 @@ import {Trans, useLingui} from '@lingui/react';
 
 import {Button, Checkbox, Form, FormRow, FormRowItem, Select, SelectItem} from '@client/ui';
 import ConfigStore from '@client/stores/ConfigStore';
+import SettingStore from '@client/stores/SettingStore';
 import {Disk} from '@client/ui/icons';
 import selectionTree from '@client/util/selectionTree';
 import TorrentActions from '@client/actions/TorrentActions';
@@ -44,6 +45,7 @@ const TorrentContents: FC = observer(() => {
   }
 
   const {hash} = UIStore.activeModal;
+  const showFilePriority = SettingStore.clientCapabilities?.filePriority ?? false;
 
   const setPriority = (indices: number[], priority: TorrentContentPriority) => {
     if (indices.length === 0) {
@@ -117,6 +119,7 @@ const TorrentContents: FC = observer(() => {
         hash={hash}
         path={[]}
         itemsTree={itemsTree}
+        showFilePriority={showFilePriority}
       />
     );
   } else {
@@ -199,14 +202,16 @@ const TorrentContents: FC = observer(() => {
               }}
             />
           </Button>
-          <Select id="file-priority" key={prioritySelectToken} persistentPlaceholder shrink={false} defaultID="">
-            <SelectItem id={-1} isPlaceholder>
-              <Trans id="torrents.details.selected.files.set.priority" />
-            </SelectItem>
-            <SelectItem id={0}>{i18n._('priority.dont.download')}</SelectItem>
-            <SelectItem id={1}>{i18n._('priority.normal')}</SelectItem>
-            <SelectItem id={2}>{i18n._('priority.high')}</SelectItem>
-          </Select>
+          {showFilePriority && (
+            <Select id="file-priority" key={prioritySelectToken} persistentPlaceholder shrink={false} defaultID="">
+              <SelectItem id={-1} isPlaceholder>
+                <Trans id="torrents.details.selected.files.set.priority" />
+              </SelectItem>
+              <SelectItem id={0}>{i18n._('priority.dont.download')}</SelectItem>
+              <SelectItem id={1}>{i18n._('priority.normal')}</SelectItem>
+              <SelectItem id={2}>{i18n._('priority.high')}</SelectItem>
+            </Select>
+          )}
         </FormRow>
       </div>
       <div className="directory-tree torrent-details__section torrent-details__section--file-tree modal__content--nested-scroll__content">

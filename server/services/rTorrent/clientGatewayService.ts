@@ -1000,7 +1000,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
       .then((response) => ({path: response, case: 'upper'}));
   }
 
-  async getCapabilities(): Promise<ClientCapabilities> {
+  protected async resolveCapabilities(): Promise<ClientCapabilities> {
     return resolveRTorrentCapabilities(this.availableMethodCalls);
   }
 

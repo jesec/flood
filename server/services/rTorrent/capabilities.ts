@@ -11,6 +11,7 @@ export const rTorrentCapabilities: ClientCapabilities = {
   initialSeeding: true,
   sequential: true,
   torrentPriority: 'levels',
+  filePriority: true,
   add: {url: true, magnet: false, basePath: true},
   move: {files: true, checkHash: true, basePath: true},
   trackers: {toggle: true, remove: false},

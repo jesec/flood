@@ -399,7 +399,7 @@ class NeptuneClientGatewayService extends ClientGatewayService {
     };
   }
 
-  async getCapabilities(): Promise<ClientCapabilities> {
+  protected async resolveCapabilities(): Promise<ClientCapabilities> {
     return neptuneCapabilities;
   }
 

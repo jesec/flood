@@ -13,7 +13,7 @@ The authenticated client API SHALL expose the connected client's capabilities, i
 #### Scenario: Authenticated capabilities request
 
 - **WHEN** an authenticated user requests the capabilities of their connected client
-- **THEN** the response reports `tags`, `initialSeeding`, `sequential`, `torrentPriority`, `add`, `move`, and `clientSettings` for that client
+- **THEN** the response reports `tags`, `initialSeeding`, `sequential`, `torrentPriority`, `filePriority`, `add`, `move`, `trackers`, and `clientSettings` for that client
 
 #### Scenario: Unauthenticated capabilities request
 
@@ -43,14 +43,38 @@ An adapter SHALL refine its capabilities from per-instance version or method inf
 - **WHEN** the connected Transmission instance reports an RPC version that includes labels
 - **THEN** capabilities report tags as supported
 
-### Requirement: Capabilities are loaded before the authenticated interface renders
+### Requirement: Capabilities are cached per connection instance
 
-Flood's client SHALL fetch capabilities during the authentication preload, alongside client settings, so capability-gated controls are correct on first render.
+An adapter's capability descriptor SHALL be cached for the lifetime of the client connection, and SHALL be recomputed after the connection is re-established, so repeated requests and activity stream snapshots do not probe the client every time.
 
-#### Scenario: Capabilities available after login
+#### Scenario: Repeated snapshots reuse the cached descriptor
 
-- **WHEN** the user authenticates successfully
-- **THEN** capabilities are fetched as part of the same preload that fetches client settings, before the authenticated interface is shown
+- **WHEN** the activity stream reconnects more than once while the client connection stays healthy
+- **THEN** the server reads the cached descriptor instead of probing the client again
+
+#### Scenario: Reconnected client recomputes capabilities
+
+- **WHEN** a failed client connection starts succeeding again
+- **THEN** the cached descriptor is discarded and the next snapshot reflects the reconnected client
+
+### Requirement: Capabilities are delivered with the activity stream initialization
+
+Flood SHALL deliver capabilities in the activity stream's initial snapshot, before the torrent list, and the authenticated interface SHALL wait for that dependency before it becomes interactive, alongside the transfer history, torrent list, and taxonomy dependencies.
+
+#### Scenario: Capabilities available before the torrent interface
+
+- **WHEN** the user opens the authenticated interface
+- **THEN** the activity stream emits capabilities before the torrent list snapshot, and the torrent interface is shown only after the `client-capabilities` dependency is satisfied
+
+#### Scenario: Capabilities unavailable
+
+- **WHEN** an adapter cannot report capabilities for the connected client
+- **THEN** the stream still satisfies the dependency and capability-gated controls remain hidden
+
+#### Scenario: Reconnecting refreshes capabilities
+
+- **WHEN** the activity stream reconnects after the client connection was re-established
+- **THEN** the new snapshot carries the recomputed descriptor and the interface reflects any changed support
 
 ### Requirement: Unsupported torrent actions are not offered
 
@@ -94,6 +118,20 @@ The interface SHALL render the torrent priority control that matches the connect
 
 - **WHEN** the connected client has no torrent priority, such as Deluge or Neptune
 - **THEN** no torrent priority control is shown
+
+### Requirement: Per-file priority control reflects client support
+
+The torrent files interface SHALL offer per-file priority controls only when the connected client can represent file priority levels, and SHALL hide the priority column and the set-priority action otherwise.
+
+#### Scenario: Client without file priority
+
+- **WHEN** the connected client cannot represent file priority levels, such as Neptune
+- **THEN** the files tab shows no per-file priority meter and no set-priority control
+
+#### Scenario: Client with file priority
+
+- **WHEN** the connected client supports file priority levels, such as Deluge, qBittorrent, rTorrent, or Transmission
+- **THEN** the files tab shows the per-file priority meter and the set-priority control
 
 ### Requirement: Add-torrent options reflect client support
 

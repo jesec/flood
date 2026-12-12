@@ -6,15 +6,17 @@ Flood presents the same interface for every torrent client, but the adapters dif
 
 ## What Changes
 
-- Introduce a `ClientCapabilities` contract: a per-client descriptor of supported torrent actions, add/move options, priority semantics, and client settings fields.
+- Introduce a `ClientCapabilities` contract: a per-client descriptor of supported torrent actions, add/move options, torrent and per-file priority semantics, and client settings fields.
 - Require every client adapter (Deluge, Neptune, qBittorrent, rTorrent, Transmission) to declare its capabilities; rTorrent derives `sequential` from its existing runtime method detection.
 - Expose the connected client's capabilities at `GET /api/client/capabilities`.
-- Load capabilities in the frontend during the existing auth preload and make them available to components.
+- Cache capabilities per client gateway instance and invalidate the cache when the connection is re-established, so the activity stream snapshot does not probe the client on every connection.
+- Deliver capabilities with the activity stream's initial snapshot, the same initialization that loads transfer history, torrent list, and taxonomy; the interface waits for it through the UI dependency list.
 - Hide controls the client does not support:
   - settings fields absent from the client's supported settings list;
   - context-menu actions: set tags, initial seeding, sequential download, torrent priority;
   - add-torrent options: URL tab, magnet handler, sequential toggle, base-path toggle;
-  - move options: move files, check hash after move.
+  - move options: move files, check hash after move;
+  - files tab: per-file priority, when the client cannot represent priority levels.
 - Render torrent priority according to client semantics instead of always showing the four-level meter: levels (rTorrent), queue top/bottom (qBittorrent), bandwidth priority (Transmission), hidden (Deluge, Neptune).
 - **BREAKING** Deluge `setTorrentsTags` and `setTorrentsPriority`, and Neptune `setTorrentsPriority`, now reject instead of resolving successfully.
 - Out of scope: queue-position display and reordering, per-torrent speed limits, and correcting approximated torrent properties (for example Transmission peer totals and Deluge/qBittorrent session-directory guesses).
