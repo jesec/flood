@@ -182,7 +182,7 @@
     "lint-staged": "17.7.0",
     "passport": "0.7.0",
     "passport-jwt": "4.0.1",
-    "playwright": "1.59.1",
+    "playwright": "1.66.0",
     "postcss": "8.5.35",
     "prettier": "3.10.2",
     "rolldown": "1.5.0",
