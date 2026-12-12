@@ -3,7 +3,7 @@
   "extends": ["config:recommended"],
   "labels": ["dependencies"],
   "rangeStrategy": "pin",
-  "rebaseWhen": "conflicted",
+  "rebaseWhen": "behind",
   "osvVulnerabilityAlerts": true,
   "separateMultipleMajor": true,
   "homeassistant-manifest": {
