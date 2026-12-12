@@ -29,6 +29,49 @@
       "groupName": "npm dev dependencies"
     },
     {
+      "extends": ["monorepo:react"],
+      "groupName": "react monorepo"
+    },
+    {
+      "extends": ["monorepo:react-router"],
+      "groupName": "react-router monorepo"
+    },
+    {
+      "extends": ["monorepo:dnd-kit"],
+      "groupName": "dnd-kit monorepo"
+    },
+    {
+      "matchDepTypes": ["dependencies", "optionalDependencies", "peerDependencies"],
+      "extends": ["monorepo:linguijs"],
+      "groupName": "linguijs monorepo"
+    },
+    {
+      "description": "Keep Lingui build tooling out of the runtime Lingui group",
+      "matchDepTypes": ["devDependencies"],
+      "extends": ["monorepo:linguijs"],
+      "groupName": "linguijs monorepo (dev)"
+    },
+    {
+      "extends": ["monorepo:storybook"],
+      "groupName": "storybook monorepo"
+    },
+    {
+      "extends": ["monorepo:eslint"],
+      "groupName": "eslint monorepo"
+    },
+    {
+      "extends": ["monorepo:typescript-eslint"],
+      "groupName": "typescript-eslint monorepo"
+    },
+    {
+      "extends": ["monorepo:panda-css"],
+      "groupName": "panda-css monorepo"
+    },
+    {
+      "extends": ["monorepo:vitest"],
+      "groupName": "vitest monorepo"
+    },
+    {
       "description": "Group all non-major Docker updates into one PR",
       "matchManagers": ["dockerfile", "docker-compose", "devcontainer"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
