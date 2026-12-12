@@ -186,8 +186,8 @@ importers:
         specifier: 1.6.5
         version: 1.6.5
       saxen:
-        specifier: 11.2.0
-        version: 11.2.0
+        specifier: 12.1.0
+        version: 12.1.0
       tar-fs:
         specifier: 3.1.4
         version: 3.1.4
@@ -4894,8 +4894,8 @@ packages:
     resolution: {integrity: sha512-6R3J5M4AcbtLUdZmRv2SygeVaM7IhrLXu9BmnOGmmACak8fiUtOsYNWUS4uK7upbmHIBbLBeFeI//477BKLBzA==}
     engines: {node: '>=11.0.0'}
 
-  saxen@11.2.0:
-    resolution: {integrity: sha512-2bG564AAJcm/3vyZC0Uhs/mACrH+4AHMaKHKAB2M5xMqomUZa27FQ7MYaQGFKVcJk/MVzSEQ34A8QZWW+eiWEw==}
+  saxen@12.1.0:
+    resolution: {integrity: sha512-qyi+ljLwiapQQ7oECy2z8s1d+WIdfJI36BqwtQm2COwNShJxbKPro4vDgjkEiEQ4aNoxN5LFUoptSJJD9d/img==}
     engines: {node: '>= 20.12'}
 
   scheduler@0.28.0:
@@ -10291,7 +10291,7 @@ snapshots:
 
   sax@1.6.0: {}
 
-  saxen@11.2.0: {}
+  saxen@12.1.0: {}
 
   scheduler@0.28.0: {}
 
