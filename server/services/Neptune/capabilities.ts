@@ -6,7 +6,9 @@ export const neptuneCapabilities: ClientCapabilities = {
   initialSeeding: false,
   sequential: false,
   torrentPriority: 'none',
+  filePriority: false,
   add: {url: false, magnet: false, basePath: true},
   move: {files: false, checkHash: false, basePath: false},
+  trackers: {toggle: false, remove: true},
   clientSettings: ['throttleGlobalDownSpeed', 'throttleGlobalUpSpeed'],
 };

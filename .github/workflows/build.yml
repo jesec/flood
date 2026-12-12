@@ -29,11 +29,10 @@ jobs:
       upload-name: pkg-binaries-pr
 
   docker-distroless:
-    needs: pkg
+    needs: package
     uses: ./.github/workflows/build-docker-distroless.yml
     with:
       push: false
-      binary-artifact: pkg-binaries-pr
       flood-version: pr-${{ github.event.pull_request.number || 'check' }}
       flood-tags: |
         jesec/flood:pr-${{ github.event.pull_request.number || 'check' }}-distroless

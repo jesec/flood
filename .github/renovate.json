@@ -15,10 +15,61 @@
       "enabled": false
     },
     {
-      "description": "Group all non-major npm/pnpm dependencies into one PR",
+      "description": "Group all non-major production npm/pnpm dependencies into one PR",
       "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies", "optionalDependencies", "peerDependencies"],
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "groupName": "npm non-major dependencies"
+      "groupName": "npm production dependencies"
+    },
+    {
+      "description": "Group all non-major development npm/pnpm dependencies into one PR",
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["devDependencies", "packageManager"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "npm dev dependencies"
+    },
+    {
+      "extends": ["monorepo:react"],
+      "groupName": "react monorepo"
+    },
+    {
+      "extends": ["monorepo:react-router"],
+      "groupName": "react-router monorepo"
+    },
+    {
+      "extends": ["monorepo:dnd-kit"],
+      "groupName": "dnd-kit monorepo"
+    },
+    {
+      "matchDepTypes": ["dependencies", "optionalDependencies", "peerDependencies"],
+      "extends": ["monorepo:linguijs"],
+      "groupName": "linguijs monorepo"
+    },
+    {
+      "description": "Keep Lingui build tooling out of the runtime Lingui group",
+      "matchDepTypes": ["devDependencies"],
+      "extends": ["monorepo:linguijs"],
+      "groupName": "linguijs monorepo (dev)"
+    },
+    {
+      "extends": ["monorepo:storybook"],
+      "groupName": "storybook monorepo"
+    },
+    {
+      "extends": ["monorepo:eslint"],
+      "groupName": "eslint monorepo"
+    },
+    {
+      "extends": ["monorepo:typescript-eslint"],
+      "groupName": "typescript-eslint monorepo"
+    },
+    {
+      "extends": ["monorepo:panda-css"],
+      "groupName": "panda-css monorepo"
+    },
+    {
+      "extends": ["monorepo:vitest"],
+      "groupName": "vitest monorepo"
     },
     {
       "description": "Group all non-major Docker updates into one PR",

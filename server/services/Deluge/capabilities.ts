@@ -6,8 +6,10 @@ export const delugeCapabilities: ClientCapabilities = {
   initialSeeding: true,
   sequential: true,
   torrentPriority: 'none',
+  filePriority: true,
   add: {url: true, magnet: true, basePath: false},
   move: {files: false, checkHash: false, basePath: false},
+  trackers: {toggle: false, remove: true},
   clientSettings: [
     'dht',
     'directoryDefault',
