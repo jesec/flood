@@ -146,7 +146,7 @@
     "@types/lodash": "4.17.28",
     "@types/mime-types": "3.0.1",
     "@types/morgan": "1.9.10",
-    "@types/node": "22.20.8",
+    "@types/node": "24.19.5",
     "@types/parse-torrent": "11.0.1",
     "@types/passport": "1.0.17",
     "@types/passport-jwt": "4.0.2",
