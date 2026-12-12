@@ -2,8 +2,8 @@ name: Update GeoLite2 MMDB
 
 on:
   schedule:
-    # 3 times per year
-    - cron: '17 * 15 1,5,9 *'
+    # Quarterly, on the 15th at 03:17 UTC
+    - cron: '17 3 15 1,4,7,10 *'
   workflow_dispatch: {}
   push:
     branches:
