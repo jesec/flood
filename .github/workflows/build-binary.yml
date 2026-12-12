@@ -57,10 +57,7 @@ jobs:
         run: |
           mkdir package
           tar -xzf "${{ steps.package.outputs.tarball }}" -C package --strip-components=1
-          cp pnpm-lock.yaml pnpm-workspace.yaml package/
-          cp -r patches package/
-          mkdir -p package/scripts
-          cp scripts/fetch-icu-data.mjs package/scripts/
+          cp pnpm-lock.yaml package/
 
       - uses: pnpm/action-setup@v6
 
@@ -73,7 +70,7 @@ jobs:
 
       - name: Install build dependencies
         working-directory: package
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --minimum-release-age=0
 
       - name: Set up QEMU
         run: |
@@ -102,7 +99,7 @@ jobs:
       # the ICU data has to sit next to the executables: everything uploaded below then shares
       # dist-pkg as the artifact root, which keeps the artifact and the release assets flat
       - name: Fetch ICU data
-        run: node package/scripts/fetch-icu-data.mjs package/dist-pkg
+        run: node scripts/fetch-icu-data.mjs package/dist-pkg
 
       - name: Verify executables work with ICU data
         working-directory: package
