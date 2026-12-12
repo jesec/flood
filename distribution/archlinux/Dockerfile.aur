@@ -1,4 +1,4 @@
-FROM docker.io/archlinux
+FROM docker.io/archlinux@sha256:7ce4d7b3fadf988721f261c0905557907eaa30f6edc3ada279b0515cdfe567bc
 
 ARG AUR_FOLDER
 ARG AUR_REPO
