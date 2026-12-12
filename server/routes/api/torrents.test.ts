@@ -8,17 +8,19 @@ import stream from 'node:stream';
 import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
 import fastify, {LogController} from 'fastify';
+import type {Response as SuperAgentResponse} from 'superagent';
 import supertest from 'supertest';
+import tar from 'tar-fs';
 import {beforeAll, describe, expect, it} from 'vitest';
 
-import config from '../../../config';
 import {buildPaths as paths} from '../../../shared/config/buildPaths';
 import type {TorrentStatus} from '../../../shared/constants/torrentStatusMap';
 import type {AddTorrentByFileOptions, AddTorrentByURLOptions} from '../../../shared/schema/api/torrents';
 import type {MoveTorrentsOptions, SetTorrentsTrackersOptions} from '../../../shared/types/api/torrents';
-import type {TorrentList} from '../../../shared/types/Torrent';
-import type {TorrentContent} from '../../../shared/types/TorrentContent';
+import {type TorrentList, TorrentPriority} from '../../../shared/types/Torrent';
+import {type TorrentContent, TorrentContentPriority} from '../../../shared/types/TorrentContent';
 import type {TorrentTracker} from '../../../shared/types/TorrentTracker';
+import {TorrentTrackerStatus, TorrentTrackerType} from '../../../shared/types/TorrentTracker';
 import {getTempPath} from '../../models/TemporaryStorage';
 import {getAuthToken} from '../../util/authUtil';
 import constructRoutes from '..';
@@ -83,6 +85,7 @@ const testTrackers = [
 
 let torrentHash = '';
 let createdTorrentHash = '';
+const createdTorrentHashes: Array<string> = [];
 
 const watchTorrentList = (op: 'add' | 'remove' | 'replace' | 'move' | 'copy' | 'test'): Promise<void> => {
   return new Promise((resolve) => {
@@ -96,6 +99,45 @@ const watchTorrentList = (op: 'add' | 'remove' | 'replace' | 'move' | 'copy' | '
       }
     });
   });
+};
+
+const parseBinaryResponse = (response: SuperAgentResponse, callback: (error: Error | null, body: Buffer) => void) => {
+  const chunks: Array<Buffer> = [];
+  response.on('data', (chunk: Buffer) => chunks.push(chunk));
+  response.on('end', () => callback(null, Buffer.concat(chunks)));
+};
+
+const extractTarArchive = async (archive: Buffer, directory: string): Promise<Array<string>> => {
+  fs.rmSync(directory, {recursive: true, force: true});
+  fs.mkdirSync(directory, {recursive: true});
+
+  await new Promise<void>((resolve, reject) => {
+    stream.Readable.from(archive).pipe(tar.extract(directory)).on('finish', resolve).on('error', reject);
+  });
+
+  const files: Array<string> = [];
+  const collectFiles = (currentDirectory: string) => {
+    for (const entry of fs.readdirSync(currentDirectory, {withFileTypes: true})) {
+      const entryPath = path.join(currentDirectory, entry.name);
+      if (entry.isDirectory()) {
+        collectFiles(entryPath);
+      } else {
+        files.push(path.relative(directory, entryPath));
+      }
+    }
+  };
+  collectFiles(directory);
+
+  return files;
+};
+
+const getTorrentList = async (): Promise<TorrentList> => {
+  const res = await request
+    .get('/api/torrents')
+    .set('Cookie', [authToken])
+    .set('Accept', 'application/json')
+    .expect(200);
+  return res.body.torrents;
 };
 
 describe('POST /api/torrents/add-urls', () => {
@@ -352,13 +394,8 @@ describe('POST /api/torrents/create', () => {
     await Promise.all(
       addedTorrents.map(async (torrent) => {
         createdTorrentHash = torrent.hash;
+        createdTorrentHashes.push(torrent.hash);
         expect(torrent.isPrivate).toBe(false);
-
-        if (config.configUser?.client === 'Transmission') {
-          // TODO: Test skipped as Transmission does not support isCompleted and isBasePath
-          return;
-        }
-
         expect(torrent.percentComplete).toBe(100);
       }),
     );
@@ -409,10 +446,84 @@ describe('PATCH /api/torrents/trackers', () => {
     expect(trackers.filter((tracker) => testTrackers.includes(tracker.url)).length).toBeGreaterThanOrEqual(
       testTrackers.length,
     );
+
+    const tracker = trackers.find((candidate) => candidate.url === testTrackers[0]);
+    expect(tracker).toMatchObject({
+      type: TorrentTrackerType.HTTP,
+      tier: 0,
+      status: TorrentTrackerStatus.WORKING,
+      seeds: 100,
+      leechers: 10,
+      downloads: 1000,
+      message: 'Tracker 0 is working',
+    });
+  });
+});
+
+describe('PATCH /api/torrents/{hash}/trackers', () => {
+  const getTrackers = async (): Promise<Array<TorrentTracker>> => {
+    const res = await request
+      .get(`/api/torrents/${torrentHash}/trackers`)
+      .send()
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200)
+      .expect('Content-Type', /json/);
+
+    return res.body;
+  };
+
+  const setTrackerEnabled = (indices: number[], isEnabled: boolean) =>
+    request
+      .patch(`/api/torrents/${torrentHash}/trackers`)
+      .send({indices, isEnabled})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json');
+
+  it('Disables and enables a tracker', async () => {
+    const index = (await getTrackers()).findIndex((tracker) => tracker.url === testTrackers[0]);
+    expect(index).toBeGreaterThanOrEqual(0);
+
+    await setTrackerEnabled([index], false).expect(200).expect('Content-Type', /json/);
+    expect((await getTrackers())[index]).toMatchObject({url: testTrackers[0], isEnabled: false});
+
+    await setTrackerEnabled([index], true).expect(200).expect('Content-Type', /json/);
+    expect((await getTrackers())[index]).toMatchObject({url: testTrackers[0], isEnabled: true});
+  });
+
+  it('Rejects invalid indices', async () => {
+    await setTrackerEnabled([], true).expect(400);
+    await setTrackerEnabled([-1], true).expect(400);
   });
 });
 
 describe('GET /api/torrents/{hash}/contents', () => {
+  let createdTorrentList: TorrentList;
+  const createdContents: Record<string, Array<TorrentContent>> = {};
+
+  beforeAll(async () => {
+    createdTorrentList = await getTorrentList();
+
+    // Clients differ in how they interpret isBasePath, so create the files at
+    // the locations the client actually reports rather than assuming where
+    // the create endpoint put them.
+    for (const hash of createdTorrentHashes) {
+      const contentsResponse = await request
+        .get(`/api/torrents/${hash}/contents`)
+        .set('Cookie', [authToken])
+        .set('Accept', 'application/json')
+        .expect(200);
+      const contents: Array<TorrentContent> = contentsResponse.body;
+      createdContents[hash] = contents;
+
+      for (const content of contents) {
+        const filePath = path.join(createdTorrentList[hash].directory, content.path);
+        fs.mkdirSync(path.dirname(filePath), {recursive: true});
+        fs.writeFileSync(filePath, 'test');
+      }
+    }
+  });
+
   it('Gets contents of torrents', async () => {
     const res = await request
       .get(`/api/torrents/${torrentHash}/contents`)
@@ -425,6 +536,236 @@ describe('GET /api/torrents/{hash}/contents', () => {
     const contents: Array<TorrentContent> = res.body;
 
     expect(Array.isArray(contents)).toBe(true);
+  });
+
+  it('Downloads contents of multiple torrents as a single archive', async () => {
+    const res = await request
+      .get(`/api/torrents/${createdTorrentHashes.join(',')}/contents/all/data`)
+      .set('Cookie', [authToken])
+      .buffer(true)
+      .parse(parseBinaryResponse)
+      .expect(200);
+
+    expect(res.headers['content-disposition']).toMatch(/\.tar/);
+    expect(Buffer.isBuffer(res.body)).toBe(true);
+
+    const extractedFiles = await extractTarArchive(res.body as Buffer, path.join(tempDirectory, 'extracted-contents'));
+
+    expect(extractedFiles.sort()).toEqual(
+      expect.arrayContaining([expect.stringMatching(/(^|\/)dummy$/), expect.stringMatching(/(^|\/)dummy2$/)]),
+    );
+    expect(extractedFiles).toHaveLength(3);
+  });
+
+  it('Downloads the contents of a single multi-file torrent as an archive', async () => {
+    const multiFileHash = createdTorrentHashes.find((hash) => createdContents[hash].length > 1) as string;
+    const res = await request
+      .get(`/api/torrents/${multiFileHash}/contents/all/data`)
+      .set('Cookie', [authToken])
+      .buffer(true)
+      .parse(parseBinaryResponse)
+      .expect(200);
+
+    expect(res.headers['content-disposition']).toMatch(/\.tar/);
+
+    const extractedFiles = await extractTarArchive(res.body as Buffer, path.join(tempDirectory, 'extracted-single'));
+    expect(extractedFiles).toHaveLength(createdContents[multiFileHash].length);
+  });
+
+  it('Gets a content token and downloads contents with it', async () => {
+    const hash = createdTorrentHashes[0];
+    const tokenResponse = await request
+      .get(`/api/torrents/${hash}/contents/all/token`)
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    expect(tokenResponse.text).toBeTruthy();
+
+    const res = await request
+      .get(`/api/torrents/${hash}/contents/all/data?token=${encodeURIComponent(tokenResponse.text)}`)
+      .buffer(true)
+      .parse(parseBinaryResponse)
+      .expect(200);
+
+    expect(Buffer.isBuffer(res.body)).toBe(true);
+  });
+
+  it('Sets contents priority', async () => {
+    const hash = createdTorrentHashes[0];
+    const index = createdContents[hash][0].index;
+
+    await request
+      .patch(`/api/torrents/${hash}/contents`)
+      .send({indices: [index], priority: TorrentContentPriority.HIGH})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    const res = await request
+      .get(`/api/torrents/${hash}/contents`)
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    const contents: Array<TorrentContent> = res.body;
+    expect(contents.find((content) => content.index === index)?.priority).toBe(TorrentContentPriority.HIGH);
+  });
+});
+
+describe('torrent actions', () => {
+  it('Stops and starts torrents', async () => {
+    await request
+      .post('/api/torrents/stop')
+      .send({hashes: createdTorrentHashes})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    let torrentList = await getTorrentList();
+    for (const hash of createdTorrentHashes) {
+      expect(torrentList[hash].status).toContain('stopped');
+    }
+
+    await request
+      .post('/api/torrents/start')
+      .send({hashes: createdTorrentHashes})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    torrentList = await getTorrentList();
+    for (const hash of createdTorrentHashes) {
+      expect(torrentList[hash].status).not.toContain('stopped');
+    }
+  });
+
+  it('Checks and reannounces torrents', async () => {
+    await request
+      .post('/api/torrents/check-hash')
+      .send({hashes: createdTorrentHashes})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    await request
+      .post('/api/torrents/reannounce')
+      .send({hashes: createdTorrentHashes})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+  });
+
+  it('Sets initial seeding mode', async () => {
+    await request
+      .patch('/api/torrents/initial-seeding')
+      .send({hashes: createdTorrentHashes, isInitialSeeding: true})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    const torrentList = await getTorrentList();
+    for (const hash of createdTorrentHashes) {
+      expect(torrentList[hash].isInitialSeeding).toBe(true);
+    }
+  });
+
+  it('Sets torrent priority', async () => {
+    await request
+      .patch('/api/torrents/priority')
+      .send({hashes: createdTorrentHashes, priority: TorrentPriority.HIGH})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    const torrentList = await getTorrentList();
+    for (const hash of createdTorrentHashes) {
+      expect(torrentList[hash].priority).toBe(TorrentPriority.HIGH);
+    }
+  });
+
+  it('Sets sequential mode', async () => {
+    await request
+      .patch('/api/torrents/sequential')
+      .send({hashes: createdTorrentHashes, isSequential: true})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    const torrentList = await getTorrentList();
+    for (const hash of createdTorrentHashes) {
+      expect(torrentList[hash].isSequential).toBe(true);
+    }
+  });
+
+  it('Sets tags', async () => {
+    await request
+      .patch('/api/torrents/tags')
+      .send({hashes: createdTorrentHashes, tags: ['tag1', 'tag2']})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    const torrentList = await getTorrentList();
+    for (const hash of createdTorrentHashes) {
+      expect(torrentList[hash].tags).toEqual(['tag1', 'tag2']);
+    }
+  });
+});
+
+describe('GET /api/torrents/{hashes}/metainfo', () => {
+  it('Downloads a single torrent file', async () => {
+    const res = await request
+      .get(`/api/torrents/${createdTorrentHashes[0]}/metainfo`)
+      .set('Cookie', [authToken])
+      .buffer(true)
+      .parse(parseBinaryResponse)
+      .expect(200);
+
+    expect(res.headers['content-disposition']).toMatch(/\.torrent/);
+    expect((res.body as Buffer).length).toBeGreaterThan(0);
+  });
+
+  it('Downloads multiple torrent files as an archive', async () => {
+    const res = await request
+      .get(`/api/torrents/${createdTorrentHashes.join(',')}/metainfo`)
+      .set('Cookie', [authToken])
+      .buffer(true)
+      .parse(parseBinaryResponse)
+      .expect(200);
+
+    expect(res.headers['content-disposition']).toMatch(/\.tar/);
+    const files = await extractTarArchive(res.body as Buffer, path.join(tempDirectory, 'extracted-metainfo'));
+    expect(files).toHaveLength(createdTorrentHashes.length);
+    expect(files.every((fileName) => fileName.endsWith('.torrent'))).toBe(true);
+  });
+});
+
+describe('GET /api/torrents/{hash}/details', () => {
+  it('Gets torrent details, peers, and trackers', async () => {
+    const detailsRes = await request
+      .get(`/api/torrents/${createdTorrentHash}/details`)
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    expect(Array.isArray(detailsRes.body.contents)).toBe(true);
+    expect(Array.isArray(detailsRes.body.peers)).toBe(true);
+    expect(Array.isArray(detailsRes.body.trackers)).toBe(true);
+
+    const peersRes = await request
+      .get(`/api/torrents/${createdTorrentHash}/peers`)
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+    expect(Array.isArray(peersRes.body)).toBe(true);
+
+    const trackersRes = await request
+      .get(`/api/torrents/${createdTorrentHash}/trackers`)
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+    expect(Array.isArray(trackersRes.body)).toBe(true);
   });
 });
 

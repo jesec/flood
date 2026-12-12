@@ -21,7 +21,7 @@ const realActionsDir = path.resolve(storybookDir, '../client/src/javascript/acti
 
 const config: StorybookConfig = {
   stories: ['../client/src/javascript/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  addons: ['@storybook/addon-onboarding'],
+  addons: ['@storybook/addon-onboarding', '@storybook/addon-vitest'],
   framework: {
     name: '@storybook/react-vite',
     options: {},

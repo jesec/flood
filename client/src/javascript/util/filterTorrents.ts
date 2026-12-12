@@ -9,6 +9,7 @@ interface LocationFilter {
 interface StatusFilter {
   type: 'status';
   filter: TorrentStatus[];
+  matchAll?: boolean;
 }
 
 interface TrackerFilter {
@@ -27,11 +28,20 @@ function filterTorrents(
 ): TorrentProperties[] {
   if (opts.filter.length) {
     if (opts.type === 'location') {
-      return torrentList.filter((torrent) => opts.filter.some((directory) => torrent.directory.startsWith(directory)));
+      return torrentList.filter((torrent) => {
+        const separator = torrent.directory.includes('/') ? '/' : '\\';
+        return opts.filter.some(
+          (directory) => torrent.directory === directory || torrent.directory.startsWith(`${directory}${separator}`),
+        );
+      });
     }
 
     if (opts.type === 'status') {
-      return torrentList.filter((torrent) => torrent.status.some((status) => opts.filter.includes(status)));
+      return torrentList.filter((torrent) =>
+        opts.matchAll
+          ? opts.filter.every((status) => torrent.status.includes(status))
+          : torrent.status.some((status) => opts.filter.includes(status)),
+      );
     }
 
     if (opts.type === 'tracker') {

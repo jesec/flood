@@ -28,6 +28,26 @@ class ClientRequestManager {
   private rpcURL: string;
   private authHeader: string;
   private sessionID?: Promise<string | undefined>;
+  private rpcVersion?: number;
+  private rpcVersionPromise?: Promise<number | undefined>;
+
+  async getRpcVersion(): Promise<number | undefined> {
+    if (this.rpcVersion != null) {
+      return this.rpcVersion;
+    }
+
+    this.rpcVersionPromise ??= this.getSessionProperties(['rpc-version'])
+      .then((properties) => {
+        this.rpcVersion = properties['rpc-version'];
+        return this.rpcVersion;
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        this.rpcVersionPromise = undefined;
+      });
+
+    return this.rpcVersionPromise;
+  }
 
   async fetchSessionID(url = this.rpcURL, authHeader = this.authHeader): Promise<string | undefined> {
     let id: string | undefined = undefined;

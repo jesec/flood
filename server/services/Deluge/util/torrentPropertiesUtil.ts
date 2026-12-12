@@ -1,6 +1,8 @@
 import type {TorrentProperties} from '@shared/types/Torrent';
+import type {TorrentTracker} from '@shared/types/TorrentTracker';
+import {TorrentTrackerType} from '@shared/types/TorrentTracker';
 
-import type {DelugeCoreTorrentStatuses} from '../types/DelugeCoreMethods';
+import type {DelugeCoreTorrentStatuses, DelugeCoreTorrentTrackerStatuses} from '../types/DelugeCoreMethods';
 
 export const getTorrentStatusFromStatuses = ({
   progress,
@@ -36,11 +38,33 @@ export const getTorrentStatusFromStatuses = ({
     result.push('complete');
   }
 
-  if (download_payload_rate > 0 || upload_payload_rate > 0) {
-    result.push('active');
-  } else {
-    result.push('inactive');
+  if (state !== 'Checking') {
+    if (download_payload_rate > 0 || upload_payload_rate > 0) {
+      result.push('active');
+    } else {
+      result.push('inactive');
+    }
   }
 
   return result;
+};
+
+export const processTorrentTracker = ({
+  url,
+  tier,
+  message,
+}: Pick<DelugeCoreTorrentTrackerStatuses, 'url' | 'tier' | 'message'>): TorrentTracker => {
+  const torrentTracker: TorrentTracker = {
+    url,
+    type: url.startsWith('http') ? TorrentTrackerType.HTTP : TorrentTrackerType.UDP,
+  };
+
+  if (tier >= 0) {
+    torrentTracker.tier = tier;
+  }
+  if (message) {
+    torrentTracker.message = message;
+  }
+
+  return torrentTracker;
 };

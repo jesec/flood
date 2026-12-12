@@ -37,7 +37,6 @@ const meta: Meta<typeof Overview> = {
       control: 'radio',
       options: ['expanded', 'condensed'],
       description: 'Toggle between expanded and condensed view',
-      defaultValue: 'expanded',
     },
   },
 };

@@ -101,6 +101,14 @@ export interface SetTorrentsTrackersOptions {
   trackers: Array<string>;
 }
 
+// PATCH /api/torrents/{hash}/trackers
+export interface SetTorrentTrackersEnabledOptions {
+  // Tracker indices to update
+  indices: Array<number>;
+  // Whether to enable the trackers
+  isEnabled: boolean;
+}
+
 // PATCH /api/torrents/{hash}/contents
 export interface SetTorrentContentsPropertiesOptions {
   // An array of number representing indices of contents of a torrent

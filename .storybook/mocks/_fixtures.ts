@@ -2,6 +2,8 @@
  * Test fixtures and utilities for Storybook stories
  */
 
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
+import type {ClientSettings} from '@shared/types/ClientSettings';
 import type {FloodSettings} from '@shared/types/FloodSettings';
 import type {Notification} from '@shared/types/Notification';
 import type {TorrentProperties} from '@shared/types/Torrent';
@@ -10,7 +12,7 @@ import type {TorrentContent} from '@shared/types/TorrentContent';
 import {TorrentContentPriority} from '@shared/types/TorrentContent';
 import type {TorrentPeer} from '@shared/types/TorrentPeer';
 import type {TorrentTracker} from '@shared/types/TorrentTracker';
-import {TorrentTrackerType} from '@shared/types/TorrentTracker';
+import {TorrentTrackerStatus, TorrentTrackerType} from '@shared/types/TorrentTracker';
 
 /**
  * Time constants in milliseconds
@@ -463,6 +465,22 @@ export const MOCK_CLIENT_SETTINGS = {
 };
 
 /**
+ * Mock client capabilities, all supported so capability-gated UI stays visible
+ */
+export const MOCK_CLIENT_CAPABILITIES: ClientCapabilities = {
+  client: 'rTorrent',
+  tags: true,
+  initialSeeding: true,
+  sequential: true,
+  torrentPriority: 'levels',
+  filePriority: true,
+  add: {url: true, magnet: true, basePath: true},
+  move: {files: true, checkHash: true, basePath: true},
+  trackers: {toggle: true, remove: true},
+  clientSettings: Object.keys(MOCK_CLIENT_SETTINGS) as Array<keyof ClientSettings>,
+};
+
+/**
  * Mock speed limits
  */
 export const MOCK_SPEED_LIMITS = {
@@ -637,16 +655,38 @@ export const MOCK_TORRENT_TRACKER_LIST: TorrentTracker[] = [
   {
     url: 'http://tracker.opentrackr.org:1337/announce',
     type: TorrentTrackerType.HTTP,
+    tier: 0,
+    status: TorrentTrackerStatus.WORKING,
+    seeds: 1842,
+    leechers: 37,
+    downloads: 95412,
+    nextAnnounce: Math.floor(Date.now() / 1000) + 1800,
+    message: 'Announce succeeded: 1842 seeders, 37 leechers and 95412 completed downloads reported',
+    isEnabled: true,
   },
   {
     url: 'udp://tracker.openbittorrent.com:6969/announce',
     type: TorrentTrackerType.UDP,
+    tier: 1,
+    status: TorrentTrackerStatus.ERROR,
+    seeds: 0,
+    leechers: 0,
+    downloads: 0,
+    nextAnnounce: Math.floor(Date.now() / 1000) + 300,
+    message: 'Connection timed out',
+    isEnabled: false,
   },
   {
     url: 'dht://router.bittorrent.com:6881',
     type: TorrentTrackerType.DHT,
+    isEnabled: true,
   },
 ];
+
+export const MOCK_TORRENT_TRACKER_LIST_URL_ONLY: TorrentTracker[] = MOCK_TORRENT_TRACKER_LIST.map(({url, type}) => ({
+  url,
+  type,
+}));
 
 /**
  * Mock mediainfo output

@@ -83,7 +83,7 @@ interface TransmissionTorrentTracker {
   tier: number;
 }
 
-interface TransmissionTorrentTrackerStats {
+export interface TransmissionTorrentTrackerStats {
   announce: string;
   announceState: number;
   downloadCount: number;

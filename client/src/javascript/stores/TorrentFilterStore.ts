@@ -1,14 +1,17 @@
-import {makeAutoObservable} from 'mobx';
+import {makeAutoObservable, reaction} from 'mobx';
 import jsonpatch, {Operation} from 'fast-json-patch';
 import {KeyboardEvent, MouseEvent, TouchEvent} from 'react';
 
 import type {Taxonomy} from '@shared/types/Taxonomy';
 import torrentStatusMap, {TorrentStatus} from '@shared/constants/torrentStatusMap';
 
+const STORAGE_KEY = 'sidebarFilters';
+
 class TorrentFilterStore {
   locationFilter: Array<string> = [];
   searchFilter = '';
   statusFilter: Array<TorrentStatus> = [];
+  statusFilterMatchAll = false;
   tagFilter: Array<string> = [];
   trackerFilter: Array<string> = [];
 
@@ -35,13 +38,28 @@ class TorrentFilterStore {
   }
 
   constructor() {
+    Object.assign(this, JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}'));
     makeAutoObservable(this);
+
+    reaction(
+      () =>
+        JSON.stringify({
+          locationFilter: this.locationFilter,
+          searchFilter: this.searchFilter,
+          statusFilter: this.statusFilter,
+          statusFilterMatchAll: this.statusFilterMatchAll,
+          tagFilter: this.tagFilter,
+          trackerFilter: this.trackerFilter,
+        }),
+      (filters) => window.localStorage.setItem(STORAGE_KEY, filters),
+    );
   }
 
   clearAllFilters() {
     this.locationFilter = [];
     this.searchFilter = '';
     this.statusFilter = [];
+    this.statusFilterMatchAll = false;
     this.tagFilter = [];
     this.trackerFilter = [];
     this.filterTrigger = !this.filterTrigger;
@@ -68,6 +86,11 @@ class TorrentFilterStore {
 
   setStatusFilters(filter: TorrentStatus | '', event: KeyboardEvent | MouseEvent | TouchEvent) {
     this.computeFilters(torrentStatusMap, this.statusFilter, filter, event);
+    this.filterTrigger = !this.filterTrigger;
+  }
+
+  setStatusFilterMatchAll(matchAll: boolean) {
+    this.statusFilterMatchAll = matchAll;
     this.filterTrigger = !this.filterTrigger;
   }
 

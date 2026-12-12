@@ -27,6 +27,12 @@ const PriorityMeter: FC<PriorityMeterProps> = ({
 }: PriorityMeterProps) => {
   const {i18n} = useLingui();
   const [priorityLevel, setPriorityLevel] = useState<number>(level);
+  const [previousLevel, setPreviousLevel] = useState<number>(level);
+
+  if (level !== previousLevel) {
+    setPreviousLevel(level);
+    setPriorityLevel(level);
+  }
 
   const changePriority = useCallback(() => {
     let newLevel = priorityLevel;

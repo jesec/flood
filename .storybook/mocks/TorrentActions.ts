@@ -20,6 +20,7 @@ import {
   MOCK_TORRENT_PEERS,
   MOCK_TORRENT_SPEEDS,
   MOCK_TORRENT_TRACKER_LIST,
+  MOCK_TORRENT_TRACKER_LIST_URL_ONLY,
 } from './_fixtures';
 import mockStateStore from './MockStateStore';
 
@@ -364,6 +365,21 @@ const TorrentActions = {
     return Promise.resolve();
   },
 
+  setTorrentTrackersEnabled: (
+    hash: string,
+    {indices, isEnabled}: {indices: number[]; isEnabled: boolean},
+  ): Promise<void> => {
+    console.log(
+      '[MockTorrentActions] Setting tracker enabled for torrent:',
+      hash,
+      'indices:',
+      indices,
+      'isEnabled:',
+      isEnabled,
+    );
+    return Promise.resolve();
+  },
+
   setTrackers: ({hashes, trackers}: {hashes: string[]; trackers: string[]}) => {
     console.log('[MockTorrentActions] Setting trackers:', hashes, trackers);
     const state = mockStateStore.getState();
@@ -468,7 +484,7 @@ const TorrentActions = {
 
   fetchTorrentTrackers: (hash: string): Promise<Array<TorrentTracker> | null> => {
     console.log('[MockTorrentActions] Fetching trackers for torrent:', hash);
-    return Promise.resolve(MOCK_TORRENT_TRACKER_LIST);
+    return Promise.resolve(hash === 'URLONLY' ? MOCK_TORRENT_TRACKER_LIST_URL_ONLY : MOCK_TORRENT_TRACKER_LIST);
   },
 
   fetchMediainfo: (hash: string): Promise<{output: string}> => {

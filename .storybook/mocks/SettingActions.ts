@@ -51,6 +51,17 @@ const SettingActions = {
     return Promise.resolve();
   },
 
+  // Fetch torrent client capabilities
+  fetchCapabilities: async () => {
+    console.log('[MockSettingActions] Fetching client capabilities');
+    const state = mockStateStore.getState();
+
+    // Update MobX store
+    SettingStore.handleClientCapabilitiesFetchSuccess(state.clientCapabilities);
+
+    return Promise.resolve();
+  },
+
   // Fetch torrent client settings
   fetchClientSettings: async () => {
     console.log('[MockSettingActions] Fetching client settings');

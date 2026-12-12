@@ -83,8 +83,8 @@ jobs:
 
       - run: pnpm run build
 
-      - name: Remove prepare script
-        run: jq 'del(.scripts.prepare)' package.json > package.json.tmp && mv package.json.tmp package.json
+      - name: Prepare npm package
+        run: node scripts/prepare-npm-package.mjs
 
       - name: Capture package metadata
         id: meta
@@ -93,13 +93,18 @@ jobs:
       - name: Pack build output
         id: pack
         env:
-          npm_config_ignore_scripts: 'true'
           npm_config_loglevel: 'error'
         run: |
           mkdir -p artifacts
-          pnpm pack --pack-destination artifacts
+          (cd artifacts/npm-package && npm pack --pack-destination ..)
           tarball=$(ls artifacts/*.tgz | head -n 1)
           echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the package declares no dependencies
+        run: |
+          manifest=$(tar -xOf "${{ steps.pack.outputs.tarball }}" package/package.json)
+          jq -e '((.dependencies // {}) + (.optionalDependencies // {}) + (.peerDependencies // {})) | length == 0' <<< "$manifest" > /dev/null
+          jq -e '(.scripts // {}) | length == 0' <<< "$manifest" > /dev/null
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v7
