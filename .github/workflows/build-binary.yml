@@ -57,6 +57,9 @@ jobs:
         run: |
           mkdir package
           tar -xzf "${{ steps.package.outputs.tarball }}" -C package --strip-components=1
+          # The published manifest has no dependencies, so restore the repository build manifest for pkg.
+          jq --slurpfile published package/package.json '.name = $published[0].name | .version = $published[0].version | del(.scripts.prepare)' package.json > package.json.tmp
+          mv package.json.tmp package/package.json
           cp pnpm-lock.yaml package/
 
       - uses: pnpm/action-setup@v6
