@@ -60,7 +60,10 @@ jobs:
           # The published manifest has no dependencies, so restore the repository build manifest for pkg.
           jq --slurpfile published package/package.json '.name = $published[0].name | .version = $published[0].version | del(.scripts.prepare)' package.json > package.json.tmp
           mv package.json.tmp package/package.json
-          cp pnpm-lock.yaml package/
+          cp pnpm-lock.yaml pnpm-workspace.yaml package/
+          cp -r patches package/
+          mkdir -p package/scripts
+          cp scripts/fetch-icu-data.mjs package/scripts/
 
       - uses: pnpm/action-setup@v6
 
@@ -102,7 +105,7 @@ jobs:
       # the ICU data has to sit next to the executables: everything uploaded below then shares
       # dist-pkg as the artifact root, which keeps the artifact and the release assets flat
       - name: Fetch ICU data
-        run: node scripts/fetch-icu-data.mjs package/dist-pkg
+        run: node package/scripts/fetch-icu-data.mjs package/dist-pkg
 
       - name: Verify executables work with ICU data
         working-directory: package
