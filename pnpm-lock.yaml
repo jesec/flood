@@ -219,6 +219,12 @@ importers:
       '@pandacss/dev':
         specifier: 2.7.0
         version: 2.7.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.0)(postcss@8.5.35)
+      '@pandacss/preset-base':
+        specifier: 2.7.0
+        version: 2.7.0
+      '@pandacss/preset-panda':
+        specifier: 2.7.0
+        version: 2.7.0
       '@storybook/addon-onboarding':
         specifier: 11.0.5
         version: 11.0.5(storybook@11.0.5(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
@@ -1375,6 +1381,14 @@ packages:
     engines: {node: '>=22'}
     peerDependencies:
       postcss: '>=8'
+
+  '@pandacss/preset-base@2.7.0':
+    resolution: {integrity: sha512-Zg3X3hWLCMQu7npxTh/6VKkdZNxotfUxkV7kDEjr/3b5q6fMHNS5u/OT2cPPg4WX5d47b/n/EE/i8hujI+G/6A==}
+    engines: {node: '>=22'}
+
+  '@pandacss/preset-panda@2.7.0':
+    resolution: {integrity: sha512-X4N1TweubGOf5l7+2F28kcmZafocJ+3NmWRcXZnpg7m9MLaXxhwxNpzd7tINaAuS2zgEYhKWBBZe+4FV8WNfzw==}
+    engines: {node: '>=22'}
 
   '@pandacss/types@2.7.0':
     resolution: {integrity: sha512-Rgzkfel+4+FXL5YBAf/ko380Hd+Nf51ViJgpRELgn5ahpaI/XZWsVZ8jbwhGhGe4ZMAE4YpLvHYXU962YQ5F8g==}
@@ -6484,6 +6498,14 @@ snapshots:
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
+
+  '@pandacss/preset-base@2.7.0':
+    dependencies:
+      '@pandacss/types': 2.7.0
+
+  '@pandacss/preset-panda@2.7.0':
+    dependencies:
+      '@pandacss/types': 2.7.0
 
   '@pandacss/types@2.7.0': {}
 

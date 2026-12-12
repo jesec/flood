@@ -128,6 +128,8 @@
     "@lingui/format-json": "6.13.0",
     "@lingui/vite-plugin": "6.13.0",
     "@pandacss/dev": "2.7.0",
+    "@pandacss/preset-base": "2.7.0",
+    "@pandacss/preset-panda": "2.7.0",
     "@storybook/addon-onboarding": "11.0.5",
     "@storybook/addon-vitest": "11.0.5",
     "@storybook/react-vite": "11.0.5",
