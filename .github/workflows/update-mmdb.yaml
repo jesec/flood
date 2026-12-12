@@ -51,9 +51,20 @@ jobs:
       - name: Update encoded source
         run: node scripts/update-mmdb.mjs
 
-      - run: pnpm exec prettier --ignore-unknown -w
+      - name: Format encoded source
+        run: pnpm exec prettier --ignore-unknown -w server/geoip/data.ts
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Create pull request
+        if: steps.diff.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
