@@ -457,7 +457,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
       }));
   }
 
-  async getCapabilities(): Promise<ClientCapabilities> {
+  protected async resolveCapabilities(): Promise<ClientCapabilities> {
     return delugeCapabilities;
   }
 

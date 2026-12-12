@@ -80,6 +80,7 @@
   "connection.settings.transmission.url.input.placeholder": "e.g. http://localhost:9091/transmission/rpc",
   "connection.settings.transmission.username": "Username",
   "connection.settings.transmission.username.input.placeholder": "Username",
+  "dependency.loading.client.capabilities": "Client Capabilities",
   "dependency.loading.notifications": "Notifications",
   "dependency.loading.torrent.list": "Torrent List",
   "dependency.loading.torrent.taxonomy": "Torrent Taxonomy",

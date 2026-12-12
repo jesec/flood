@@ -473,6 +473,7 @@ export const MOCK_CLIENT_CAPABILITIES: ClientCapabilities = {
   initialSeeding: true,
   sequential: true,
   torrentPriority: 'levels',
+  filePriority: true,
   add: {url: true, magnet: true, basePath: true},
   move: {files: true, checkHash: true, basePath: true},
   trackers: {toggle: true, remove: true},
