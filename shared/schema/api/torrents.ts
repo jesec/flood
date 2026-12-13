@@ -15,6 +15,7 @@ export const torrentTrackerSchema = strictObject({
   downloads: number().optional(),
   nextAnnounce: number().optional(),
   message: string().optional(),
+  isEnabled: boolean().optional(),
 });
 
 // POST /api/torrents/add-urls
@@ -142,6 +143,12 @@ export const setTorrentsSequentialSchema = strictObject({
 export const setTorrentsTrackersSchema = strictObject({
   hashes: torrentHashesSchema,
   trackers: array(string()),
+}).strip();
+
+// PATCH /api/torrents/{hash}/trackers
+export const setTorrentTrackersEnabledSchema = strictObject({
+  indices: array(number().int().nonnegative()).nonempty(),
+  isEnabled: boolean(),
 }).strip();
 
 // PATCH /api/torrents/{hash}/contents

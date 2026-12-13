@@ -21,4 +21,6 @@ export interface TorrentTracker {
   downloads?: number;
   nextAnnounce?: number;
   message?: string;
+  // Whether the tracker is enabled. Left undefined if the client does not support enabling/disabling trackers.
+  isEnabled?: boolean;
 }

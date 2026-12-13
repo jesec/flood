@@ -138,7 +138,7 @@ export const configSchema = strictObject({
       return true;
     },
     {
-      message: 'Empty client connection settings.',
+      error: 'Empty client connection settings.',
       path: ['configUser'],
     },
   )
@@ -150,7 +150,7 @@ export const configSchema = strictObject({
       return true;
     },
     {
-      message: 'SSL key or certificate not specified.',
+      error: 'SSL key or certificate not specified.',
       path: ['ssl'],
     },
   );

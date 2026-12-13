@@ -31,14 +31,8 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Build Storybook
-        run: pnpm run build-storybook
-
-      - name: Serve Storybook and run tests
-        run: |
-          pnpm dlx http-server storybook-static --port 6006 --silent &
-          pnpm dlx wait-on tcp:127.0.0.1:6006
-          pnpm run test-storybook
+      - name: Run Storybook tests
+        run: pnpm run test-storybook
 
   test-storybook:
     # so we do not need to update GitHub repo config

@@ -179,6 +179,8 @@ $modal--tabs--padding--vertical--left: $modal--padding--horizontal;
 
     &--nested-scroll {
       overflow: hidden !important;
+      // Overflowing but hidden content (the sliding selection toolbar) must not scroll the tree.
+      overflow: clip !important;
       padding: 0;
       position: relative;
 

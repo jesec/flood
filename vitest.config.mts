@@ -1,3 +1,5 @@
+import {storybookTest} from '@storybook/addon-vitest/vitest-plugin';
+import {playwright} from '@vitest/browser-playwright';
 import {defineConfig, defineProject, type ViteUserConfig} from 'vitest/config';
 
 type VitestPlugin = NonNullable<ViteUserConfig['plugins']>[number];
@@ -87,6 +89,19 @@ export default defineConfig({
           include: ['server/services/Transmission/**/*.test.ts'],
         },
       }),
+      {
+        extends: true,
+        plugins: [storybookTest({configDir: '.storybook'})],
+        test: {
+          name: 'storybook',
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({}),
+            instances: [{browser: 'chromium'}],
+          },
+        },
+      },
     ],
   },
 });

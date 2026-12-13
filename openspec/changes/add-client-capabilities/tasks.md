@@ -35,10 +35,17 @@
 - [ ] 6.1 Run `pnpm run check-types`, `pnpm run lint`, `pnpm run build`, and `pnpm run test`, and confirm the Storybook workflow commands (`pnpm run build-storybook` followed by `pnpm run test-storybook` against `storybook-static`) pass.
 - [ ] 6.2 Run the client integration projects affected by the adapter changes (`pnpm test -- --project rtorrent`, `--project qbittorrent`, `--project transmission`) and confirm no regressions in torrent actions or settings.
 
+## 7. Stream delivery, cache, and file priority (follow-up)
+
+- [x] 7.1 Cache the descriptor in `BaseClientGatewayService` (memoized `getCapabilities()` over a per-adapter `resolveCapabilities()`), clear it when a failed connection recovers, and update the five adapters and the mock client; verify with `pnpm run check-types`.
+- [x] 7.2 Add `filePriority` to the schema (Neptune false, Deluge/qBittorrent/rTorrent/Transmission true), and update the capability test, route test, and Storybook fixtures; verify with `pnpm exec vitest run --project app server/services/clientCapabilities.test.ts server/routes/api/client.test.ts`.
+- [x] 7.3 Emit `CLIENT_CAPABILITIES_UPDATE` in the activity stream initial snapshot before the torrent list, store it from `FloodActions`, register a `client-capabilities` UI dependency so the interface waits for it, remove the `AuthActions` fetches, and add the dependency label to `en.json`; verify with `pnpm run check-types` and Storybook.
+- [x] 7.4 Hide the files-tab priority column and the set-priority select when `filePriority` is false; verify with stories for a client with and without file priority.
+
 ## Verification notes
 
 - `pnpm run check-types`, `pnpm run lint`, `pnpm run build`, `pnpm run build-storybook`, and `pnpm exec vitest run --project app` (141 tests) pass.
-- `pnpm run test-storybook` could not run: Playwright's chromium revision 1217 is not installed locally and the sandbox blocks downloading it.
+- `pnpm run check-types`, `pnpm run lint`, `pnpm exec vitest run --project app` (148 tests), `pnpm run build-storybook`, and `pnpm run test-storybook` (72 tests) pass after the stream delivery, cache, and file-priority follow-up.
 - The rtorrent, qbittorrent, and transmission Vitest projects could not run because their client binaries are not installed in this environment.
 
 ## Workflow follow-up

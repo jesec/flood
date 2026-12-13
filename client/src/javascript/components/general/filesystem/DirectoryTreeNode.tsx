@@ -25,6 +25,7 @@ interface DirectoryTreeNodeProps {
   isSelected: boolean;
   onItemSelect: (selection: TorrentContentSelection) => void;
   onPriorityChange: (index: number, priority: TorrentContentPriority) => void;
+  showFilePriority: boolean;
 }
 
 const DirectoryTreeNode: FC<DirectoryTreeNodeProps> = ({
@@ -37,6 +38,7 @@ const DirectoryTreeNode: FC<DirectoryTreeNodeProps> = ({
   isSelected,
   onItemSelect,
   onPriorityChange,
+  showFilePriority,
 }: DirectoryTreeNodeProps) => {
   const [expanded, setExpanded] = useState<boolean>(false);
   const currentPath = [...path, directoryName];
@@ -109,6 +111,7 @@ const DirectoryTreeNode: FC<DirectoryTreeNodeProps> = ({
             onPriorityChange={onPriorityChange}
             path={currentPath}
             itemsTree={itemsTree}
+            showFilePriority={showFilePriority}
           />
         </div>
       ) : null}

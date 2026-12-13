@@ -1,6 +1,9 @@
 import {defineConfig} from '@pandacss/dev';
 
 export default defineConfig({
+  // v2 no longer injects the default presets
+  presets: ['@pandacss/preset-base', '@pandacss/preset-panda'],
+
   // Whether to use css reset - disabled since we use SASS reset
   preflight: false,
 

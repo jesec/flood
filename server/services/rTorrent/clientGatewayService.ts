@@ -20,6 +20,7 @@ import type {
   SetTorrentsPriorityOptions,
   SetTorrentsSequentialOptions,
   SetTorrentsTrackersOptions,
+  SetTorrentTrackersEnabledOptions,
   StartTorrentsOptions,
   StopTorrentsOptions,
 } from '@shared/types/api/torrents';
@@ -472,14 +473,13 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
         );
       })
       .then((processedResponses) =>
-        processedResponses
-          .filter((processedResponse) => processedResponse.isEnabled)
-          .map((processedResponse) => {
-            return {
-              url: processedResponse.url,
-              type: processedResponse.type,
-            };
-          }),
+        processedResponses.map((processedResponse) => {
+          return {
+            url: processedResponse.url,
+            type: processedResponse.type,
+            isEnabled: processedResponse.isEnabled,
+          };
+        }),
       );
   }
 
@@ -806,6 +806,30 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
     );
   }
 
+  async setTorrentTrackersEnabled(hash: string, {indices, isEnabled}: SetTorrentTrackersEnabledOptions): Promise<void> {
+    const methodCalls = indices.reduce((accumulator: MultiMethodCalls, index) => {
+      accumulator.push({
+        methodName: 't.is_enabled.set',
+        params: [`${hash}:t${index}`, isEnabled ? '1' : '0'],
+      });
+
+      return accumulator;
+    }, []);
+
+    // Save resume data to persist tracker state
+    methodCalls.push({
+      methodName: 'd.save_resume',
+      params: [hash],
+    });
+
+    return this.clientRequestManager
+      .methodCall('system.multicall', [methodCalls])
+      .then(this.processClientRequestSuccess, this.processRTorrentRequestError)
+      .then(() => {
+        // returns nothing.
+      });
+  }
+
   async setTorrentContentsPriority(
     hash: string,
     {indices, priority}: SetTorrentContentsPropertiesOptions,
@@ -976,7 +1000,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
       .then((response) => ({path: response, case: 'upper'}));
   }
 
-  async getCapabilities(): Promise<ClientCapabilities> {
+  protected async resolveCapabilities(): Promise<ClientCapabilities> {
     return resolveRTorrentCapabilities(this.availableMethodCalls);
   }
 

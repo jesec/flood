@@ -98,7 +98,7 @@ jobs:
     uses: ./.github/workflows/build-binary.yml
 
   docker-distroless:
-    needs: pkg
+    needs: package
     uses: ./.github/workflows/build-docker-distroless.yml
     permissions:
       contents: read

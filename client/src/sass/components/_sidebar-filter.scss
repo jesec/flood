@@ -64,6 +64,15 @@
       max-width: 100px;
     }
 
+    .size {
+      margin-left: auto;
+      white-space: nowrap;
+    }
+  }
+
+  &__expander,
+  &__item,
+  &__heading {
     .icon {
       display: inline-block;
       @include themes.theme('fill', 'sidebar-filter--foreground');
@@ -73,23 +82,23 @@
       vertical-align: middle;
       width: auto;
     }
-
-    .size {
-      margin-left: auto;
-      white-space: nowrap;
-    }
   }
 
   &__heading {
     align-items: center;
     display: flex;
-    padding-right: 20px;
+    padding: 3px 20px;
 
     .sidebar-filter__item--heading {
       flex: 1 1 auto;
       min-width: 0;
       padding-right: 0;
+      text-align: start;
       width: auto;
+    }
+
+    &:hover .icon {
+      @include themes.theme('fill', 'sidebar-filter--foreground--hover');
     }
   }
 

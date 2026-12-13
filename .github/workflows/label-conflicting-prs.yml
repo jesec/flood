@@ -1,0 +1,25 @@
+name: Label conflicting PRs
+
+on:
+  # Re-check open PRs when master advances.
+  push:
+    branches:
+      - master
+  # And once an hour, so labels stay correct without relying on PR events.
+  schedule:
+    - cron: '0 * * * *'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label-conflicting-prs:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Label conflicting PRs
+        uses: eps1lon/actions-label-merge-conflict@v3.1.0
+        with:
+          dirtyLabel: 'conflict'
+          repoToken: ${{ secrets.GITHUB_TOKEN }}

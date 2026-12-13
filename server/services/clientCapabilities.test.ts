@@ -1,5 +1,6 @@
 import type {UserInDatabase} from '@shared/schema/Auth';
-import {describe, expect, it} from 'vitest';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
+import {describe, expect, it, vi} from 'vitest';
 
 import {TorrentPriority} from '../../shared/types/Torrent';
 import {delugeCapabilities} from './Deluge/capabilities';
@@ -19,8 +20,10 @@ describe('client capabilities', () => {
       initialSeeding: true,
       sequential: true,
       torrentPriority: 'none',
+      filePriority: true,
       add: {url: true, magnet: true, basePath: false},
       move: {files: false, checkHash: false, basePath: false},
+      trackers: {toggle: false, remove: true},
     });
   });
 
@@ -31,8 +34,10 @@ describe('client capabilities', () => {
       initialSeeding: false,
       sequential: false,
       torrentPriority: 'none',
+      filePriority: false,
       add: {url: false, magnet: false, basePath: true},
       move: {files: false, checkHash: false, basePath: false},
+      trackers: {toggle: false, remove: true},
     });
   });
 
@@ -43,8 +48,10 @@ describe('client capabilities', () => {
       initialSeeding: true,
       sequential: true,
       torrentPriority: 'queue',
+      filePriority: true,
       add: {url: true, magnet: true, basePath: true},
       move: {files: false, checkHash: false, basePath: false},
+      trackers: {toggle: false, remove: true},
     });
   });
 
@@ -55,8 +62,10 @@ describe('client capabilities', () => {
       initialSeeding: true,
       sequential: true,
       torrentPriority: 'levels',
+      filePriority: true,
       add: {url: true, magnet: false, basePath: true},
       move: {files: true, checkHash: true, basePath: true},
+      trackers: {toggle: true, remove: false},
     });
   });
 
@@ -77,8 +86,10 @@ describe('client capabilities', () => {
       initialSeeding: false,
       sequential: false,
       torrentPriority: 'bandwidth',
+      filePriority: true,
       add: {url: true, magnet: true, basePath: false},
       move: {files: true, checkHash: false, basePath: false},
+      trackers: {toggle: false, remove: true},
     });
   });
 
@@ -96,6 +107,9 @@ describe('client capabilities', () => {
     await expect(deluge.setTorrentsPriority({hashes: ['HASH'], priority: TorrentPriority.NORMAL})).rejects.toThrow(
       'Deluge does not support torrent priority.',
     );
+    await expect(deluge.setTorrentTrackersEnabled()).rejects.toThrow(
+      'Deluge does not support enabling or disabling trackers.',
+    );
 
     const neptune = new NeptuneClientGatewayService({
       client: {client: 'Neptune', type: 'rpc', version: 1, url: 'http://127.0.0.1:1', token: 'token'},
@@ -104,5 +118,25 @@ describe('client capabilities', () => {
     await expect(neptune.setTorrentsPriority({hashes: ['HASH'], priority: TorrentPriority.NORMAL})).rejects.toThrow(
       'Neptune does not support torrent priority.',
     );
+    await expect(neptune.setTorrentTrackersEnabled()).rejects.toThrow(
+      'Neptune does not support enabling or disabling trackers.',
+    );
+  });
+
+  it('caches capabilities per connection and recomputes after a reconnect', async () => {
+    const deluge = new DelugeClientGatewayService({} as UserInDatabase, {} as DelugeClientRequestManager);
+    const resolve = vi.spyOn(
+      deluge as unknown as {resolveCapabilities: () => Promise<ClientCapabilities>},
+      'resolveCapabilities',
+    );
+
+    await deluge.getCapabilities();
+    await deluge.getCapabilities();
+    expect(resolve).toHaveBeenCalledTimes(1);
+
+    deluge.errorCount = 1;
+    deluge.processClientRequestSuccess(undefined);
+    await deluge.getCapabilities();
+    expect(resolve).toHaveBeenCalledTimes(2);
   });
 });

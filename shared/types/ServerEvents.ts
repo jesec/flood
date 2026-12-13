@@ -1,5 +1,6 @@
 import type {Operation} from 'fast-json-patch';
 
+import type {ClientCapabilities} from '../schema/ClientCapabilities';
 import type {Disks} from './DiskUsage';
 import type {NotificationCount} from './Notification';
 import type {Taxonomy} from './Taxonomy';
@@ -8,6 +9,7 @@ import type {TransferHistory, TransferSummary} from './TransferData';
 
 // type: data
 export interface ServerEvents {
+  CLIENT_CAPABILITIES_UPDATE: ClientCapabilities | null;
   CLIENT_CONNECTIVITY_STATUS_CHANGE: {
     isConnected: boolean;
   };

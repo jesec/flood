@@ -16,6 +16,7 @@ import type {
   SetTorrentsPriorityOptions,
   SetTorrentsSequentialOptions,
   SetTorrentsTrackersOptions,
+  SetTorrentTrackersEnabledOptions,
   StartTorrentsOptions,
   StopTorrentsOptions,
 } from '@shared/types/api/torrents';
@@ -155,6 +156,15 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
   setTorrentsTrackers(options: SetTorrentsTrackersOptions): Promise<void>;
 
   /**
+   * Enables or disables trackers of a torrent
+   *
+   * @param hash - Hash of the torrent.
+   * @param options - An object of options...
+   * @return - Rejects with error.
+   */
+  setTorrentTrackersEnabled(hash: string, options: SetTorrentTrackersEnabledOptions): Promise<void>;
+
+  /**
    * Sets priority of contents of a torrent
    *
    * @param hash - Hash of the torrent.
@@ -239,6 +249,7 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
 abstract class BaseClientGatewayService extends BaseService<ClientGatewayServiceEvents> {
   errorCount = 0;
   retryTimer?: NodeJS.Timeout | null = null;
+  private capabilitiesPromise: Promise<ClientCapabilities> | null = null;
 
   destroyTimer() {
     if (this.retryTimer != null) {
@@ -250,6 +261,7 @@ abstract class BaseClientGatewayService extends BaseService<ClientGatewayService
   destroy(drop: boolean) {
     this.destroyTimer();
     this.retryTimer = undefined;
+    this.capabilitiesPromise = null;
 
     return super.destroy(drop);
   }
@@ -269,6 +281,7 @@ abstract class BaseClientGatewayService extends BaseService<ClientGatewayService
 
     if (this.errorCount !== 0) {
       this.errorCount = 0;
+      this.capabilitiesPromise = null;
       this.emit('CLIENT_CONNECTION_STATE_CHANGE', true);
     }
 
@@ -286,7 +299,16 @@ abstract class BaseClientGatewayService extends BaseService<ClientGatewayService
     throw error;
   };
 
-  abstract getCapabilities(): Promise<ClientCapabilities>;
+  async getCapabilities(): Promise<ClientCapabilities> {
+    this.capabilitiesPromise ??= this.resolveCapabilities().catch((error: unknown) => {
+      this.capabilitiesPromise = null;
+      throw error;
+    });
+
+    return this.capabilitiesPromise;
+  }
+
+  protected abstract resolveCapabilities(): Promise<ClientCapabilities>;
 
   abstract testGateway(): Promise<void>;
 }
