@@ -11,7 +11,7 @@
 # publish the result image unless it was composed in a clean environment.
 
 ARG BUILDPLATFORM=amd64
-ARG NODE_IMAGE=docker.io/node:26.15.0-alpine
+ARG NODE_IMAGE=docker.io/node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS nodebuild
 
@@ -57,7 +57,7 @@ ENTRYPOINT ["npm", "--prefix=/usr/src/app/", "run", "start", "--", "--host=::"]
 # docker exec -it ${container_id} npm --prefix=/usr/src/app/ run start:development:client
 
 # rtorrent-flood image
-FROM docker.io/jesec/rtorrent:master AS rtorrent
+FROM docker.io/jesec/rtorrent:master@sha256:a6fa5c92bb43b22370906ea2a66e8d98db8c1e7dc85cb8c64a55ef8c9022baf3 AS rtorrent
 FROM flood AS rtorrent-flood
 
 # Copy rTorrent

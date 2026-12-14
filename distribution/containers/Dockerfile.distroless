@@ -1,4 +1,4 @@
-FROM docker.io/alpine AS build
+FROM docker.io/alpine@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS build
 
 WORKDIR /root
 
@@ -30,7 +30,7 @@ RUN chmod 0555 /root/sysroot/usr/bin/*
 RUN chown 1001:1001 /root/sysroot/home/download
 
 # flood image
-FROM gcr.io/distroless/nodejs24-debian13 AS flood
+FROM gcr.io/distroless/nodejs24-debian13@sha256:51e7a46572a894c9c7be64145d557fc3f9ae167d52b86aa9dcf8daea99d06e55 AS flood
 LABEL org.opencontainers.image.source="https://github.com/jesec/flood"
 
 COPY --from=build /root/sysroot /
