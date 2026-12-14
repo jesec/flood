@@ -3,12 +3,14 @@ import download from 'js-file-download';
 
 import AlertStore from '@client/stores/AlertStore';
 import ConfigStore from '@client/stores/ConfigStore';
+import SettingStore from '@client/stores/SettingStore';
 import UIStore from '@client/stores/UIStore';
 
 import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import {
@@ -61,6 +63,10 @@ const TorrentActions = {
   addTorrentsByUrls: (options: AddTorrentByURLOptions): Promise<void> =>
     axios.post<TorrentAddResponse>(`${baseURI}api/torrents/add-urls`, options).then(
       ({data}) => {
+        if (options.category != null && options.category !== '') {
+          SettingStore.addClientCategory(options.category);
+        }
+
         if (data.length) {
           emitTorrentAddedAlert(data.length);
         } else {
@@ -75,6 +81,10 @@ const TorrentActions = {
   addTorrentsByFiles: (options: AddTorrentByFileOptions): Promise<void> =>
     axios.post<TorrentAddResponse>(`${baseURI}api/torrents/add-files`, options).then(
       ({data}) => {
+        if (options.category != null && options.category !== '') {
+          SettingStore.addClientCategory(options.category);
+        }
+
         if (data.length) {
           emitTorrentAddedAlert(data.length);
         } else {
@@ -255,6 +265,21 @@ const TorrentActions = {
       () => UIStore.handleSetTaxonomySuccess(),
       () => {
         // do nothing.
+      },
+    ),
+
+  setCategory: (options: SetTorrentsCategoryOptions): Promise<void> =>
+    axios.patch(`${baseURI}api/torrents/category`, options).then(
+      () => {
+        SettingStore.addClientCategory(options.category);
+        UIStore.handleSetCategorySuccess();
+      },
+      (error) => {
+        AlertStore.add({
+          id: 'alert.torrent.category.update.failed',
+          type: 'error',
+        });
+        throw error;
       },
     ),
 

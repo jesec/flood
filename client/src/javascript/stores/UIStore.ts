@@ -63,6 +63,7 @@ export type Modal =
         | 'generate-magnet'
         | 'move-torrents'
         | 'remove-torrents'
+        | 'set-category'
         | 'set-taxonomy'
         | 'set-trackers'
         | 'settings';
@@ -147,6 +148,12 @@ class UIStore {
 
   handleSetTaxonomySuccess() {
     if (this.activeModal != null && this.activeModal.id === 'set-taxonomy') {
+      this.setActiveModal(null);
+    }
+  }
+
+  handleSetCategorySuccess() {
+    if (this.activeModal != null && this.activeModal.id === 'set-category') {
       this.setActiveModal(null);
     }
   }

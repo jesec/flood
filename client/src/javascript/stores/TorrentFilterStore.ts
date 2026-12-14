@@ -12,6 +12,7 @@ class TorrentFilterStore {
   searchFilter = '';
   statusFilter: Array<TorrentStatus> = [];
   statusFilterMatchAll = false;
+  categoryFilter: string | null = null;
   tagFilter: Array<string> = [];
   trackerFilter: Array<string> = [];
 
@@ -25,6 +26,10 @@ class TorrentFilterStore {
     tagSizes: {},
     trackerCounts: {},
     trackerSizes: {},
+    categoryCounts: {},
+    categorySizes: {},
+    uncategorizedCount: 0,
+    uncategorizedSize: 0,
   };
 
   get isFilterActive() {
@@ -32,6 +37,7 @@ class TorrentFilterStore {
       this.locationFilter.length ||
       this.searchFilter !== '' ||
       this.statusFilter.length ||
+      this.categoryFilter != null ||
       this.tagFilter.length ||
       this.trackerFilter.length
     );
@@ -48,6 +54,7 @@ class TorrentFilterStore {
           searchFilter: this.searchFilter,
           statusFilter: this.statusFilter,
           statusFilterMatchAll: this.statusFilterMatchAll,
+          categoryFilter: this.categoryFilter,
           tagFilter: this.tagFilter,
           trackerFilter: this.trackerFilter,
         }),
@@ -60,6 +67,7 @@ class TorrentFilterStore {
     this.searchFilter = '';
     this.statusFilter = [];
     this.statusFilterMatchAll = false;
+    this.categoryFilter = null;
     this.tagFilter = [];
     this.trackerFilter = [];
     this.filterTrigger = !this.filterTrigger;
@@ -91,6 +99,11 @@ class TorrentFilterStore {
 
   setStatusFilterMatchAll(matchAll: boolean) {
     this.statusFilterMatchAll = matchAll;
+    this.filterTrigger = !this.filterTrigger;
+  }
+
+  setCategoryFilter(filter: string | null) {
+    this.categoryFilter = filter;
     this.filterTrigger = !this.filterTrigger;
   }
 

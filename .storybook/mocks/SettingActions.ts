@@ -58,6 +58,7 @@ const SettingActions = {
 
     // Update MobX store
     SettingStore.handleClientCapabilitiesFetchSuccess(state.clientCapabilities);
+    SettingStore.handleClientCategoriesUpdate(state.clientCategories);
 
     return Promise.resolve();
   },

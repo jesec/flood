@@ -130,6 +130,7 @@ export function generateMockTorrent(overrides: Partial<TorrentProperties> = {}):
     name: overrides.name || nameList[nameIndex],
     status: ['downloading', 'active'],
     bytesDone: Math.floor(bytesDone),
+    category: '',
     comment: '',
     dateActive: -1, // Currently active
     dateAdded: Date.now() - TIME.HOUR,
@@ -403,6 +404,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
     {id: 'checkHash', visible: true},
     {id: 'reannounce', visible: true},
     {id: 'setTaxonomy', visible: true},
+    {id: 'setCategory', visible: true},
     {id: 'move', visible: true},
     {id: 'setTrackers', visible: true},
     {id: 'torrentDetails', visible: true},
@@ -432,6 +434,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
   UISidebarFilterLocation: true,
   UISidebarFilterTracker: true,
   UISidebarFilterTag: true,
+  UISidebarFilterCategory: true,
   UITrackerWarningEnabled: true,
 };
 
@@ -479,6 +482,8 @@ export const MOCK_CLIENT_CAPABILITIES: ClientCapabilities = {
   trackers: {toggle: true, remove: true},
   clientSettings: Object.keys(MOCK_CLIENT_SETTINGS) as Array<keyof ClientSettings>,
 };
+
+export const MOCK_CLIENT_CATEGORIES: Array<string> = ['movies', 'movies/anime', 'tv'];
 
 /**
  * Mock speed limits
@@ -745,6 +750,7 @@ export function createNewTorrentTemplate(
     name: options?.name ?? `New Torrent ${new Date().toLocaleTimeString()}`,
     status: start ? ['downloading', 'active'] : ['stopped', 'inactive'],
     bytesDone: 0,
+    category: '',
     comment: options?.comment ?? '',
     dateActive: start ? -1 : 0,
     dateAdded: Date.now(),

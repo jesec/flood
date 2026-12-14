@@ -37,6 +37,7 @@ export const floodSettingKeySchema = z.enum(
     UISidebarFilterLocation: true,
     UISidebarFilterTracker: true,
     UISidebarFilterTag: true,
+    UISidebarFilterCategory: true,
     UITrackerWarningEnabled: true,
   }) as [keyof FloodSettings, ...Array<keyof FloodSettings>],
 );
@@ -130,6 +131,7 @@ const torrentContextMenuActionsSchema = z.array(torrentContextMenuActionItemSche
   {id: 'checkHash', visible: true},
   {id: 'reannounce', visible: false},
   {id: 'setTaxonomy', visible: true},
+  {id: 'setCategory', visible: true},
   {id: 'move', visible: true},
   {id: 'setTrackers', visible: false},
   {id: 'torrentDetails', visible: true},
@@ -173,6 +175,7 @@ export const floodSettingsSchema = z
     UISidebarFilterLocation: z.boolean().default(true),
     UISidebarFilterTracker: z.boolean().default(true),
     UISidebarFilterTag: z.boolean().default(true),
+    UISidebarFilterCategory: z.boolean().default(true),
     UITrackerWarningEnabled: z.boolean().default(true),
   })
   .strict();

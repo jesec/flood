@@ -9,6 +9,7 @@ import TorrentActions from '@client/actions/TorrentActions';
 import UIStore from '@client/stores/UIStore';
 
 import AddTorrentsActions from './AddTorrentsActions';
+import CategorySelect from '../../general/form-elements/CategorySelect';
 import FileDropzone from '../../general/form-elements/FileDropzone';
 import FilesystemBrowserTextbox from '../../general/form-elements/FilesystemBrowserTextbox';
 import TagSelect from '../../general/form-elements/TagSelect';
@@ -19,6 +20,7 @@ interface AddTorrentsByFileFormData {
   destination: string;
   start: boolean;
   tags: string;
+  category: string;
   isBasePath: boolean;
   isCompleted: boolean;
   isSequential: boolean;
@@ -63,6 +65,11 @@ const AddTorrentsByFile: FC = observer(() => {
           }}
         />
       </FormRow>
+      {capabilities?.categories && (
+        <FormRow>
+          <CategorySelect id="category" label={i18n._('torrents.add.category')} />
+        </FormRow>
+      )}
       <FilesystemBrowserTextbox
         id="destination"
         label={i18n._('torrents.add.destination.label')}
@@ -81,7 +88,7 @@ const AddTorrentsByFile: FC = observer(() => {
           const formData = formRef.current?.getFormData();
           setIsAddingTorrents(true);
 
-          const {destination, start, tags, isBasePath, isCompleted, isSequential} =
+          const {destination, start, tags, category, isBasePath, isCompleted, isSequential} =
             formData as Partial<AddTorrentsByFileFormData>;
 
           const filesData: Array<string> = [];
@@ -100,6 +107,7 @@ const AddTorrentsByFile: FC = observer(() => {
             files: filesData,
             destination,
             tags: tagsArray,
+            category: category ?? '',
             isBasePath,
             isCompleted,
             isSequential,
