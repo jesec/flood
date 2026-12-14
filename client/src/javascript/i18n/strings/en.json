@@ -82,7 +82,6 @@
   "connection.settings.transmission.username": "Username",
   "connection.settings.transmission.username.input.placeholder": "Username",
   "dependency.loading.client.capabilities": "Client Capabilities",
-  "dependency.loading.client.categories": "Client Categories",
   "dependency.loading.notifications": "Notifications",
   "dependency.loading.torrent.list": "Torrent List",
   "dependency.loading.torrent.taxonomy": "Torrent Taxonomy",

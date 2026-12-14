@@ -30,7 +30,6 @@ const ServerEventHandlers: Record<keyof ServerEvents, (event: unknown) => void> 
     SettingStore.handleClientCategoriesUpdate(categories);
 
     UIStore.satisfyDependency('client-capabilities');
-    UIStore.satisfyDependency('client-categories');
   },
 
   CLIENT_CONNECTIVITY_STATUS_CHANGE: (event: unknown) => {
