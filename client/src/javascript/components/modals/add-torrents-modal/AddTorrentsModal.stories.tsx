@@ -1,5 +1,5 @@
 import type {Meta, StoryObj} from '@storybook/react-vite';
-import {expect, waitFor, within} from 'storybook/test';
+import {expect, userEvent, waitFor, within} from 'storybook/test';
 
 import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 
@@ -45,6 +45,7 @@ export const Neptune: Story = {
     expect(canvas.queryByRole('button', {name: 'By URL'})).not.toBeInTheDocument();
     expect(canvas.getByText('Use as Base Path')).toBeInTheDocument();
     expect(canvas.queryByText('Sequential Download')).not.toBeInTheDocument();
+    expect(canvas.queryByLabelText('Category')).not.toBeInTheDocument();
   },
 };
 
@@ -74,5 +75,40 @@ export const Transmission: Story = {
     await waitFor(() => expect(canvas.getByText('Register to handle magnet links')).toBeInTheDocument());
     expect(canvas.queryByText('Use as Base Path')).not.toBeInTheDocument();
     expect(canvas.queryByText('Sequential Download')).not.toBeInTheDocument();
+    expect(canvas.queryByLabelText('Category')).not.toBeInTheDocument();
+  },
+};
+
+export const QBittorrent: Story = {
+  ...withCapabilities({
+    client: 'qBittorrent',
+    categories: true,
+    add: {url: true, magnet: true, basePath: true},
+    sequential: true,
+  }),
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+
+    await waitFor(() => expect(canvas.getByLabelText('Category')).toBeInTheDocument());
+    const torrentCountBefore = Object.keys(MockStateStore.getState().torrents).length;
+
+    const categoryInput = canvas.getByLabelText('Category') as HTMLInputElement;
+    const addon = categoryInput.parentElement?.querySelector('[role="button"]') as HTMLElement;
+    await userEvent.click(addon);
+
+    const body = within(document.body);
+    await waitFor(() => expect(body.getByText('tv')).toBeInTheDocument());
+    await userEvent.click(body.getByText('tv'));
+    expect(categoryInput.value).toBe('tv');
+
+    const urlInput = canvas.getByPlaceholderText('Torrent URL, Magnet Link, or Info Hash');
+    await userEvent.type(urlInput, 'https://example.com/test.torrent');
+    await userEvent.click(canvas.getByRole('button', {name: 'Add Torrent'}));
+
+    await waitFor(() => {
+      const torrents = Object.values(MockStateStore.getState().torrents);
+      expect(torrents.length).toBe(torrentCountBefore + 1);
+      expect(torrents.some((torrent) => torrent.category === 'tv')).toBe(true);
+    });
   },
 };

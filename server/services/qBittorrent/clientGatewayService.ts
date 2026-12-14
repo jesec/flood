@@ -6,6 +6,7 @@ import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
@@ -104,6 +105,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
     files,
     destination,
     tags,
+    category,
     isBasePath,
     isCompleted,
     isInitialSeeding,
@@ -137,6 +139,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
     await this.clientRequestManager
       .torrentsAddFiles(fileBuffers, {
         savepath: destination,
+        category,
         tags: tags.join(','),
         [method]: !start,
         root_folder: !isBasePath,
@@ -156,6 +159,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
     cookies,
     destination,
     tags,
+    category,
     isBasePath,
     isCompleted,
     isInitialSeeding,
@@ -174,6 +178,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
       await this.clientRequestManager
         .torrentsAddURLs(urls, {
           savepath: destination,
+          category,
           tags: tags.join(','),
           [method]: !start,
           root_folder: !isBasePath,
@@ -189,6 +194,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
         files: files.map((file) => file.toString('base64')),
         destination,
         tags,
+        category,
         isBasePath,
         isCompleted,
         isInitialSeeding,
@@ -336,6 +342,31 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }
 
+  async setTorrentsCategory({hashes, category}: SetTorrentsCategoryOptions): Promise<void> {
+    if (category !== '') {
+      const categories = await this.clientRequestManager
+        .getTorrentCategories()
+        .then(this.processClientRequestSuccess, this.processClientRequestError);
+
+      if (categories[category] == null) {
+        await this.clientRequestManager
+          .torrentsCreateCategory(category)
+          .then(this.processClientRequestSuccess, this.processClientRequestError);
+      }
+    }
+
+    return this.clientRequestManager
+      .torrentsSetCategory(hashes, category)
+      .then(this.processClientRequestSuccess, this.processClientRequestError);
+  }
+
+  async getCategories(): Promise<Array<string>> {
+    return this.clientRequestManager
+      .getTorrentCategories()
+      .then(this.processClientRequestSuccess, this.processClientRequestError)
+      .then((categories) => Object.keys(categories));
+  }
+
   async setTorrentsTags({hashes, tags}: SetTorrentsTagsOptions): Promise<void> {
     return this.clientRequestManager.torrentsRemoveTags(hashes).then(() => {
       this.clientRequestManager
@@ -433,6 +464,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
               const isTransferring = info.dlspeed > 0 || info.upspeed > 0;
               const torrentProperties: TorrentProperties = {
                 bytesDone: info.completed,
+                category: info.category,
                 comment: comment,
                 dateActive: isTransferring ? -1 : info.last_activity,
                 dateAdded: info.added_on,

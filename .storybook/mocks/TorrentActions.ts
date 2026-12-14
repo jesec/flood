@@ -3,7 +3,11 @@
  * All state is managed through the centralized MockStateStore
  */
 
-import type {AddTorrentByFileOptions, AddTorrentByURLOptions} from '@shared/schema/api/torrents';
+import type {
+  AddTorrentByFileOptions,
+  AddTorrentByURLOptions,
+  SetTorrentsCategoryOptions,
+} from '@shared/schema/api/torrents';
 import type {TorrentProperties} from '@shared/types/Torrent';
 import {TorrentPriority} from '@shared/types/Torrent';
 import type {TorrentContent} from '@shared/types/TorrentContent';
@@ -11,6 +15,7 @@ import type {TorrentPeer} from '@shared/types/TorrentPeer';
 import type {TorrentTracker} from '@shared/types/TorrentTracker';
 
 import AlertStore from '../../client/src/javascript/stores/AlertStore';
+import SettingStore from '../../client/src/javascript/stores/SettingStore';
 import TorrentStore from '../../client/src/javascript/stores/TorrentStore';
 import UIStore from '../../client/src/javascript/stores/UIStore';
 import {
@@ -365,6 +370,32 @@ const TorrentActions = {
     return Promise.resolve();
   },
 
+  setCategory: ({hashes, category}: SetTorrentsCategoryOptions) => {
+    const state = mockStateStore.getState();
+    const updatedTorrents = {...state.torrents};
+    let changed = false;
+
+    hashes.forEach((hash) => {
+      const torrent = updatedTorrents[hash];
+      if (torrent) {
+        changed = true;
+        updatedTorrents[hash] = {
+          ...torrent,
+          category,
+        };
+      }
+    });
+
+    if (changed) {
+      mockStateStore.setState({torrents: updatedTorrents});
+      TorrentStore.handleTorrentListFullUpdate(updatedTorrents);
+      SettingStore.addClientCategory(category);
+      UIStore.handleSetCategorySuccess();
+    }
+
+    return Promise.resolve();
+  },
+
   setTorrentTrackersEnabled: (
     hash: string,
     {indices, isEnabled}: {indices: number[]; isEnabled: boolean},
@@ -406,7 +437,7 @@ const TorrentActions = {
   },
 
   // Add torrent methods
-  addTorrentsByUrls: ({urls, destination, tags, isBasePath: _isBasePath, start}: AddTorrentByURLOptions) => {
+  addTorrentsByUrls: ({urls, destination, tags, category, isBasePath: _isBasePath, start}: AddTorrentByURLOptions) => {
     console.log('[MockTorrentActions] Adding torrents by URLs:', urls);
 
     const newHash = 'NEW' + Math.random().toString(36).substring(2, 10).toUpperCase();
@@ -417,11 +448,16 @@ const TorrentActions = {
       start,
       comment: `Added from URL: ${urls[0]}`,
     });
+    newTorrent.category = category ?? '';
 
     const state = mockStateStore.getState();
     mockStateStore.setState({
       torrents: {...state.torrents, [newHash]: newTorrent},
     });
+
+    if (category != null && category !== '') {
+      SettingStore.addClientCategory(category);
+    }
 
     TorrentStore.handleTorrentListFullUpdate(mockStateStore.getState().torrents);
 
@@ -434,7 +470,7 @@ const TorrentActions = {
     return Promise.resolve();
   },
 
-  addTorrentsByFiles: ({files, destination, tags, isBasePath, start}: AddTorrentByFileOptions) => {
+  addTorrentsByFiles: ({files, destination, tags, category, isBasePath, start}: AddTorrentByFileOptions) => {
     console.log('[MockTorrentActions] Adding torrents by files:', files.length, 'files');
     // Map files to URLs, ensuring we have at least one
     const fileUrls =
@@ -446,6 +482,7 @@ const TorrentActions = {
       urls: fileUrls,
       destination,
       tags,
+      category,
       isBasePath,
       start,
     });

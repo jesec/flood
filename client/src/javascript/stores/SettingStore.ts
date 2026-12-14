@@ -13,6 +13,7 @@ class SettingStore {
   };
 
   clientCapabilities: ClientCapabilities | null = null;
+  clientCategories: Array<string> = [];
   clientSettings: ClientSettings | null = null;
 
   // Default settings are overridden by settings stored in database.
@@ -36,6 +37,16 @@ class SettingStore {
 
   handleClientCapabilitiesFetchSuccess(capabilities: ClientCapabilities) {
     this.clientCapabilities = capabilities;
+  }
+
+  handleClientCategoriesUpdate(categories: Array<string>) {
+    this.clientCategories = categories;
+  }
+
+  addClientCategory(category: string) {
+    if (category !== '' && !this.clientCategories.includes(category)) {
+      this.clientCategories = [...this.clientCategories, category];
+    }
   }
 
   handleClientSettingsFetchSuccess(settings: ClientSettings) {
