@@ -5,6 +5,8 @@ import {KeyboardEvent, MouseEvent, TouchEvent} from 'react';
 import type {Taxonomy} from '@shared/types/Taxonomy';
 import torrentStatusMap, {TorrentStatus} from '@shared/constants/torrentStatusMap';
 
+import SettingStore from './SettingStore';
+
 const STORAGE_KEY = 'sidebarFilters';
 
 class TorrentFilterStore {
@@ -59,6 +61,40 @@ class TorrentFilterStore {
           trackerFilter: this.trackerFilter,
         }),
       (filters) => window.localStorage.setItem(STORAGE_KEY, filters),
+    );
+
+    reaction(
+      () => ({
+        location: SettingStore.floodSettings.UISidebarFilterLocation,
+        tracker: SettingStore.floodSettings.UISidebarFilterTracker,
+        tag: SettingStore.floodSettings.UISidebarFilterTag,
+        category: SettingStore.floodSettings.UISidebarFilterCategory,
+      }),
+      ({location, tracker, tag, category}) => {
+        let filterChanged = false;
+
+        if (!location && this.locationFilter.length) {
+          this.locationFilter = [];
+          filterChanged = true;
+        }
+        if (!tracker && this.trackerFilter.length) {
+          this.trackerFilter = [];
+          filterChanged = true;
+        }
+        if (!tag && this.tagFilter.length) {
+          this.tagFilter = [];
+          filterChanged = true;
+        }
+        if (!category && this.categoryFilter != null) {
+          this.categoryFilter = null;
+          filterChanged = true;
+        }
+
+        if (filterChanged) {
+          this.filterTrigger = !this.filterTrigger;
+        }
+      },
+      {fireImmediately: true},
     );
   }
 
