@@ -11,7 +11,7 @@ import mockStateStore from './MockStateStore';
 
 const SettingActions = {
   // Save Flood UI settings
-  saveSetting: async (settings: Partial<FloodSettings>) => {
+  saveSettings: async (settings: Partial<FloodSettings>, _options?: {alert?: boolean}) => {
     console.log('[MockSettingActions] Saving Flood settings:', settings);
 
     // Update MockStateStore
@@ -23,6 +23,10 @@ const SettingActions = {
     SettingStore.saveFloodSettings(settings);
 
     return Promise.resolve();
+  },
+
+  saveSetting: async <T extends keyof FloodSettings>(property: T, data: FloodSettings[T]) => {
+    return SettingActions.saveSettings({[property]: data});
   },
 
   // Fetch Flood UI settings
