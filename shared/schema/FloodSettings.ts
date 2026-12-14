@@ -63,6 +63,7 @@ const torrentListColumnItemSchema = z
 
 const torrentListColumnsSchema = z.array(torrentListColumnItemSchema).default([
   {id: 'name', visible: true},
+  {id: 'category', visible: false},
   {id: 'percentComplete', visible: true},
   {id: 'downTotal', visible: true},
   {id: 'downRate', visible: true},
@@ -115,6 +116,7 @@ const torrentListColumnWidthsSchema = torrentListColumnWidthsSchemaBase.default(
   message: 100,
   trackerURIs: 100,
   tags: 100,
+  category: 100,
 });
 
 const torrentContextMenuActionItemSchema = z

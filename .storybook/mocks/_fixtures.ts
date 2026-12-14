@@ -364,6 +364,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
   torrentListShowProgressPercent: true,
   torrentListColumns: [
     {id: 'name', visible: true},
+    {id: 'category', visible: false},
     {id: 'percentComplete', visible: true},
     {id: 'downRate', visible: true},
     {id: 'upRate', visible: true},
@@ -396,6 +397,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
     isPrivate: 60,
     message: 150,
     trackerURIs: 200,
+    category: 100,
   },
   torrentContextMenuActions: [
     {id: 'start', visible: true},
