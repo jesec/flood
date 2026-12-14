@@ -6,6 +6,7 @@ import FormData from 'form-data';
 
 import type {QBittorrentAppPreferences} from './types/QBittorrentAppMethods';
 import type {
+  QBittorrentCategory,
   QBittorrentMainData,
   QBittorrentSyncMainData,
   QBittorrentSyncTorrentPeers,
@@ -185,6 +186,14 @@ class ClientRequestManager {
           headers: await this.getRequestHeaders(),
         },
       )
+      .then((res) => res.data);
+  }
+
+  async getTorrentCategories(): Promise<Record<string, QBittorrentCategory>> {
+    return axios
+      .get<Record<string, QBittorrentCategory>>(`${this.apiBase}/torrents/categories`, {
+        headers: await this.getRequestHeaders(),
+      })
       .then((res) => res.data);
   }
 
@@ -476,6 +485,39 @@ class ClientRequestManager {
       .post(`${this.apiBase}/torrents/add`, form, {
         headers,
       })
+      .then(() => {
+        // returns nothing
+      });
+  }
+
+  async torrentsCreateCategory(category: string): Promise<void> {
+    return axios
+      .post(
+        `${this.apiBase}/torrents/createCategory`,
+        new URLSearchParams({
+          category,
+        }),
+        {
+          headers: await this.getRequestHeaders(),
+        },
+      )
+      .then(() => {
+        // returns nothing
+      });
+  }
+
+  async torrentsSetCategory(hashes: Array<string>, category: string): Promise<void> {
+    return axios
+      .post(
+        `${this.apiBase}/torrents/setCategory`,
+        new URLSearchParams({
+          hashes: hashes.join('|').toLowerCase(),
+          category,
+        }),
+        {
+          headers: await this.getRequestHeaders(),
+        },
+      )
       .then(() => {
         // returns nothing
       });

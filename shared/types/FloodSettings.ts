@@ -49,6 +49,7 @@ export interface FloodSettings {
   UISidebarFilterLocation: boolean;
   UISidebarFilterTracker: boolean;
   UISidebarFilterTag: boolean;
+  UISidebarFilterCategory: boolean;
 
   // Show/hide the tracker warning status level
   UITrackerWarningEnabled: boolean;

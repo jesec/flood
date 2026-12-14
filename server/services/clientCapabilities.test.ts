@@ -11,6 +11,8 @@ import NeptuneClientGatewayService from './Neptune/clientGatewayService';
 import {qBittorrentCapabilities} from './qBittorrent/capabilities';
 import {resolveRTorrentCapabilities, rTorrentCapabilities} from './rTorrent/capabilities';
 import {resolveTransmissionCapabilities, transmissionCapabilities} from './Transmission/capabilities';
+import TransmissionClientGatewayService from './Transmission/clientGatewayService';
+import type TransmissionClientRequestManager from './Transmission/clientRequestManager';
 
 describe('client capabilities', () => {
   it('declares Deluge capabilities', () => {
@@ -45,6 +47,7 @@ describe('client capabilities', () => {
     expect(qBittorrentCapabilities).toMatchObject({
       client: 'qBittorrent',
       tags: true,
+      categories: true,
       initialSeeding: true,
       sequential: true,
       torrentPriority: 'queue',
@@ -100,10 +103,22 @@ describe('client capabilities', () => {
     expect(resolveTransmissionCapabilities(17).tags).toBe(true);
   });
 
+  it('declares category support only for qBittorrent', () => {
+    expect(qBittorrentCapabilities.categories).toBe(true);
+    expect(delugeCapabilities.categories).toBeUndefined();
+    expect(neptuneCapabilities.categories).toBeUndefined();
+    expect(rTorrentCapabilities.categories).toBeUndefined();
+    expect(transmissionCapabilities.categories).toBeUndefined();
+  });
+
   it('rejects unsupported operations instead of silently succeeding', async () => {
     const deluge = new DelugeClientGatewayService({} as UserInDatabase, {} as DelugeClientRequestManager);
 
     await expect(deluge.setTorrentsTags({hashes: ['HASH'], tags: []})).rejects.toThrow('Deluge does not support tags.');
+    await expect(deluge.setTorrentsCategory({hashes: ['HASH'], category: 'movies'})).rejects.toThrow(
+      'Deluge does not support categories.',
+    );
+    await expect(deluge.getCategories()).resolves.toEqual([]);
     await expect(deluge.setTorrentsPriority({hashes: ['HASH'], priority: TorrentPriority.NORMAL})).rejects.toThrow(
       'Deluge does not support torrent priority.',
     );
@@ -118,9 +133,22 @@ describe('client capabilities', () => {
     await expect(neptune.setTorrentsPriority({hashes: ['HASH'], priority: TorrentPriority.NORMAL})).rejects.toThrow(
       'Neptune does not support torrent priority.',
     );
+    await expect(neptune.setTorrentsCategory({hashes: ['HASH'], category: 'movies'})).rejects.toThrow(
+      'Neptune does not support categories.',
+    );
+    await expect(neptune.getCategories()).resolves.toEqual([]);
     await expect(neptune.setTorrentTrackersEnabled()).rejects.toThrow(
       'Neptune does not support enabling or disabling trackers.',
     );
+
+    const transmission = new TransmissionClientGatewayService(
+      {} as UserInDatabase,
+      {} as TransmissionClientRequestManager,
+    );
+    await expect(transmission.setTorrentsCategory({hashes: ['HASH'], category: 'movies'})).rejects.toThrow(
+      'Transmission does not support categories.',
+    );
+    await expect(transmission.getCategories()).resolves.toEqual([]);
   });
 
   it('caches capabilities per connection and recomputes after a reconnect', async () => {

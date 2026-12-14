@@ -3,6 +3,7 @@ import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 export const qBittorrentCapabilities: ClientCapabilities = {
   client: 'qBittorrent',
   tags: true,
+  categories: true,
   initialSeeding: true,
   sequential: true,
   torrentPriority: 'queue',

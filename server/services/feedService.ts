@@ -288,6 +288,7 @@ class FeedService extends BaseService<Record<string, never>> {
                 cookies: {},
                 destination,
                 tags,
+                category: '',
                 start,
                 isBasePath: false,
                 isCompleted: false,

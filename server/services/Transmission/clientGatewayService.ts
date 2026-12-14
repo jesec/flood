@@ -4,6 +4,7 @@ import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
@@ -94,6 +95,7 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
     cookies,
     destination,
     tags,
+    category,
     isBasePath,
     isCompleted,
     isInitialSeeding,
@@ -136,6 +138,7 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
           files: files.map((file) => file.toString('base64')),
           destination,
           tags,
+          category,
           isBasePath,
           isCompleted,
           isInitialSeeding,
@@ -295,6 +298,14 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }
 
+  async setTorrentsCategory(_options: SetTorrentsCategoryOptions): Promise<void> {
+    throw new Error('Transmission does not support categories.');
+  }
+
+  async getCategories(): Promise<Array<string>> {
+    return [];
+  }
+
   async setTorrentsTrackers({hashes, trackers}: SetTorrentsTrackersOptions): Promise<void> {
     // Remove existing trackers
     await this.clientRequestManager
@@ -409,6 +420,7 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
               const torrentProperties: TorrentProperties = {
                 hash: torrent.hashString.toUpperCase(),
                 name: torrent.name,
+                category: '',
                 comment: torrent.comment,
                 bytesDone: torrent.haveValid,
                 dateActive: torrent.rateDownload > 0 || torrent.rateUpload > 0 ? -1 : torrent.activityDate,

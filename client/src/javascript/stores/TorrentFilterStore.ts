@@ -5,6 +5,8 @@ import {KeyboardEvent, MouseEvent, TouchEvent} from 'react';
 import type {Taxonomy} from '@shared/types/Taxonomy';
 import torrentStatusMap, {TorrentStatus} from '@shared/constants/torrentStatusMap';
 
+import SettingStore from './SettingStore';
+
 const STORAGE_KEY = 'sidebarFilters';
 
 class TorrentFilterStore {
@@ -12,6 +14,7 @@ class TorrentFilterStore {
   searchFilter = '';
   statusFilter: Array<TorrentStatus> = [];
   statusFilterMatchAll = false;
+  categoryFilter: string | null = null;
   tagFilter: Array<string> = [];
   trackerFilter: Array<string> = [];
 
@@ -25,6 +28,10 @@ class TorrentFilterStore {
     tagSizes: {},
     trackerCounts: {},
     trackerSizes: {},
+    categoryCounts: {},
+    categorySizes: {},
+    uncategorizedCount: 0,
+    uncategorizedSize: 0,
   };
 
   get isFilterActive() {
@@ -32,6 +39,7 @@ class TorrentFilterStore {
       this.locationFilter.length ||
       this.searchFilter !== '' ||
       this.statusFilter.length ||
+      this.categoryFilter != null ||
       this.tagFilter.length ||
       this.trackerFilter.length
     );
@@ -48,10 +56,45 @@ class TorrentFilterStore {
           searchFilter: this.searchFilter,
           statusFilter: this.statusFilter,
           statusFilterMatchAll: this.statusFilterMatchAll,
+          categoryFilter: this.categoryFilter,
           tagFilter: this.tagFilter,
           trackerFilter: this.trackerFilter,
         }),
       (filters) => window.localStorage.setItem(STORAGE_KEY, filters),
+    );
+
+    reaction(
+      () => ({
+        location: SettingStore.floodSettings.UISidebarFilterLocation,
+        tracker: SettingStore.floodSettings.UISidebarFilterTracker,
+        tag: SettingStore.floodSettings.UISidebarFilterTag,
+        category: SettingStore.floodSettings.UISidebarFilterCategory,
+      }),
+      ({location, tracker, tag, category}) => {
+        let filterChanged = false;
+
+        if (!location && this.locationFilter.length) {
+          this.locationFilter = [];
+          filterChanged = true;
+        }
+        if (!tracker && this.trackerFilter.length) {
+          this.trackerFilter = [];
+          filterChanged = true;
+        }
+        if (!tag && this.tagFilter.length) {
+          this.tagFilter = [];
+          filterChanged = true;
+        }
+        if (!category && this.categoryFilter != null) {
+          this.categoryFilter = null;
+          filterChanged = true;
+        }
+
+        if (filterChanged) {
+          this.filterTrigger = !this.filterTrigger;
+        }
+      },
+      {fireImmediately: true},
     );
   }
 
@@ -60,6 +103,7 @@ class TorrentFilterStore {
     this.searchFilter = '';
     this.statusFilter = [];
     this.statusFilterMatchAll = false;
+    this.categoryFilter = null;
     this.tagFilter = [];
     this.trackerFilter = [];
     this.filterTrigger = !this.filterTrigger;
@@ -91,6 +135,11 @@ class TorrentFilterStore {
 
   setStatusFilterMatchAll(matchAll: boolean) {
     this.statusFilterMatchAll = matchAll;
+    this.filterTrigger = !this.filterTrigger;
+  }
+
+  setCategoryFilter(filter: string | null) {
+    this.categoryFilter = filter;
     this.filterTrigger = !this.filterTrigger;
   }
 

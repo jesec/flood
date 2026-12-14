@@ -3,7 +3,6 @@ import type {FastifyReply, FastifyRequest} from 'fastify';
 import type TypedEmitter from 'typed-emitter';
 import type {EventMap} from 'typed-emitter';
 
-import type {ClientCapabilities} from '../../shared/schema/ClientCapabilities';
 import type {TransferHistory} from '../../shared/types/TransferData';
 import type {DiskUsageSummary} from '../models/DiskUsage';
 import DiskUsage from '../models/DiskUsage';
@@ -71,14 +70,22 @@ export default async (req: FastifyRequest, reply: FastifyReply) => {
     () => undefined,
   );
 
-  // Client capabilities, cached on the gateway until the connection is re-established
-  let clientCapabilities: ClientCapabilities | null = null;
-  try {
-    clientCapabilities = await serviceInstances.clientGatewayService.getCapabilities();
-  } catch (error) {
-    console.error(error);
-  }
-  serverEvent.emit(Date.now(), 'CLIENT_CAPABILITIES_UPDATE', clientCapabilities);
+  // Client capabilities, cached on the gateway until the connection is re-established,
+  // together with the complete category list fetched once per connection.
+  const [clientCapabilities, clientCategories] = await Promise.all([
+    serviceInstances.clientGatewayService.getCapabilities().catch((error): null => {
+      console.error(error);
+      return null;
+    }),
+    serviceInstances.clientGatewayService.getCategories().catch((error): Array<string> => {
+      console.error(error);
+      return [];
+    }),
+  ]);
+  serverEvent.emit(Date.now(), 'CLIENT_CAPABILITIES_UPDATE', {
+    capabilities: clientCapabilities,
+    categories: clientCategories,
+  });
 
   // Disk usage
   const disks = DiskUsage.getDiskUsage();

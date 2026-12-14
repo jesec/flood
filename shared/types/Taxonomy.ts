@@ -14,4 +14,8 @@ export interface Taxonomy {
   tagSizes: Record<string, number>;
   trackerCounts: Record<string, number>;
   trackerSizes: Record<string, number>;
+  categoryCounts: Record<string, number>;
+  categorySizes: Record<string, number>;
+  uncategorizedCount: number;
+  uncategorizedSize: number;
 }
