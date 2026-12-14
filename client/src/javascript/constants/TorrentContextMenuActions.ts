@@ -5,6 +5,7 @@ const TorrentContextMenuActions = {
   checkHash: 'torrents.list.context.check.hash',
   reannounce: 'torrents.list.context.reannounce',
   setTaxonomy: 'torrents.list.context.set.tags',
+  setCategory: 'torrents.list.context.set.category',
   move: 'torrents.list.context.move',
   setTrackers: 'torrents.list.context.set.trackers',
   torrentDetails: 'torrents.list.context.details',

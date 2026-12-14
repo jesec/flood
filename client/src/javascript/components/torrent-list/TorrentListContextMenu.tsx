@@ -179,6 +179,16 @@ export const getContextMenuItems = (torrent: TorrentProperties): Array<ContextMe
         },
       },
     ]),
+    ...gate(capabilities?.categories, [
+      {
+        type: 'action',
+        action: 'setCategory',
+        label: TorrentContextMenuActions.setCategory,
+        clickHandler: () => {
+          UIStore.setActiveModal({id: 'set-category'});
+        },
+      },
+    ]),
     {
       type: 'action',
       action: 'move',

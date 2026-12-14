@@ -2,6 +2,7 @@ import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
@@ -148,6 +149,14 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
   setTorrentsTags(options: SetTorrentsTagsOptions): Promise<void>;
 
   /**
+   * Sets category of torrents
+   *
+   * @param options - An object of options...
+   * @return - Rejects with error.
+   */
+  setTorrentsCategory(options: SetTorrentsCategoryOptions): Promise<void>;
+
+  /**
    * Sets trackers of torrents
    *
    * @param options - An object of options...
@@ -223,6 +232,13 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
    * @return - Resolves with ClientCapabilities or rejects with error.
    */
   getCapabilities(): Promise<ClientCapabilities>;
+
+  /**
+   * Gets the complete list of categories known to the client
+   *
+   * @return - Resolves with category names or rejects with error.
+   */
+  getCategories(): Promise<Array<string>>;
 
   /**
    * Sets settings of the torrent client

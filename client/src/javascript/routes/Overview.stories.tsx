@@ -97,6 +97,7 @@ const createTorrent = (hash: string, overrides: Partial<TorrentProperties>): Tor
     name: 'Torrent ' + hash,
     status: ['stopped'],
     bytesDone: 0,
+    category: '',
     comment: '',
     dateActive: 0,
     dateAdded: Date.now(),

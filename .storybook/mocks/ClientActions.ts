@@ -16,6 +16,7 @@ const ClientActions = {
     const state = mockStateStore.getState();
 
     SettingStore.handleClientCapabilitiesFetchSuccess(state.clientCapabilities);
+    SettingStore.handleClientCategoriesUpdate(state.clientCategories);
 
     return Promise.resolve();
   },

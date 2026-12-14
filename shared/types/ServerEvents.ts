@@ -8,8 +8,13 @@ import type {TorrentList} from './Torrent';
 import type {TransferHistory, TransferSummary} from './TransferData';
 
 // type: data
+export interface ClientCapabilitiesUpdate {
+  capabilities: ClientCapabilities | null;
+  categories: Array<string>;
+}
+
 export interface ServerEvents {
-  CLIENT_CAPABILITIES_UPDATE: ClientCapabilities | null;
+  CLIENT_CAPABILITIES_UPDATE: ClientCapabilitiesUpdate;
   CLIENT_CONNECTIVITY_STATUS_CHANGE: {
     isConnected: boolean;
   };

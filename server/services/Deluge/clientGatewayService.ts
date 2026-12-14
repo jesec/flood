@@ -5,6 +5,7 @@ import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
@@ -87,6 +88,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
     cookies,
     destination,
     tags,
+    category,
     isBasePath,
     isCompleted,
     isInitialSeeding,
@@ -124,6 +126,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
           files: files.map((file) => file.toString('base64')),
           destination,
           tags,
+          category,
           isBasePath,
           isCompleted,
           isInitialSeeding,
@@ -235,6 +238,14 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
     throw new Error('Deluge does not support tags.');
   }
 
+  async setTorrentsCategory(_options: SetTorrentsCategoryOptions): Promise<void> {
+    throw new Error('Deluge does not support categories.');
+  }
+
+  async getCategories(): Promise<Array<string>> {
+    return [];
+  }
+
   async setTorrentsTrackers({hashes, trackers}: SetTorrentsTrackersOptions): Promise<void> {
     return this.clientRequestManager
       .coreSetTorrentTrackers(
@@ -332,6 +343,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
 
               const torrentProperties: TorrentProperties = {
                 bytesDone: status.total_done,
+                category: '',
                 comment: status.comment,
                 dateActive:
                   status.download_payload_rate > 0 || status.upload_payload_rate > 0 ? -1 : status.active_time,

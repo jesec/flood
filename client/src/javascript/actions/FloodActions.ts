@@ -11,10 +11,9 @@ import TorrentStore from '@client/stores/TorrentStore';
 import TransferDataStore from '@client/stores/TransferDataStore';
 import UIStore from '@client/stores/UIStore';
 
-import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {DirectoryListResponse} from '@shared/types/api';
 import type {NotificationFetchOptions, NotificationState} from '@shared/types/Notification';
-import type {ServerEvents} from '@shared/types/ServerEvents';
+import type {ClientCapabilitiesUpdate, ServerEvents} from '@shared/types/ServerEvents';
 
 const {baseURI} = ConfigStore;
 
@@ -24,11 +23,12 @@ let visibilityChangeTimeout: NodeJS.Timeout;
 // TODO: Use standard Event interfaces
 const ServerEventHandlers: Record<keyof ServerEvents, (event: unknown) => void> = {
   CLIENT_CAPABILITIES_UPDATE: (event: unknown) => {
-    const capabilities = JSON.parse((event as {data: string}).data) as ClientCapabilities | null;
+    const {capabilities, categories} = JSON.parse((event as {data: string}).data) as ClientCapabilitiesUpdate;
 
     if (capabilities != null) {
       SettingStore.handleClientCapabilitiesFetchSuccess(capabilities);
     }
+    SettingStore.handleClientCategoriesUpdate(categories);
 
     UIStore.satisfyDependency('client-capabilities');
   },

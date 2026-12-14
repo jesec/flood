@@ -22,6 +22,9 @@ const MiscUISettingsList: FC<MiscUISettingsListProps> = ({onSettingsChange}: Mis
   const [filterTagEnabled, setFilterTagEnabled] = useState<FloodSettings['UISidebarFilterTag']>(
     SettingStore.floodSettings.UISidebarFilterTag,
   );
+  const [filterCategoryEnabled, setFilterCategoryEnabled] = useState<FloodSettings['UISidebarFilterCategory']>(
+    SettingStore.floodSettings.UISidebarFilterCategory,
+  );
   const [trackerWarningEnabled, setTrackerWarningEnabled] = useState<FloodSettings['UITrackerWarningEnabled']>(
     SettingStore.floodSettings.UITrackerWarningEnabled,
   );
@@ -45,6 +48,11 @@ const MiscUISettingsList: FC<MiscUISettingsListProps> = ({onSettingsChange}: Mis
     const nextValue = !filterTagEnabled;
     setFilterTagEnabled(nextValue);
     onSettingsChange({UISidebarFilterTag: nextValue});
+  };
+  const handleFilterCategoryToggle = () => {
+    const nextValue = !filterCategoryEnabled;
+    setFilterCategoryEnabled(nextValue);
+    onSettingsChange({UISidebarFilterCategory: nextValue});
   };
   const handleTrackerWarningToggle = () => {
     const nextValue = !trackerWarningEnabled;
@@ -73,6 +81,11 @@ const MiscUISettingsList: FC<MiscUISettingsListProps> = ({onSettingsChange}: Mis
           label: 'settings.ui.sidebar.filter.tag',
           checked: filterTagEnabled,
           onClick: handleFilterTagToggle,
+        },
+        {
+          label: 'settings.ui.sidebar.filter.category',
+          checked: filterCategoryEnabled,
+          onClick: handleFilterCategoryToggle,
         },
         {
           label: 'settings.ui.tracker.warning.enabled',

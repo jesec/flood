@@ -19,6 +19,10 @@ class TaxonomyService extends BaseService<TaxonomyServiceEvents> {
     tagSizes: {},
     trackerCounts: {'': 0},
     trackerSizes: {},
+    categoryCounts: {'': 0},
+    categorySizes: {'': 0},
+    uncategorizedCount: 0,
+    uncategorizedSize: 0,
   };
 
   lastTaxonomy: Taxonomy = this.taxonomy;
@@ -69,6 +73,10 @@ class TaxonomyService extends BaseService<TaxonomyServiceEvents> {
       tagSizes: {...this.taxonomy.tagSizes},
       trackerCounts: {...this.taxonomy.trackerCounts},
       trackerSizes: {...this.taxonomy.trackerSizes},
+      categoryCounts: {...this.taxonomy.categoryCounts},
+      categorySizes: {...this.taxonomy.categorySizes},
+      uncategorizedCount: this.taxonomy.uncategorizedCount,
+      uncategorizedSize: this.taxonomy.uncategorizedSize,
     };
 
     torrentStatusMap.forEach((status) => {
@@ -83,6 +91,10 @@ class TaxonomyService extends BaseService<TaxonomyServiceEvents> {
     this.taxonomy.tagSizes = {};
     this.taxonomy.trackerCounts = {'': 0};
     this.taxonomy.trackerSizes = {};
+    this.taxonomy.categoryCounts = {'': 0};
+    this.taxonomy.categorySizes = {'': 0};
+    this.taxonomy.uncategorizedCount = 0;
+    this.taxonomy.uncategorizedSize = 0;
   };
 
   handleProcessTorrentListEnd = ({torrents}: {torrents: TorrentList}) => {
@@ -91,6 +103,7 @@ class TaxonomyService extends BaseService<TaxonomyServiceEvents> {
     this.taxonomy.statusCounts[''] = length;
     this.taxonomy.tagCounts[''] = length;
     this.taxonomy.trackerCounts[''] = length;
+    this.taxonomy.categoryCounts[''] = length;
 
     const taxonomyDiffs = jsonpatch.compare(this.lastTaxonomy, this.taxonomy);
 
@@ -110,6 +123,7 @@ class TaxonomyService extends BaseService<TaxonomyServiceEvents> {
     this.incrementTagSizes(torrentProperties.tags, torrentProperties.sizeBytes);
     this.incrementTrackerCounts(torrentProperties.trackerURIs);
     this.incrementTrackerSizes(torrentProperties.trackerURIs, torrentProperties.sizeBytes);
+    this.incrementCategoryCountsAndSizes(torrentProperties.category, torrentProperties.sizeBytes);
   };
 
   incrementLocationCountsAndSizes(
@@ -204,6 +218,23 @@ class TaxonomyService extends BaseService<TaxonomyServiceEvents> {
         this.taxonomy.trackerSizes[tracker] = sizeBytes;
       }
     });
+  }
+
+  incrementCategoryCountsAndSizes(category: TorrentProperties['category'], sizeBytes: TorrentProperties['sizeBytes']) {
+    this.taxonomy.categorySizes[''] += sizeBytes;
+
+    if (category === '') {
+      this.taxonomy.uncategorizedCount += 1;
+      this.taxonomy.uncategorizedSize += sizeBytes;
+      return;
+    }
+
+    const parts = category.split('/');
+    for (let i = 1; i <= parts.length; i += 1) {
+      const ancestor = parts.slice(0, i).join('/');
+      this.taxonomy.categoryCounts[ancestor] = (this.taxonomy.categoryCounts[ancestor] ?? 0) + 1;
+      this.taxonomy.categorySizes[ancestor] = (this.taxonomy.categorySizes[ancestor] ?? 0) + sizeBytes;
+    }
   }
 }
 

@@ -8,6 +8,7 @@ export const torrentPriorityModelSchema = zodEnum(['levels', 'queue', 'bandwidth
 export const clientCapabilitiesSchema = strictObject({
   client: zodEnum(['Deluge', 'Neptune', 'qBittorrent', 'rTorrent', 'Transmission']),
   tags: boolean(),
+  categories: boolean().optional(),
   initialSeeding: boolean(),
   sequential: boolean(),
   torrentPriority: torrentPriorityModelSchema,

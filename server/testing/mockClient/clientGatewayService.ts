@@ -5,6 +5,7 @@ import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
@@ -115,14 +116,16 @@ class MockClientGatewayService extends ClientGatewayService {
       isSequential: boolean;
       start: boolean;
       tags: Array<string>;
+      category: string;
     },
   ): TorrentProperties {
-    const {comment, directory, isPrivate, isCompleted, isInitialSeeding, isSequential, start, tags} = options;
+    const {comment, directory, isPrivate, isCompleted, isInitialSeeding, isSequential, start, tags, category} = options;
     const sizeBytes = contents.reduce((sum, content) => sum + content.sizeBytes, 0);
     const now = Math.floor(Date.now() / 1000);
 
     return {
       bytesDone: isCompleted ? sizeBytes : 0,
+      category,
       comment,
       dateActive: 0,
       dateAdded: now,
@@ -159,6 +162,7 @@ class MockClientGatewayService extends ClientGatewayService {
     file: Buffer,
     destination: string,
     tags: Array<string>,
+    category: string,
     isBasePath: boolean,
     isCompleted: boolean,
     start: boolean,
@@ -192,6 +196,7 @@ class MockClientGatewayService extends ClientGatewayService {
       isSequential,
       start,
       tags,
+      category,
     });
 
     this.torrents.set(hash, {properties, contents, disabledTrackers: new Set()});
@@ -205,6 +210,7 @@ class MockClientGatewayService extends ClientGatewayService {
     files,
     destination,
     tags,
+    category,
     isBasePath,
     isCompleted,
     isSequential,
@@ -219,6 +225,7 @@ class MockClientGatewayService extends ClientGatewayService {
           Buffer.from(file, 'base64'),
           destination,
           tags,
+          category,
           isBasePath,
           isCompleted,
           start,
@@ -236,6 +243,7 @@ class MockClientGatewayService extends ClientGatewayService {
     cookies,
     destination,
     tags,
+    category,
     isBasePath,
     isCompleted,
     isSequential,
@@ -248,6 +256,7 @@ class MockClientGatewayService extends ClientGatewayService {
       files: files.map((file) => file.toString('base64')),
       destination,
       tags,
+      category,
       isBasePath,
       isCompleted,
       isSequential,
@@ -353,6 +362,25 @@ class MockClientGatewayService extends ClientGatewayService {
         record.properties.tags = tags;
       }
     }
+  }
+
+  async setTorrentsCategory({hashes, category}: SetTorrentsCategoryOptions): Promise<void> {
+    for (const hash of hashes) {
+      const record = this.getTorrentRecord(hash);
+      if (record != null) {
+        record.properties.category = category;
+      }
+    }
+  }
+
+  async getCategories(): Promise<Array<string>> {
+    const categories = new Set<string>();
+    for (const record of this.torrents.values()) {
+      if (record.properties.category !== '') {
+        categories.add(record.properties.category);
+      }
+    }
+    return [...categories].sort();
   }
 
   async setTorrentsTrackers({hashes, trackers}: SetTorrentsTrackersOptions): Promise<void> {

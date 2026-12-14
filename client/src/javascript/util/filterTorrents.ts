@@ -22,10 +22,25 @@ interface TagFilter {
   filter: string[];
 }
 
+interface CategoryFilter {
+  type: 'category';
+  // empty string matches uncategorized torrents
+  filter: string;
+}
+
 function filterTorrents(
   torrentList: TorrentProperties[],
-  opts: LocationFilter | StatusFilter | TrackerFilter | TagFilter,
+  opts: LocationFilter | StatusFilter | TrackerFilter | TagFilter | CategoryFilter,
 ): TorrentProperties[] {
+  if (opts.type === 'category') {
+    const {filter} = opts;
+    return torrentList.filter((torrent) =>
+      filter === ''
+        ? torrent.category === ''
+        : torrent.category === filter || torrent.category.startsWith(`${filter}/`),
+    );
+  }
+
   if (opts.filter.length) {
     if (opts.type === 'location') {
       return torrentList.filter((torrent) => {

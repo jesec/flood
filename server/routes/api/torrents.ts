@@ -22,6 +22,7 @@ import {
   moveTorrentsSchema,
   reannounceTorrentsSchema,
   setTorrentContentsPropertiesSchema,
+  setTorrentsCategorySchema,
   setTorrentsInitialSeedingSchema,
   setTorrentsPrioritySchema,
   setTorrentsSequentialSchema,
@@ -168,8 +169,18 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
     },
     async (request, reply) => {
       const authedContext = getRequiredAuthContext(request);
-      const {urls, cookies, destination, tags, isBasePath, isCompleted, isSequential, isInitialSeeding, start} =
-        request.body;
+      const {
+        urls,
+        cookies,
+        destination,
+        tags,
+        category,
+        isBasePath,
+        isCompleted,
+        isSequential,
+        isInitialSeeding,
+        start,
+      } = request.body;
 
       const normalizedUrls = urls.map((url) => normalizeTorrentUrl(url)) as [string, ...string[]];
 
@@ -188,6 +199,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         cookies: cookies != null ? cookies : {},
         destination: finalDestination,
         tags: tags ?? [],
+        category: category ?? '',
         isBasePath: isBasePath ?? false,
         isCompleted: isCompleted ?? false,
         isSequential: isSequential ?? false,
@@ -226,7 +238,8 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
     },
     async (request, reply) => {
       const authedContext = getRequiredAuthContext(request);
-      const {files, destination, tags, isBasePath, isCompleted, isSequential, isInitialSeeding, start} = request.body;
+      const {files, destination, tags, category, isBasePath, isCompleted, isSequential, isInitialSeeding, start} =
+        request.body;
 
       const finalDestination = await getDestination(authedContext.services, {
         destination,
@@ -242,6 +255,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         files,
         destination: finalDestination,
         tags: tags ?? [],
+        category: category ?? '',
         isBasePath: isBasePath ?? false,
         isCompleted: isCompleted ?? false,
         isSequential: isSequential ?? false,
@@ -311,6 +325,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
             ? sanitizedPath
             : path.dirname(sanitizedPath),
           tags: tags ?? [],
+          category: '',
           isBasePath: true,
           isCompleted: true,
           isSequential: false,
@@ -562,6 +577,28 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
     async (request) => {
       const authedContext = getRequiredAuthContext(request);
       await authedContext.services.clientGatewayService.setTorrentsTags(request.body);
+      authedContext.services.torrentService.fetchTorrentList();
+    },
+  );
+
+  typedFastify.patch(
+    '/category',
+    {
+      schema: {
+        summary: 'Set torrent category',
+        description: 'Set category for torrents.',
+        tags: ['Torrents'],
+        security: [{User: []}],
+        body: setTorrentsCategorySchema,
+        response: {
+          200: emptyResponseSchema,
+          500: errorResponseSchema,
+        },
+      },
+    },
+    async (request) => {
+      const authedContext = getRequiredAuthContext(request);
+      await authedContext.services.clientGatewayService.setTorrentsCategory(request.body);
       authedContext.services.torrentService.fetchTorrentList();
     },
   );
