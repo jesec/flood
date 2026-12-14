@@ -1,7 +1,8 @@
 import {FC, useState} from 'react';
 import {Trans, useLingui} from '@lingui/react';
 
-import {Form, FormRow, Select, SelectItem, Radio} from '@client/ui';
+import {Button, Form, FormRow, Select, SelectItem, Radio} from '@client/ui';
+import FloodActions from '@client/actions/FloodActions';
 import Languages from '@client/constants/Languages';
 import SettingStore from '@client/stores/SettingStore';
 
@@ -23,6 +24,7 @@ const UITab: FC<UITabProps> = ({onSettingsChange}: UITabProps) => {
   const [torrentListViewSize, setTorrentListViewSize] = useState(SettingStore.floodSettings.torrentListViewSize);
   const [selectedLanguage, setSelectedLanguage] = useState(SettingStore.floodSettings.language);
   const [UITagSelectorMode, setUITagSelectorMode] = useState(SettingStore.floodSettings.UITagSelectorMode);
+  const [confirmTotalsReset, setConfirmTotalsReset] = useState(false);
 
   return (
     <Form
@@ -103,6 +105,25 @@ const UITab: FC<UITabProps> = ({onSettingsChange}: UITabProps) => {
       </ModalFormSectionHeader>
       <FormRow>
         <MiscUISettingsList onSettingsChange={onSettingsChange} />
+      </FormRow>
+      <ModalFormSectionHeader>
+        <Trans id="settings.ui.transfer.totals" />
+      </ModalFormSectionHeader>
+      <FormRow>
+        {/* Accumulated totals can span months: a first click only asks for confirmation */}
+        <Button
+          type="button"
+          onClick={() => {
+            if (confirmTotalsReset) {
+              FloodActions.resetTransferTotals();
+            }
+            setConfirmTotalsReset(!confirmTotalsReset);
+          }}
+        >
+          <Trans
+            id={confirmTotalsReset ? 'settings.ui.transfer.totals.reset.confirm' : 'settings.ui.transfer.totals.reset'}
+          />
+        </Button>
       </FormRow>
     </Form>
   );
