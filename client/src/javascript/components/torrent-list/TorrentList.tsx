@@ -55,7 +55,8 @@ const TorrentList: FC = observer(() => {
       return;
     }
 
-    if (repeat) {
+    // Shortcuts act on the list behind the modal and would change the torrents the modal targets
+    if (repeat || UIStore.activeModal != null) {
       return;
     }
 
