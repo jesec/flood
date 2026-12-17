@@ -161,6 +161,10 @@ const {argv: argvObj} = yargs(process.argv.slice(2))
     describe: 'Allowed path for file operations, can be called multiple times',
     type: 'string',
   })
+  .option('watchmountpoint', {
+    describe: 'Mount point to show in disk usage, can be called multiple times [default: all mount points]',
+    type: 'string',
+  })
   .option('assets', {
     default: true,
     describe: 'ADVANCED: Serve static assets',
@@ -340,12 +344,11 @@ if (argv.noauth || argv.auth === 'none') {
   authMethod = 'none';
 }
 
-let allowedPaths: string[] = [];
-if (typeof argv.allowedpath === 'string') {
-  allowedPaths = allowedPaths.concat(argv.allowedpath.split(','));
-} else if (Array.isArray(argv.allowedpath)) {
-  allowedPaths = allowedPaths.concat(argv.allowedpath);
-}
+// Repeated options come as an array, a single one (or an env variable) as a comma separated string
+const toList = (value: string | string[] | undefined): string[] | undefined => {
+  const list = typeof value === 'string' ? value.split(',') : (value ?? []);
+  return list.length > 0 ? list : undefined;
+};
 
 const result = configSchema.safeParse({
   baseURI: argv.baseuri,
@@ -363,7 +366,8 @@ const result = configSchema.safeParse({
   ssl: argv.ssl,
   sslKey: argv.sslkey || path.resolve(path.join(argv.rundir, 'key.pem')),
   sslCert: argv.sslcert || path.resolve(path.join(argv.rundir, 'fullchain.pem')),
-  allowedPaths: allowedPaths.length > 0 ? allowedPaths : undefined,
+  allowedPaths: toList(argv.allowedpath),
+  watchMountPoints: toList(argv.watchmountpoint),
   serveAssets: argv.assets,
   disableRateLimit: argv.disableRateLimit,
 });
