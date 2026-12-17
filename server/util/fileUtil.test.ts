@@ -12,6 +12,7 @@ import {
   fileNotFoundError,
   isAllowedPath,
   isAllowedPathAsync,
+  notAllowedPathError,
   removeDirectoryIfEmpty,
   sanitizePath,
 } from './fileUtil';
@@ -31,6 +32,10 @@ describe('errors', () => {
   it('Creates errors with the expected codes', () => {
     expect(accessDeniedError()).toMatchObject({code: 'EACCES', message: 'Permission denied'});
     expect(fileNotFoundError()).toMatchObject({code: 'ENOENT', message: 'No such file or directory'});
+    expect(notAllowedPathError()).toMatchObject({
+      code: 'EACCES',
+      message: 'Path is outside the allowed paths (--allowedpath)',
+    });
   });
 });
 

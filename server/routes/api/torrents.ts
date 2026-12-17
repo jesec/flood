@@ -45,6 +45,7 @@ import {
   fileNotFoundError,
   isAllowedPath,
   isAllowedPathAsync,
+  notAllowedPathError,
   sanitizePath,
 } from '../../util/fileUtil';
 import {rateLimit} from '../utils';
@@ -190,7 +191,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
       });
 
       if (finalDestination == null) {
-        const {code, message} = accessDeniedError();
+        const {code, message} = notAllowedPathError();
         return reply.status(403).send({code, message});
       }
 
@@ -247,7 +248,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
       });
 
       if (finalDestination == null) {
-        const {code, message} = accessDeniedError();
+        const {code, message} = notAllowedPathError();
         return reply.status(403).send({code, message});
       }
 
@@ -296,7 +297,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
 
       const sanitizedPath = sanitizePath(sourcePath);
       if (!isAllowedPath(sanitizedPath)) {
-        const {code, message} = accessDeniedError();
+        const {code, message} = notAllowedPathError();
         return reply.status(403).send({code, message});
       }
 
@@ -433,7 +434,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
       try {
         sanitizedPath = sanitizePath(request.body.destination);
         if (!isAllowedPath(sanitizedPath)) {
-          const {code, message} = accessDeniedError();
+          const {code, message} = notAllowedPathError();
           return reply.status(403).send({code, message});
         }
       } catch (error) {
@@ -853,7 +854,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
           filePathsToDownload = filePathsToDownload.filter((filePath) => isAllowedPath(filePath));
 
           if (filePathsToDownload.length !== contents.length) {
-            const {code, message} = accessDeniedError();
+            const {code, message} = notAllowedPathError();
             return reply.status(403).send({code, message});
           }
 
@@ -942,7 +943,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
       filePathsToDownload = filePathsToDownload.filter((filePath) => isAllowedPath(filePath));
 
       if (filePathsToDownload.length !== indices.length) {
-        const {code, message} = accessDeniedError();
+        const {code, message} = notAllowedPathError();
         return reply.status(403).send({code, message});
       }
 
@@ -1124,7 +1125,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
 
       torrentContentPaths = await asyncFilter(torrentContentPaths, (contentPath) => isAllowedPathAsync(contentPath));
       if (torrentContentPaths.length < 1) {
-        const {code, message} = accessDeniedError();
+        const {code, message} = notAllowedPathError();
         return reply.status(403).send({code, message});
       }
 
