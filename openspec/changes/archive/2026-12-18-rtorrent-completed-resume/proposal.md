@@ -9,12 +9,13 @@ Adding a torrent as completed is meant to skip the hash check. With rTorrent, Fl
 - Load completed torrents with `load.edited` / `load.start_edited`, or `load.raw_edited` / `load.raw_start_edited` when the connection does not use JSON-RPC.
 - Detect these methods per rTorrent instance through `system.listMethods`, and keep the current methods when they are not available.
 - Keep the current methods for torrents that are not added as completed.
+- Specify the whole add-as-completed behavior for rTorrent, including the parts that already existed and the differences between rTorrent versions.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `torrent-add-completed`: how Flood adds torrents marked as completed to rTorrent.
+- `rtorrent-add-completed`: how Flood adds torrents marked as completed to rTorrent, on older and newer versions.
 
 ### Modified Capabilities
 

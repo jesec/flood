@@ -12,9 +12,6 @@
 
 ## 3. Integration verification
 
-- [x] 3.1 On rTorrent 0.16.30 and 0.9.8, add completed torrents whose files have the right size but the wrong content, and verify that they are complete without a hash check. Verify that torrents not added as completed are still checked, and that missing or truncated files are not counted as complete.
-- [x] 3.2 Run `pnpm exec vitest run --project rtorrent`, `pnpm run check-types`, and `pnpm run lint`. Verify all pass.
-
-## Workflow follow-up
-
-- Archive the change after implementation and review are complete.
+- [x] 3.1 On rTorrent 0.16.30 and 0.9.8, add completed torrents whose files have the right size but the wrong content, and verify that they are complete without a hash check: single file, multi-file, base path, started later, and added by URL. Verify that a torrent created by Flood is complete.
+- [x] 3.2 On both versions, verify that torrents not added as completed are still checked, and that a missing file, a file with the wrong size and a symbolic link are not accepted blindly.
+- [x] 3.3 Run `pnpm exec vitest run --project rtorrent`, `pnpm run check-types`, and `pnpm run lint`. Verify all pass.

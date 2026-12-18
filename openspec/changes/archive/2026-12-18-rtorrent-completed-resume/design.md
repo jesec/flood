@@ -2,11 +2,11 @@
 
 ## Context
 
-See `proposal.md` for motivation and `specs/torrent-add-completed/spec.md` for the behavior contract.
+See `proposal.md` for motivation and `specs/rtorrent-add-completed/spec.md` for the behavior contract.
 
 Current rTorrent integration:
 
-- `setCompleted()` replaces `libtorrent_resume` in the torrent with a full bitfield and, for each file, the size-checked modification time. rTorrent compares size and modification time with the disk and checks the files that do not match.
+- `setCompleted()` replaces `libtorrent_resume` in the torrent with a full bitfield and one entry per file. rTorrent compares the size and modification time of each entry with the disk, and checks the files that do not match. Flood records no modification time for files that are missing, have another size or are symbolic links, so rTorrent never accepts them blindly.
 - `addTorrentsByFile()` loads the result with `load.start_throw` / `load.start` or `load.throw` / `load.normal` over JSON-RPC, and with `load.raw_start` / `load.raw` otherwise.
 - rTorrent 0.16.29 (`28f31eab`) clears the bitfield of imported resume data for every load method except the `_edited` ones. Without the bitfield, it checks the whole torrent.
 
@@ -19,7 +19,7 @@ Current rTorrent integration:
 
 **Non-Goals:**
 
-- Changing the resume data written by `setCompleted()`.
+- Changing the resume data written by `setCompleted()`, including the priority it gives to each file. The spec describes it as it is.
 - Skipping the hash check for magnet links, which have no file list to build resume data from.
 - Changing how other clients handle completed torrents.
 
