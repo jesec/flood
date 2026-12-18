@@ -4,6 +4,8 @@
 
 - [x] 1.1 Add `--watchmountpoint` to `config.ts` and pass it to `watchMountPoints`.
 - [x] 1.2 Share the list parsing with `--allowedpath`.
+- [x] 1.3 Report long mount points that are in the option, and wrap them in the sidebar.
+- [x] 1.4 Test that long mount points are hidden by default and reported when they are in the option.
 
 ## 2. Verification
 

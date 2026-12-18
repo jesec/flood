@@ -8,6 +8,7 @@ Flood can limit disk usage to a list of mount points: `watchMountPoints` is in t
 
 - Add a `--watchmountpoint` option. Like `--allowedpath`, it can be repeated, take a comma separated list, or come from an environment variable (`FLOOD_OPTION_WATCHMOUNTPOINT`).
 - Parse both options with the same small helper. `--allowedpath` behaves as before.
+- Report long mount points when they are in the option. They are still hidden otherwise.
 - Without the option, every mount point is reported as before.
 - Specify the whole disk usage behavior, including the parts that already existed.
 
@@ -23,5 +24,6 @@ None.
 
 ## Impact
 
-- Changed: `config.ts`, and a comment in `shared/schema/Config.ts`.
-- No change to the API, the user settings or the client.
+- Changed: `config.ts`, `server/models/DiskUsage.ts`, the sidebar style for long paths, and a comment in `shared/schema/Config.ts`.
+- New: `server/models/DiskUsage.test.ts`. `vitest.config.mts` now includes the tests of `server/models`.
+- No change to the API or the user settings.
