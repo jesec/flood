@@ -17,10 +17,11 @@ const file = Buffer.from(
 const OLD_METHODS = ['load.normal', 'load.start', 'load.raw', 'load.raw_start'];
 const NEW_METHODS = [...OLD_METHODS, 'load.edited', 'load.start_edited', 'load.raw_edited', 'load.raw_start_edited'];
 
-const getLoadMethod = async (
+const addTorrent = async (
   methodList: string[],
   {isJSONCapable, isCompleted, start}: {isJSONCapable: boolean; isCompleted: boolean; start: boolean},
-): Promise<string> => {
+  torrent = file,
+) => {
   const methodCall = vi.fn().mockResolvedValue([]);
   const service = new RTorrentClientGatewayService(
     {_id: 'test'} as UserInDatabase,
@@ -37,7 +38,7 @@ const getLoadMethod = async (
   );
 
   await service.addTorrentsByFile({
-    files: [file],
+    files: [torrent],
     destination,
     tags: [],
     category: '',
@@ -48,8 +49,12 @@ const getLoadMethod = async (
     start,
   });
 
-  const [method, params] = methodCall.mock.calls[0];
-  return isJSONCapable ? params[0][0].methodName : method;
+  return methodCall.mock.calls[0];
+};
+
+const getLoadMethod = async (...args: Parameters<typeof addTorrent>): Promise<string> => {
+  const [method, params] = await addTorrent(...args);
+  return args[1].isJSONCapable ? params[0][0].methodName : method;
 };
 
 beforeAll(() => {
@@ -72,5 +77,21 @@ describe('addTorrentsByFile load method', () => {
     expect(await getLoadMethod(NEW_METHODS, {isJSONCapable, start, isCompleted: true})).toBe(edited);
     expect(await getLoadMethod(NEW_METHODS, {isJSONCapable, start, isCompleted: false})).toBe(plain);
     expect(await getLoadMethod(OLD_METHODS, {isJSONCapable, start, isCompleted: true})).toBe(plain);
+  });
+
+  it('replaces resume data already present in a completed torrent', async () => {
+    const withResume = Buffer.from(
+      bencode.encode({...bencode.decode(Buffer.from(file, 'base64')), libtorrent_resume: {bitfield: 999, files: []}}),
+    ).toString('base64');
+
+    const [, params] = await addTorrent(
+      NEW_METHODS,
+      {isJSONCapable: false, isCompleted: true, start: true},
+      withResume,
+    );
+
+    const {bitfield, files} = bencode.decode(params[1]).libtorrent_resume;
+    expect(bitfield).toBe(1);
+    expect(files).toHaveLength(1);
   });
 });
