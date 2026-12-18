@@ -57,6 +57,28 @@ const filterMountPoint = (mountpoint: string) => {
   return true;
 };
 
+// Device names and mount points can contain spaces, so find the numeric columns between them.
+// macOS has three more columns (inodes) before the mount point.
+const DF_LINE = /^.+?\s+(-?\d+|-)\s+(-?\d+|-)\s+(-?\d+|-)\s+(?:-?\d+%|-)(?:\s+[^\s/]\S*\s+\S+\s+\S+)?\s+(\/.*)$/;
+
+export const parseDf = (stdout: string): Array<Disk> =>
+  stdout.split('\n').flatMap((line) => {
+    const match = DF_LINE.exec(line);
+    if (match == null) {
+      return [];
+    }
+
+    const [, size, used, avail, target] = match;
+    return [
+      {
+        size: Number.parseInt(size, 10) * 1024,
+        used: Number.parseInt(used, 10) * 1024,
+        avail: Number.parseInt(avail, 10) * 1024,
+        target,
+      },
+    ];
+  });
+
 const MAX_BUFFER_SIZE = 65536;
 export const diskUsage: Readonly<Record<SupportedPlatform, (timeout: number) => Promise<Array<Disk>>>> = {
   linux: (timeout) =>
@@ -67,22 +89,7 @@ export const diskUsage: Readonly<Record<SupportedPlatform, (timeout: number) => 
         timeout: timeout,
       },
       MAX_BUFFER_SIZE,
-    ).then((stdout) =>
-      stdout
-        .trim()
-        .split('\n')
-        .slice(1)
-        .map((disk) => disk.split(/\s+/))
-        .filter((disk) => filterMountPoint(disk[5]))
-        .map(([_dev, size, used, avail, _pcent, target]) => {
-          return {
-            size: Number.parseInt(size, 10) * 1024,
-            used: Number.parseInt(used, 10) * 1024,
-            avail: Number.parseInt(avail, 10) * 1024,
-            target,
-          };
-        }),
-    ),
+    ).then((stdout) => parseDf(stdout).filter((disk) => filterMountPoint(disk.target))),
   freebsd: (timeout) =>
     spawnAsync(
       'df',
@@ -91,22 +98,7 @@ export const diskUsage: Readonly<Record<SupportedPlatform, (timeout: number) => 
         timeout: timeout,
       },
       MAX_BUFFER_SIZE,
-    ).then((stdout) =>
-      stdout
-        .trim()
-        .split('\n')
-        .slice(1)
-        .map((disk) => disk.split(/\s+/))
-        .filter((disk) => filterMountPoint(disk[5]))
-        .map(([_dev, size, used, avail, _pcent, target]) => {
-          return {
-            size: Number.parseInt(size, 10) * 1024,
-            used: Number.parseInt(used, 10) * 1024,
-            avail: Number.parseInt(avail, 10) * 1024,
-            target,
-          };
-        }),
-    ),
+    ).then((stdout) => parseDf(stdout).filter((disk) => filterMountPoint(disk.target))),
   darwin: (timeout) =>
     spawnAsync(
       'df',
@@ -115,22 +107,7 @@ export const diskUsage: Readonly<Record<SupportedPlatform, (timeout: number) => 
         timeout: timeout,
       },
       MAX_BUFFER_SIZE,
-    ).then((stdout) =>
-      stdout
-        .trim()
-        .split('\n')
-        .slice(1)
-        .map((disk) => disk.split(/\s+/))
-        .filter((disk) => filterMountPoint(disk[8]))
-        .map(([_dev, size, used, avail, _pcent, _iused, _ifree, _piused, target]) => {
-          return {
-            size: Number.parseInt(size, 10) * 1024,
-            used: Number.parseInt(used, 10) * 1024,
-            avail: Number.parseInt(avail, 10) * 1024,
-            target,
-          };
-        }),
-    ),
+    ).then((stdout) => parseDf(stdout).filter((disk) => filterMountPoint(disk.target))),
   win32: (timeout) =>
     spawnAsync(
       'wmic',

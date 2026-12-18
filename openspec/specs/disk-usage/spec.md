@@ -25,6 +25,11 @@ On Linux, FreeBSD, macOS and Windows, Flood SHALL report the size, used space an
 - **WHEN** the path of a mount point has 30 characters or more
 - **THEN** it is reported only when it is in the `--watchmountpoint` option
 
+#### Scenario: Names with spaces
+
+- **WHEN** a mount point or its device name contains spaces
+- **THEN** the full path of the mount point is reported, with its own sizes
+
 ### Requirement: Administrators can limit the reported mount points
 
 Flood SHALL accept a `--watchmountpoint` option. When it is set, Flood SHALL only report the mount points whose path is exactly one of its values. File systems excluded because of their type SHALL stay excluded, even when they are in the option.
