@@ -189,7 +189,7 @@ describe('POST /api/torrents/add-urls', () => {
       .expect(403)
       .expect('Content-Type', /json/);
 
-    expect(res.body).toMatchObject({code: 'EACCES'});
+    expect(res.body).toMatchObject({code: 'EACCES', message: expect.stringContaining('--allowedpath')});
   });
 
   it('Adds torrents via URLs', async () => {
@@ -294,7 +294,7 @@ describe('POST /api/torrents/add-files', () => {
       .expect(403)
       .expect('Content-Type', /json/);
 
-    expect(res.body).toMatchObject({code: 'EACCES'});
+    expect(res.body).toMatchObject({code: 'EACCES', message: expect.stringContaining('--allowedpath')});
   });
 
   it('Adds torrents via files', async () => {

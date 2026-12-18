@@ -17,7 +17,7 @@ import {z} from 'zod';
 import {authenticateHook} from '../../middleware/authenticate';
 import {getRequiredAuthContext} from '../../middleware/authenticate';
 import clientActivityStream from '../../middleware/clientActivityStream';
-import {accessDeniedError, isAllowedPath, sanitizePath} from '../../util/fileUtil';
+import {isAllowedPath, notAllowedPathError, sanitizePath} from '../../util/fileUtil';
 import authRoutes from './auth';
 import clientRoutes from './client';
 import feedMonitorRoutes from './feed-monitor';
@@ -90,7 +90,7 @@ const apiRoutes = async (fastify: FastifyInstance) => {
 
         const resolvedPath = sanitizePath(inputPath);
         if (!isAllowedPath(resolvedPath)) {
-          const {code, message} = accessDeniedError();
+          const {code, message} = notAllowedPathError();
           return reply.status(403).send({code, message});
         }
 
