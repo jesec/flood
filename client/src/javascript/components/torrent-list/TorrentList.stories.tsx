@@ -46,7 +46,10 @@ export const SelectAllShortcut: Story = {
   play: async () => {
     await userEvent.keyboard('{Control>}a{/Control}');
 
-    await waitFor(() => expect(TorrentStore.selectedTorrents).toEqual([downloading.hash, seeding.hash]));
+    // The fixtures are added within the same millisecond or not, so their order in the list varies
+    await waitFor(() =>
+      expect([...TorrentStore.selectedTorrents].sort()).toEqual([downloading.hash, seeding.hash].sort()),
+    );
   },
 };
 
