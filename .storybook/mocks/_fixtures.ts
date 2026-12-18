@@ -187,6 +187,7 @@ export const MOCK_TORRENT_STATES = {
       ratio: upTotal / downTotal,
       eta: Math.floor((sizeBytes - bytesDone) / (2 * SPEED.MB_PER_SEC)),
       dateActive: -1,
+      dateAdded: Date.now() - TIME.HOUR,
       // In BitTorrent, seeds are included in peer counts
       seedsConnected: 8,
       seedsTotal: 42,
@@ -218,6 +219,7 @@ export const MOCK_TORRENT_STATES = {
       ratio: 2.35,
       eta: -1,
       dateActive: -1,
+      dateAdded: Date.now() - 2 * TIME.HOUR,
       dateFinished: Date.now() - TIME.DAY,
       // When seeding, we connect to leechers (peers), not other seeds
       seedsConnected: 0, // We don't connect to seeds when seeding
