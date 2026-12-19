@@ -33,6 +33,7 @@ import type {TorrentTracker} from '@shared/types/TorrentTracker';
 import type {TransferSummary} from '@shared/types/TransferData';
 
 import {fetchUrls} from '../../util/fetchUtil';
+import {hasCompleteFiles} from '../../util/torrentFileUtil';
 import BaseClientGatewayService, {type ClientGatewayService} from '../clientGatewayService';
 import {delugeCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
@@ -60,6 +61,10 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
     isSequential,
     start,
   }: Required<AddTorrentByFileOptions>): Promise<string[]> {
+    const seedModes = await Promise.all(
+      files.map(async (file) => isCompleted && (await hasCompleteFiles(Buffer.from(file, 'base64'), destination))),
+    );
+
     const result = await Promise.all(
       files.map(async (file, index) =>
         this.clientRequestManager
@@ -68,14 +73,15 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
             add_paused: !start,
             sequential_download: isSequential,
             super_seeding: isInitialSeeding,
+            seed_mode: seedModes[index],
           })
           .then(this.processClientRequestSuccess, this.processClientRequestError),
       ),
     );
 
     if (isCompleted) {
-      // Deluge does not provide function to add completed torrents
-      for (const hash of result) {
+      // In seed mode, Deluge puts torrents with missing files in error instead of downloading them. Check these.
+      for (const hash of result.filter((_hash, index) => !seedModes[index])) {
         await this.checkTorrents({hashes: [hash]});
       }
     }
