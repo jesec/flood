@@ -460,8 +460,9 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
                 trackerURIs = [],
               } = this.cachedProperties[info.hash] || {};
 
-              const isSeeding = info.state.endsWith('UP');
               const isTransferring = info.dlspeed > 0 || info.upspeed > 0;
+              const status = getTorrentStatusFromState(info.state, trackerMessage, isTransferring);
+              const isSeeding = status.includes('seeding');
               const torrentProperties: TorrentProperties = {
                 bytesDone: info.completed,
                 category: info.category,
@@ -473,7 +474,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
                 directory: info.save_path,
                 downRate: info.dlspeed,
                 downTotal: info.downloaded,
-                // Seeding states have ETA until seeding goal (ratio/time); show it when valid.
+                // Seeding states (including 'uploading') report ETA until seeding goal (ratio/time); show it when valid.
                 // For non-seeding states, hide ETA when dlspeed is 0 to avoid showing stale values.
                 eta: info.eta >= 8640000 || (!isSeeding && info.dlspeed === 0) ? -1 : info.eta,
                 hash: info.hash.toUpperCase(),
@@ -491,7 +492,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
                 seedsTotal: info.num_complete,
                 sizeBytes: info.total_size,
                 selectedSizeBytes: info.size,
-                status: getTorrentStatusFromState(info.state, trackerMessage, isTransferring),
+                status,
                 tags: info.tags === '' ? [] : info.tags.split(',').map((tag) => tag.trim()),
                 trackerURIs,
                 upRate: info.upspeed,
