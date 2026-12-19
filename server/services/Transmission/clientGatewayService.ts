@@ -52,13 +52,9 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
     return new TransmissionClientGatewayService(user, clientRequestManager);
   }
 
-  async addTorrentsByFile({
-    files,
-    destination,
-    tags,
-    isCompleted,
-    start,
-  }: Required<AddTorrentByFileOptions>): Promise<string[]> {
+  async addTorrentsByFile({files, destination, tags, start}: Required<AddTorrentByFileOptions>): Promise<string[]> {
+    // Transmission looks for existing files by itself, so isCompleted needs nothing more. It skips the full check
+    // of complete torrents since 4.0, and forcing a check here would prevent that.
     const addedTorrents = await Promise.all(
       files.map(async (file) => {
         const {hashString} =
@@ -80,11 +76,6 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
 
     if (tags.length > 0) {
       await this.setTorrentsTags({hashes: addedTorrents, tags});
-    }
-
-    if (isCompleted) {
-      // Transmission doesn't support skipping verification
-      this.checkTorrents({hashes: addedTorrents}).catch(() => undefined);
     }
 
     return addedTorrents;
