@@ -24,11 +24,11 @@ describe('DiskUsage', () => {
     vi.resetModules();
   });
 
-  it('hides mount points with a very long path by default', async () => {
-    expect(await getReportedTargets()).toEqual(['/']);
+  it('reports mount points with a very long path by default', async () => {
+    expect(await getReportedTargets()).toEqual(['/', LONG_PATH]);
   });
 
-  it('keeps mount points with a very long path when they are selected with --watch-mount-point', async () => {
+  it('reports mount points with a very long path when they are selected with --watch-mount-point', async () => {
     expect(await getReportedTargets(['/', LONG_PATH])).toEqual(['/', LONG_PATH]);
   });
 });
