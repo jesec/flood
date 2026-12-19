@@ -259,10 +259,12 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
 
     const result: string[] = [];
 
+    // rTorrent 0.16.29+ drops the resume data written by setCompleted unless an "_edited" method is used
     if (this.clientRequestManager.isJSONCapable) {
-      const methodName = await this.getPreferredMethod(
-        start ? ['load.start_throw', 'load.start'] : ['load.throw', 'load.normal'],
-      );
+      const methodName = await this.getPreferredMethod([
+        ...(isCompleted ? [start ? 'load.start_edited' : 'load.edited'] : []),
+        ...(start ? ['load.start_throw', 'load.start'] : ['load.throw', 'load.normal']),
+      ]);
 
       await this.clientRequestManager
         .methodCall('system.multicall', [
@@ -279,10 +281,15 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
         ])
         .then(this.processClientRequestSuccess, this.processRTorrentRequestError);
     } else {
+      const rawMethod = start ? 'load.raw_start' : 'load.raw';
+      const editedMethod = `${rawMethod}_edited`;
+      const methodName =
+        isCompleted && this.availableMethodCalls.methodList?.includes(editedMethod) ? editedMethod : rawMethod;
+
       await Promise.all(
         processedFiles.map(async (file) => {
           await this.clientRequestManager
-            .methodCall(start ? 'load.raw_start' : 'load.raw', [
+            .methodCall(methodName, [
               '',
               Buffer.from(file, 'base64'),
               ...(await this.appendTorrentCommentCall(file, additionalCalls)),
