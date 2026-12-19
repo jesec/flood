@@ -175,6 +175,11 @@
 .diskusage__text-row {
   display: flex;
   justify-content: space-between;
+  overflow-wrap: anywhere;
+
+  span {
+    flex-shrink: 0;
+  }
 }
 
 .diskusage {
