@@ -8,7 +8,7 @@ On Linux, FreeBSD, macOS and Windows, Flood SHALL report the size, used space an
 
 #### Scenario: Default configuration
 
-- **WHEN** Flood starts without the `--watchmountpoint` option
+- **WHEN** Flood starts without the `--watch-mount-point` option
 - **THEN** every listed mount point is reported, except the ones excluded below
 
 #### Scenario: Virtual file systems on Linux
@@ -19,7 +19,7 @@ On Linux, FreeBSD, macOS and Windows, Flood SHALL report the size, used space an
 #### Scenario: Long mount point
 
 - **WHEN** the path of a mount point has 30 characters or more
-- **THEN** it is reported only when it is in the `--watchmountpoint` option
+- **THEN** it is reported only when it is in the `--watch-mount-point` option
 
 #### Scenario: Names with spaces
 

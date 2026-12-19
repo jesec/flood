@@ -2,7 +2,7 @@
 
 ## Why
 
-Flood splits each line of the `df` output on spaces. A mount point such as `/mnt/my disk` is reported as `/mnt/my`, so `--watchmountpoint` cannot match it. A device name with a space, such as `//nas/my movies`, shifts every column and gives wrong sizes and a wrong path.
+Flood splits each line of the `df` output on spaces. A mount point such as `/mnt/my disk` is reported as `/mnt/my`, so `--watch-mount-point` cannot match it. A device name with a space, such as `//nas/my movies`, shifts every column and gives wrong sizes and a wrong path.
 
 ## What Changes
 
