@@ -47,6 +47,7 @@ export default defineConfig({
           name: 'app',
           setupFiles: ['server/.jest/mock.setup.js'],
           include: [
+            'server/models/**/*.test.ts',
             'server/routes/api/**/*.test.ts',
             'server/services/*.test.ts',
             'server/services/Deluge/**/*.test.ts',

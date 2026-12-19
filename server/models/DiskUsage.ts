@@ -3,6 +3,7 @@ import {EventEmitter} from 'node:events';
 import type {Disks} from '@shared/types/DiskUsage';
 import type TypedEmitter from 'typed-emitter';
 
+import config from '../../config';
 import type {SupportedPlatform} from '../util/diskUsageUtil';
 import {diskUsage, isPlatformSupported} from '../util/diskUsageUtil';
 
@@ -57,8 +58,10 @@ class DiskUsage extends (EventEmitter as new () => TypedEmitter<DiskUsageEvents>
   private updateDisks = () => {
     return diskUsage[process.platform as SupportedPlatform](INTERVAL_UPDATE / 2)
       .then((disks) => {
-        // Mountpoints with a very long path are unlikely to be useful.
-        return disks.filter((disk) => typeof disk.target === 'string' && disk.target.length < 30);
+        // Mountpoints with a very long path are unlikely to be useful, unless the user asked for them.
+        return disks.filter(
+          (disk) => typeof disk.target === 'string' && (config.watchMountPoints != null || disk.target.length < 30),
+        );
       })
       .then((disks) => {
         if (disks.length !== this.disks.length || disks.some((d, i) => d.used !== this.disks[i].used)) {
