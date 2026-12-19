@@ -6,7 +6,7 @@ Flood can limit disk usage to a list of mount points: `watchMountPoints` is in t
 
 ## What Changes
 
-- Add a `--watchmountpoint` option. Like `--allowedpath`, it can be repeated, take a comma separated list, or come from an environment variable (`FLOOD_OPTION_WATCHMOUNTPOINT`).
+- Add a `--watch-mount-point` option. Like `--allowedpath`, it can be repeated, take a comma separated list, or come from an environment variable (`FLOOD_OPTION_WATCH_MOUNT_POINT`).
 - Parse both options with the same small helper. `--allowedpath` behaves as before.
 - Report long mount points when they are in the option. They are still hidden otherwise.
 - Without the option, every mount point is reported as before.

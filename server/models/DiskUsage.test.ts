@@ -28,7 +28,7 @@ describe('DiskUsage', () => {
     expect(await getReportedTargets()).toEqual(['/']);
   });
 
-  it('keeps mount points with a very long path when they are selected with --watchmountpoint', async () => {
+  it('keeps mount points with a very long path when they are selected with --watch-mount-point', async () => {
     expect(await getReportedTargets(['/', LONG_PATH])).toEqual(['/', LONG_PATH]);
   });
 });

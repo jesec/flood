@@ -12,7 +12,7 @@ On Linux, FreeBSD, macOS and Windows, Flood SHALL report the size, used space an
 
 #### Scenario: Default configuration
 
-- **WHEN** Flood starts without the `--watchmountpoint` option
+- **WHEN** Flood starts without the `--watch-mount-point` option
 - **THEN** every listed mount point is reported, except the ones excluded below
 
 #### Scenario: Virtual file systems on Linux
@@ -23,11 +23,11 @@ On Linux, FreeBSD, macOS and Windows, Flood SHALL report the size, used space an
 #### Scenario: Long mount point
 
 - **WHEN** the path of a mount point has 30 characters or more
-- **THEN** it is reported only when it is in the `--watchmountpoint` option
+- **THEN** it is reported only when it is in the `--watch-mount-point` option
 
 ### Requirement: Administrators can limit the reported mount points
 
-Flood SHALL accept a `--watchmountpoint` option. When it is set, Flood SHALL only report the mount points whose path is exactly one of its values. File systems excluded because of their type SHALL stay excluded, even when they are in the option.
+Flood SHALL accept a `--watch-mount-point` option. When it is set, Flood SHALL only report the mount points whose path is exactly one of its values. File systems excluded because of their type SHALL stay excluded, even when they are in the option.
 
 #### Scenario: Selected mount points
 
@@ -46,21 +46,21 @@ Flood SHALL accept a `--watchmountpoint` option. When it is set, Flood SHALL onl
 
 ### Requirement: Forms of the option
 
-The `--watchmountpoint` option SHALL accept the same forms as `--allowedpath`.
+The `--watch-mount-point` option SHALL accept the same forms as `--allowedpath`.
 
 #### Scenario: Repeated option
 
-- **WHEN** Flood starts with `--watchmountpoint / --watchmountpoint /data`
+- **WHEN** Flood starts with `--watch-mount-point / --watch-mount-point /data`
 - **THEN** the option contains `/` and `/data`
 
 #### Scenario: Comma separated list
 
-- **WHEN** Flood starts with `--watchmountpoint /,/data`
+- **WHEN** Flood starts with `--watch-mount-point /,/data`
 - **THEN** the option contains `/` and `/data`
 
 #### Scenario: Environment variable
 
-- **WHEN** `FLOOD_OPTION_WATCHMOUNTPOINT` is set to `/,/data`
+- **WHEN** `FLOOD_OPTION_WATCH_MOUNT_POINT` is set to `/,/data`
 - **THEN** the option contains `/` and `/data`
 
 ### Requirement: Disk usage updates
@@ -98,5 +98,5 @@ The disk usage settings SHALL list the reported mount points, and let each user 
 
 #### Scenario: Selected mount point is no longer reported
 
-- **WHEN** a user selected a mount point that `--watchmountpoint` no longer includes
+- **WHEN** a user selected a mount point that `--watch-mount-point` no longer includes
 - **THEN** it is absent from both the sidebar and the settings list

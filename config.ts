@@ -161,7 +161,7 @@ const {argv: argvObj} = yargs(process.argv.slice(2))
     describe: 'Allowed path for file operations, can be called multiple times',
     type: 'string',
   })
-  .option('watchmountpoint', {
+  .option('watch-mount-point', {
     describe: 'Mount point to show in disk usage, can be called multiple times [default: all mount points]',
     type: 'string',
   })
@@ -367,7 +367,7 @@ const result = configSchema.safeParse({
   sslKey: argv.sslkey || path.resolve(path.join(argv.rundir, 'key.pem')),
   sslCert: argv.sslcert || path.resolve(path.join(argv.rundir, 'fullchain.pem')),
   allowedPaths: toList(argv.allowedpath),
-  watchMountPoints: toList(argv.watchmountpoint),
+  watchMountPoints: toList(argv.watchMountPoint),
   serveAssets: argv.assets,
   disableRateLimit: argv.disableRateLimit,
 });
