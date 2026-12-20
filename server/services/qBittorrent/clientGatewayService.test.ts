@@ -87,3 +87,49 @@ describe('qBittorrent categories', () => {
     await expect(gateway.getCategories()).resolves.toEqual(['movies', 'tv']);
   });
 });
+
+describe('qBittorrent speed limits', () => {
+  const createSpeedGateway = () => {
+    const requestManager = {
+      getAppPreferences: vi.fn().mockResolvedValue({save_path: '/downloads', dl_limit: 1024000, up_limit: 512000}),
+      getTransferInfo: vi.fn().mockResolvedValue({dl_rate_limit: 102400, up_rate_limit: 51200}),
+      setAppPreferences: vi.fn().mockResolvedValue(undefined),
+      setDownloadLimit: vi.fn().mockResolvedValue(undefined),
+      setUploadLimit: vi.fn().mockResolvedValue(undefined),
+    };
+    const gateway = new QBittorrentClientGatewayService(
+      {} as UserInDatabase,
+      requestManager as unknown as ClientRequestManager,
+    );
+    return {gateway, requestManager};
+  };
+
+  it('returns the limits in effect, not the normal limits', async () => {
+    const {gateway} = createSpeedGateway();
+
+    await expect(gateway.getClientSettings()).resolves.toMatchObject({
+      throttleGlobalDownSpeed: 102400,
+      throttleGlobalUpSpeed: 51200,
+    });
+  });
+
+  it('changes only the given limit, including to unlimited', async () => {
+    const {gateway, requestManager} = createSpeedGateway();
+
+    await gateway.setClientSettings({throttleGlobalDownSpeed: 0});
+
+    expect(requestManager.setDownloadLimit).toHaveBeenCalledWith(0);
+    expect(requestManager.setUploadLimit).not.toHaveBeenCalled();
+    expect(requestManager.setAppPreferences.mock.calls[0][0]).not.toHaveProperty('dl_limit');
+  });
+
+  it('does not change the limits when saving other settings', async () => {
+    const {gateway, requestManager} = createSpeedGateway();
+
+    await gateway.setClientSettings({dht: true});
+
+    expect(requestManager.setAppPreferences).toHaveBeenCalledWith(expect.objectContaining({dht: true}));
+    expect(requestManager.setDownloadLimit).not.toHaveBeenCalled();
+    expect(requestManager.setUploadLimit).not.toHaveBeenCalled();
+  });
+});

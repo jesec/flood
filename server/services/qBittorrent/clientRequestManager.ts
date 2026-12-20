@@ -205,6 +205,27 @@ class ClientRequestManager {
       .then((res) => res.data);
   }
 
+  // Changes the limit in effect: the alternative one when alternative speed limits are on, else the normal one
+  async setDownloadLimit(limit: number): Promise<void> {
+    return axios
+      .post(`${this.apiBase}/transfer/setDownloadLimit`, new URLSearchParams({limit: `${limit}`}), {
+        headers: await this.getRequestHeaders(),
+      })
+      .then(() => {
+        // returns nothing
+      });
+  }
+
+  async setUploadLimit(limit: number): Promise<void> {
+    return axios
+      .post(`${this.apiBase}/transfer/setUploadLimit`, new URLSearchParams({limit: `${limit}`}), {
+        headers: await this.getRequestHeaders(),
+      })
+      .then(() => {
+        // returns nothing
+      });
+  }
+
   async syncMainData(): Promise<QBittorrentMainData> {
     const headers = await this.getRequestHeaders();
 
