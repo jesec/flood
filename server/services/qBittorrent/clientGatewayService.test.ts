@@ -1,6 +1,9 @@
 import type {UserInDatabase} from '@shared/schema/Auth';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import type {QBittorrentConnectionSettings} from '@shared/schema/ClientConnectionSettings';
+import axios from 'axios';
+import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
+import config from '../../../config';
 import QBittorrentClientGatewayService from './clientGatewayService';
 import type ClientRequestManager from './clientRequestManager';
 
@@ -88,48 +91,37 @@ describe('qBittorrent categories', () => {
   });
 });
 
+// Uses the qBittorrent daemon started by qbittorrent.setup.js
 describe('qBittorrent speed limits', () => {
-  const createSpeedGateway = () => {
-    const requestManager = {
-      getAppPreferences: vi.fn().mockResolvedValue({save_path: '/downloads', dl_limit: 1024000, up_limit: 512000}),
-      getTransferInfo: vi.fn().mockResolvedValue({dl_rate_limit: 102400, up_rate_limit: 51200}),
-      setAppPreferences: vi.fn().mockResolvedValue(undefined),
-      setDownloadLimit: vi.fn().mockResolvedValue(undefined),
-      setUploadLimit: vi.fn().mockResolvedValue(undefined),
-    };
-    const gateway = new QBittorrentClientGatewayService(
-      {} as UserInDatabase,
-      requestManager as unknown as ClientRequestManager,
-    );
-    return {gateway, requestManager};
-  };
+  const NORMAL = {throttleGlobalDownSpeed: 1024000, throttleGlobalUpSpeed: 512000};
+  const ALTERNATIVE = {throttleGlobalDownSpeed: 102400, throttleGlobalUpSpeed: 51200};
 
-  it('returns the limits in effect, not the normal limits', async () => {
-    const {gateway} = createSpeedGateway();
+  const {url} = config.configUser as QBittorrentConnectionSettings;
+  const gateway = QBittorrentClientGatewayService.create({client: config.configUser} as UserInDatabase);
+  const toggleAlternativeLimits = () => axios.post(`${url}/api/v2/transfer/toggleSpeedLimitsMode`);
 
-    await expect(gateway.getClientSettings()).resolves.toMatchObject({
-      throttleGlobalDownSpeed: 102400,
-      throttleGlobalUpSpeed: 51200,
-    });
+  beforeAll(async () => {
+    await vi.waitFor(() => axios.get(`${url}/api/v2/app/version`), {timeout: 20000, interval: 250});
+    await gateway.setClientSettings(NORMAL);
+  }, 30000);
+
+  afterAll(() => {
+    gateway.destroyTimer();
   });
 
-  it('changes only the given limit, including to unlimited', async () => {
-    const {gateway, requestManager} = createSpeedGateway();
+  it('shows and changes the limits in effect', async () => {
+    await expect(gateway.getClientSettings()).resolves.toMatchObject(NORMAL);
 
-    await gateway.setClientSettings({throttleGlobalDownSpeed: 0});
+    await toggleAlternativeLimits();
+    await gateway.setClientSettings(ALTERNATIVE);
+    await expect(gateway.getClientSettings()).resolves.toMatchObject(ALTERNATIVE);
 
-    expect(requestManager.setDownloadLimit).toHaveBeenCalledWith(0);
-    expect(requestManager.setUploadLimit).not.toHaveBeenCalled();
-    expect(requestManager.setAppPreferences.mock.calls[0][0]).not.toHaveProperty('dl_limit');
-  });
-
-  it('does not change the limits when saving other settings', async () => {
-    const {gateway, requestManager} = createSpeedGateway();
-
+    // Other settings do not change the limits, and one limit can change alone
     await gateway.setClientSettings({dht: true});
+    await gateway.setClientSettings({throttleGlobalUpSpeed: 0});
+    await expect(gateway.getClientSettings()).resolves.toMatchObject({...ALTERNATIVE, throttleGlobalUpSpeed: 0});
 
-    expect(requestManager.setAppPreferences).toHaveBeenCalledWith(expect.objectContaining({dht: true}));
-    expect(requestManager.setDownloadLimit).not.toHaveBeenCalled();
-    expect(requestManager.setUploadLimit).not.toHaveBeenCalled();
+    await toggleAlternativeLimits();
+    await expect(gateway.getClientSettings()).resolves.toMatchObject(NORMAL);
   });
 });
