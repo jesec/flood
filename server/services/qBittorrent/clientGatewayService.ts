@@ -555,10 +555,9 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
   }
 
   async getClientSettings(): Promise<ClientSettings> {
-    return this.clientRequestManager
-      .getAppPreferences()
+    return Promise.all([this.clientRequestManager.getAppPreferences(), this.clientRequestManager.getTransferInfo()])
       .then(this.processClientRequestSuccess, this.processClientRequestError)
-      .then((preferences) => {
+      .then(([preferences, transferInfo]) => {
         return {
           dht: preferences.dht,
           dhtPort: preferences.listen_port,
@@ -572,8 +571,9 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
           piecesHashOnCompletion: false,
           piecesMemoryMax: 0,
           protocolPex: preferences.pex,
-          throttleGlobalDownSpeed: preferences.dl_limit,
-          throttleGlobalUpSpeed: preferences.up_limit,
+          // Limits in effect, normal or alternative. The preferences only have the normal ones in these fields.
+          throttleGlobalDownSpeed: transferInfo.dl_rate_limit,
+          throttleGlobalUpSpeed: transferInfo.up_rate_limit,
           throttleMaxPeersNormal: 0,
           throttleMaxPeersSeed: 0,
           throttleMaxDownloads: 0,
@@ -601,10 +601,16 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
         random_port: settings.networkPortRandom,
         listen_port: settings.networkPortRange ? Number(settings.networkPortRange?.split('-')[0]) : undefined,
         pex: settings.protocolPex,
-        dl_limit: settings.throttleGlobalDownSpeed,
-        up_limit: settings.throttleGlobalUpSpeed,
         max_uploads_per_torrent: settings.throttleMaxUploads,
         max_uploads: settings.throttleMaxUploadsGlobal,
+      })
+      .then(async () => {
+        if (settings.throttleGlobalDownSpeed != null) {
+          await this.clientRequestManager.setDownloadLimit(settings.throttleGlobalDownSpeed);
+        }
+        if (settings.throttleGlobalUpSpeed != null) {
+          await this.clientRequestManager.setUploadLimit(settings.throttleGlobalUpSpeed);
+        }
       })
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }
