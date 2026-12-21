@@ -1,6 +1,9 @@
 import type {UserInDatabase} from '@shared/schema/Auth';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import type {QBittorrentConnectionSettings} from '@shared/schema/ClientConnectionSettings';
+import axios from 'axios';
+import {afterAll, afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
+import config from '../../../config';
 import QBittorrentClientGatewayService from './clientGatewayService';
 import type ClientRequestManager from './clientRequestManager';
 
@@ -85,5 +88,40 @@ describe('qBittorrent categories', () => {
     });
 
     await expect(gateway.getCategories()).resolves.toEqual(['movies', 'tv']);
+  });
+});
+
+// Uses the qBittorrent daemon started by qbittorrent.setup.js
+describe('qBittorrent speed limits', () => {
+  const NORMAL = {throttleGlobalDownSpeed: 1024000, throttleGlobalUpSpeed: 512000};
+  const ALTERNATIVE = {throttleGlobalDownSpeed: 102400, throttleGlobalUpSpeed: 51200};
+
+  const {url} = config.configUser as QBittorrentConnectionSettings;
+  const gateway = QBittorrentClientGatewayService.create({client: config.configUser} as UserInDatabase);
+  const toggleAlternativeLimits = () => axios.post(`${url}/api/v2/transfer/toggleSpeedLimitsMode`);
+
+  beforeAll(async () => {
+    await vi.waitFor(() => axios.get(`${url}/api/v2/app/version`), {timeout: 20000, interval: 250});
+    await gateway.setClientSettings(NORMAL);
+  }, 30000);
+
+  afterAll(() => {
+    gateway.destroyTimer();
+  });
+
+  it('shows and changes the limits in effect', async () => {
+    await expect(gateway.getClientSettings()).resolves.toMatchObject(NORMAL);
+
+    await toggleAlternativeLimits();
+    await gateway.setClientSettings(ALTERNATIVE);
+    await expect(gateway.getClientSettings()).resolves.toMatchObject(ALTERNATIVE);
+
+    // Other settings do not change the limits, and one limit can change alone
+    await gateway.setClientSettings({dht: true});
+    await gateway.setClientSettings({throttleGlobalUpSpeed: 0});
+    await expect(gateway.getClientSettings()).resolves.toMatchObject({...ALTERNATIVE, throttleGlobalUpSpeed: 0});
+
+    await toggleAlternativeLimits();
+    await expect(gateway.getClientSettings()).resolves.toMatchObject(NORMAL);
   });
 });
