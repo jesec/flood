@@ -63,6 +63,7 @@ const TorrentActions = {
   addTorrentsByUrls: (options: AddTorrentByURLOptions): Promise<void> =>
     axios.post<TorrentAddResponse>(`${baseURI}api/torrents/add-urls`, options).then(
       ({data}) => {
+        SettingStore.addClientTags(options.tags);
         if (options.category != null && options.category !== '') {
           SettingStore.addClientCategory(options.category);
         }
@@ -81,6 +82,7 @@ const TorrentActions = {
   addTorrentsByFiles: (options: AddTorrentByFileOptions): Promise<void> =>
     axios.post<TorrentAddResponse>(`${baseURI}api/torrents/add-files`, options).then(
       ({data}) => {
+        SettingStore.addClientTags(options.tags);
         if (options.category != null && options.category !== '') {
           SettingStore.addClientCategory(options.category);
         }
@@ -99,6 +101,7 @@ const TorrentActions = {
   createTorrent: (options: ICreateTorrentOptions): Promise<void> =>
     axios.post<Blob>(`${baseURI}api/torrents/create`, options, {responseType: 'blob'}).then(
       ({data}) => {
+        SettingStore.addClientTags(options.tags);
         download(data, (options.name || `${Date.now()}`).concat('.torrent'));
         emitTorrentAddedAlert(1);
       },
@@ -262,7 +265,10 @@ const TorrentActions = {
 
   setTags: (options: SetTorrentsTagsOptions): Promise<void> =>
     axios.patch(`${baseURI}api/torrents/tags`, options).then(
-      () => UIStore.handleSetTaxonomySuccess(),
+      () => {
+        SettingStore.addClientTags(options.tags);
+        UIStore.handleSetTaxonomySuccess();
+      },
       () => {
         // do nothing.
       },

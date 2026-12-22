@@ -1,6 +1,7 @@
 import classnames from 'classnames';
 import {FC, ReactElement, ReactNode, useEffect, useRef, useState} from 'react';
 import {sort} from 'fast-sort';
+import {observer} from 'mobx-react-lite';
 import {Trans} from '@lingui/react';
 import {useKeyPressEvent} from 'react-use';
 
@@ -117,7 +118,10 @@ const TagSelect: FC<TagSelectProps> = ({
               {[
                 ...new Set([
                   'untagged',
-                  ...sort(Object.keys(TorrentFilterStore.taxonomy.tagCounts)).asc(),
+                  ...sort([
+                    ...(SettingStore.clientTags ?? []),
+                    ...Object.keys(TorrentFilterStore.taxonomy.tagCounts),
+                  ]).asc(),
                   ...selectedTags,
                 ]),
               ].reduce((accumulator: Array<ReactElement>, tag) => {
@@ -153,4 +157,4 @@ const TagSelect: FC<TagSelectProps> = ({
   );
 };
 
-export default TagSelect;
+export default observer(TagSelect);

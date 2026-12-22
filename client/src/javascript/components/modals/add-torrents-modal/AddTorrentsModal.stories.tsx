@@ -21,11 +21,11 @@ const meta: Meta<typeof AddTorrentsModal> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const withCapabilities = (overrides: Partial<ClientCapabilities>): Story => ({
+const withCapabilities = (overrides: Partial<ClientCapabilities>, clientTags: Array<string> = []): Story => ({
   loaders: [
     async () => {
       MockStateStore.reset();
-      MockStateStore.setState({clientCapabilities: {...MOCK_CLIENT_CAPABILITIES, ...overrides}});
+      MockStateStore.setState({clientCapabilities: {...MOCK_CLIENT_CAPABILITIES, ...overrides}, clientTags});
       FloodActions.startActivityStream();
       UIStore.setActiveModal({id: 'add-torrents'});
     },
@@ -76,6 +76,19 @@ export const Transmission: Story = {
     expect(canvas.queryByText('Use as Base Path')).not.toBeInTheDocument();
     expect(canvas.queryByText('Sequential Download')).not.toBeInTheDocument();
     expect(canvas.queryByLabelText('Category')).not.toBeInTheDocument();
+  },
+};
+
+export const AvailableTags: Story = {
+  ...withCapabilities({client: 'qBittorrent', tags: true}, ['unused', 'linux']),
+  play: async ({canvas, canvasElement, userEvent}) => {
+    const input = await canvas.findByLabelText('Tags');
+    const menu = within(canvasElement.ownerDocument.body);
+    await userEvent.click(within(input.parentElement!).getByRole('button'));
+    await userEvent.click(await menu.findByText('unused'));
+    await expect(menu.getAllByText('linux')).toHaveLength(1);
+    await userEvent.click(menu.getByText('ubuntu'));
+    await expect(input).toHaveValue('unused,ubuntu');
   },
 };
 

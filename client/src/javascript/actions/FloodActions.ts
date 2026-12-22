@@ -23,12 +23,13 @@ let visibilityChangeTimeout: NodeJS.Timeout;
 // TODO: Use standard Event interfaces
 const ServerEventHandlers: Record<keyof ServerEvents, (event: unknown) => void> = {
   CLIENT_CAPABILITIES_UPDATE: (event: unknown) => {
-    const {capabilities, categories} = JSON.parse((event as {data: string}).data) as ClientCapabilitiesUpdate;
+    const {capabilities, categories, tags} = JSON.parse((event as {data: string}).data) as ClientCapabilitiesUpdate;
 
     if (capabilities != null) {
       SettingStore.handleClientCapabilitiesFetchSuccess(capabilities);
     }
     SettingStore.handleClientCategoriesUpdate(categories);
+    SettingStore.handleClientTagsUpdate(tags ?? null);
 
     UIStore.satisfyDependency('client-capabilities');
   },

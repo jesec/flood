@@ -241,6 +241,13 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
   getCategories(): Promise<Array<string>>;
 
   /**
+   * Get all configured tags, including those assigned to no torrents.
+   *
+   * @return The full list or null if the client has no separate tag list.
+   */
+  getTags(): Promise<Array<string> | null>;
+
+  /**
    * Sets settings of the torrent client
    *
    * @param settings - Settings to be set.
@@ -322,6 +329,11 @@ abstract class BaseClientGatewayService extends BaseService<ClientGatewayService
     });
 
     return this.capabilitiesPromise;
+  }
+
+  // Clients without a separate tag list rely on the tags attached to torrents.
+  async getTags(): Promise<Array<string> | null> {
+    return null;
   }
 
   protected abstract resolveCapabilities(): Promise<ClientCapabilities>;

@@ -11,6 +11,8 @@ import type {TransferHistory, TransferSummary} from './TransferData';
 export interface ClientCapabilitiesUpdate {
   capabilities: ClientCapabilities | null;
   categories: Array<string>;
+  // Null means the inventory is unavailable. An empty list means there are no tags.
+  tags: Array<string> | null;
 }
 
 export interface ServerEvents {
