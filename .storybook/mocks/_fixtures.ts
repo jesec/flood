@@ -403,6 +403,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
   },
   torrentContextMenuActions: [
     {id: 'start', visible: true},
+    {id: 'forceStart', visible: true},
     {id: 'stop', visible: true},
     {id: 'remove', visible: true},
     {id: 'checkHash', visible: true},

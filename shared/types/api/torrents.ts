@@ -61,6 +61,8 @@ export interface MoveTorrentsOptions {
 export interface StartTorrentsOptions {
   // An array of string representing hashes of torrents to be started
   hashes: Array<TorrentProperties['hash']>;
+  // Whether to ignore the queue of the client [default: false]
+  isForced?: boolean;
 }
 
 // POST /api/torrents/stop

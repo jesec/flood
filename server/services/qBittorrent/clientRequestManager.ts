@@ -387,6 +387,23 @@ class ClientRequestManager {
       });
   }
 
+  async torrentsSetForceStart(hashes: Array<string>): Promise<void> {
+    return axios
+      .post(
+        `${this.apiBase}/torrents/setForceStart`,
+        new URLSearchParams({
+          hashes: hashes.join('|').toLowerCase(),
+          value: 'true',
+        }),
+        {
+          headers: await this.getRequestHeaders(),
+        },
+      )
+      .then(() => {
+        // returns nothing
+      });
+  }
+
   async torrentsDelete(hashes: Array<string>, deleteFiles: boolean): Promise<void> {
     return axios
       .post(

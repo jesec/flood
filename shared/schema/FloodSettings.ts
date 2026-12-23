@@ -128,6 +128,7 @@ const torrentContextMenuActionItemSchema = z
 
 const torrentContextMenuActionsSchema = z.array(torrentContextMenuActionItemSchema).default([
   {id: 'start', visible: true},
+  {id: 'forceStart', visible: true},
   {id: 'stop', visible: true},
   {id: 'remove', visible: true},
   {id: 'checkHash', visible: true},

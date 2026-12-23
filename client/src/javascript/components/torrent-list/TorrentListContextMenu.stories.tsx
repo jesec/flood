@@ -70,6 +70,7 @@ export const RTorrent: Story = {
 
     await waitFor(() => expect(canvas.getByText('Set Tags')).toBeInTheDocument());
     expect(canvas.queryByText('Set Category')).not.toBeInTheDocument();
+    expect(canvas.queryByText('Force Start')).not.toBeInTheDocument();
     expect(canvas.getByText('Initial Seeding')).toBeInTheDocument();
     expect(canvas.getByText('Sequential')).toBeInTheDocument();
     expect(canvas.getByText('Priority')).toBeInTheDocument();
@@ -77,12 +78,13 @@ export const RTorrent: Story = {
 };
 
 export const QBittorrent: Story = {
-  ...withCapabilities({client: 'qBittorrent', categories: true, torrentPriority: 'queue'}),
+  ...withCapabilities({client: 'qBittorrent', categories: true, forceStart: true, torrentPriority: 'queue'}),
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
 
     await waitFor(() => expect(canvas.getByText('Set Tags')).toBeInTheDocument());
     expect(canvas.getByText('Set Category')).toBeInTheDocument();
+    expect(canvas.getByText('Force Start')).toBeInTheDocument();
     expect(canvas.getByText('Move to Top')).toBeInTheDocument();
     expect(canvas.getByText('Move to Bottom')).toBeInTheDocument();
   },
@@ -91,6 +93,7 @@ export const QBittorrent: Story = {
 export const Transmission: Story = {
   ...withCapabilities({
     client: 'Transmission',
+    forceStart: true,
     tags: false,
     initialSeeding: false,
     sequential: false,
@@ -100,6 +103,7 @@ export const Transmission: Story = {
     const canvas = within(canvasElement);
 
     await waitFor(() => expect(canvas.getByText('High')).toBeInTheDocument());
+    expect(canvas.getByText('Force Start')).toBeInTheDocument();
     expect(canvas.queryByText('Set Tags')).not.toBeInTheDocument();
     expect(canvas.queryByText('Initial Seeding')).not.toBeInTheDocument();
     expect(canvas.queryByText('Sequential')).not.toBeInTheDocument();

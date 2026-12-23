@@ -1,5 +1,6 @@
 const TorrentContextMenuActions = {
   start: 'torrents.list.context.start',
+  forceStart: 'torrents.list.context.start.force',
   stop: 'torrents.list.context.stop',
   remove: 'torrents.list.context.remove',
   checkHash: 'torrents.list.context.check.hash',

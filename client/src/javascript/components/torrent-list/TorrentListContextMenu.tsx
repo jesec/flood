@@ -128,6 +128,19 @@ export const getContextMenuItems = (torrent: TorrentProperties): Array<ContextMe
         });
       },
     },
+    ...gate(capabilities?.forceStart, [
+      {
+        type: 'action',
+        action: 'forceStart',
+        label: TorrentContextMenuActions.forceStart,
+        clickHandler: () => {
+          TorrentActions.startTorrents({
+            hashes: TorrentStore.selectedTorrents,
+            isForced: true,
+          });
+        },
+      },
+    ]),
     {
       type: 'action',
       action: 'stop',
