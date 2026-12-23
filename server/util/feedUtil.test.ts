@@ -64,6 +64,7 @@ describe('getFeedItemsMatchingRules', () => {
         ruleLabel: 'Rule',
         destination: '/downloads',
         start: true,
+        isBasePath: false,
       },
     ]);
   });

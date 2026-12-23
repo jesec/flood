@@ -15,6 +15,7 @@ interface FilesystemBrowserTextboxProps {
   selectable?: 'directories' | 'files';
   suggested?: string;
   showBasePathToggle?: boolean;
+  defaultIsBasePath?: boolean;
   showCompletedToggle?: boolean;
   showSequentialToggle?: boolean;
   onChange?: (destination: string) => void;
@@ -28,6 +29,7 @@ const FilesystemBrowserTextbox = forwardRef<HTMLInputElement, FilesystemBrowserT
       selectable,
       suggested,
       showBasePathToggle = false,
+      defaultIsBasePath = false,
       showCompletedToggle = false,
       showSequentialToggle = false,
       onChange,
@@ -70,7 +72,7 @@ const FilesystemBrowserTextbox = forwardRef<HTMLInputElement, FilesystemBrowserT
     const toggles: Array<ReactElement> = [];
     if (showBasePathToggle) {
       toggles.push(
-        <Checkbox grow={false} id="isBasePath" key="isBasePath">
+        <Checkbox grow={false} id="isBasePath" key="isBasePath" defaultChecked={defaultIsBasePath}>
           <Trans id="torrents.destination.base_path" />
         </Checkbox>,
       );

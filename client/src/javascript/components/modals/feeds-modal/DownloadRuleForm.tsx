@@ -109,6 +109,7 @@ const DownloadRuleForm: FC<DownloadRuleFormProps> = ({
             selectable="directories"
             suggested={rule.destination}
             showBasePathToggle
+            defaultIsBasePath={rule.isBasePath}
           />
         </FormRowItem>
         <TagSelect
