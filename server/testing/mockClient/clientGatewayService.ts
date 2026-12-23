@@ -373,6 +373,10 @@ class MockClientGatewayService extends ClientGatewayService {
     }
   }
 
+  async getTags(): Promise<Array<string>> {
+    return ['unused'];
+  }
+
   async getCategories(): Promise<Array<string>> {
     const categories = new Set<string>();
     for (const record of this.torrents.values()) {

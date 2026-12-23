@@ -92,7 +92,7 @@ describe('qBittorrent categories', () => {
 });
 
 // Uses the qBittorrent daemon started by qbittorrent.setup.js
-describe('qBittorrent speed limits', () => {
+describe('qBittorrent daemon', () => {
   const NORMAL = {throttleGlobalDownSpeed: 1024000, throttleGlobalUpSpeed: 512000};
   const ALTERNATIVE = {throttleGlobalDownSpeed: 102400, throttleGlobalUpSpeed: 51200};
 
@@ -107,6 +107,14 @@ describe('qBittorrent speed limits', () => {
 
   afterAll(() => {
     gateway.destroyTimer();
+  });
+
+  it('lists unused tags and reflects changes in the client', async () => {
+    const tags = new URLSearchParams({tags: 'unused'});
+    await axios.post(`${url}/api/v2/torrents/createTags`, tags);
+    await expect(gateway.getTags()).resolves.toContain('unused');
+    await axios.post(`${url}/api/v2/torrents/deleteTags`, tags);
+    await expect(gateway.getTags()).resolves.not.toContain('unused');
   });
 
   it('shows and changes the limits in effect', async () => {

@@ -31,6 +31,7 @@ interface MockState {
   settings: FloodSettings;
   clientCapabilities: ClientCapabilities;
   clientCategories: Array<string>;
+  clientTags: Array<string> | null;
   clientSettings: ClientSettings;
   speedLimits: {download: number; upload: number};
   notifications: Notification[];
@@ -65,6 +66,7 @@ class MockStateStore {
       settings: {...MOCK_FLOOD_SETTINGS},
       clientCapabilities: {...MOCK_CLIENT_CAPABILITIES},
       clientCategories: [...MOCK_CLIENT_CATEGORIES],
+      clientTags: [],
       clientSettings: {...MOCK_CLIENT_SETTINGS},
       speedLimits: {...MOCK_SPEED_LIMITS},
       notifications: [...MOCK_NOTIFICATIONS],
@@ -360,6 +362,7 @@ class MockStateStore {
       settings: {...MOCK_FLOOD_SETTINGS},
       clientCapabilities: {...MOCK_CLIENT_CAPABILITIES},
       clientCategories: [...MOCK_CLIENT_CATEGORIES],
+      clientTags: [],
       clientSettings: {...MOCK_CLIENT_SETTINGS},
       speedLimits: {...MOCK_SPEED_LIMITS},
       notifications: [],

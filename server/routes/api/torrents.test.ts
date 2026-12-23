@@ -11,7 +11,7 @@ import fastify, {LogController} from 'fastify';
 import type {Response as SuperAgentResponse} from 'superagent';
 import supertest from 'supertest';
 import tar from 'tar-fs';
-import {beforeAll, describe, expect, it} from 'vitest';
+import {beforeAll, describe, expect, it, vi} from 'vitest';
 
 import {buildPaths as paths} from '../../../shared/config/buildPaths';
 import type {TorrentStatus} from '../../../shared/constants/torrentStatusMap';
@@ -876,14 +876,17 @@ describe('POST /api/torrents/move', () => {
 });
 
 describe('activity stream initial snapshot', () => {
-  it('includes the category list in the capabilities event before the torrent list', () => {
+  it('includes the category and tag lists in the capabilities event before the torrent list', async () => {
+    await vi.waitFor(() =>
+      expect(activityStreamEvents.some((event) => event.event === 'TORRENT_LIST_FULL_UPDATE')).toBe(true),
+    );
     const capabilitiesIndex = activityStreamEvents.findIndex((event) => event.event === 'CLIENT_CAPABILITIES_UPDATE');
     const torrentListIndex = activityStreamEvents.findIndex((event) => event.event === 'TORRENT_LIST_FULL_UPDATE');
     const capabilitiesEvent = activityStreamEvents[capabilitiesIndex];
 
     expect(capabilitiesIndex).toBeGreaterThanOrEqual(0);
     expect(torrentListIndex).toBeGreaterThan(capabilitiesIndex);
-    expect(JSON.parse(capabilitiesEvent.data)).toMatchObject({categories: expect.any(Array)});
+    expect(JSON.parse(capabilitiesEvent.data)).toMatchObject({categories: expect.any(Array), tags: ['unused']});
     expect(activityStreamEvents.some((event) => event.event === 'CLIENT_CATEGORIES_UPDATE')).toBe(false);
   });
 });
