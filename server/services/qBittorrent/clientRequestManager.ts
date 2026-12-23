@@ -189,6 +189,17 @@ class ClientRequestManager {
       .then((res) => res.data);
   }
 
+  async getTorrentTags(): Promise<Array<string>> {
+    const {data} = await axios.get<Array<string>>(`${this.apiBase}/torrents/tags`, {
+      headers: await this.getRequestHeaders(),
+      timeout: 5000,
+    });
+    if (!Array.isArray(data) || !data.every((tag) => typeof tag === 'string')) {
+      throw new Error('Invalid qBittorrent tag list.');
+    }
+    return data;
+  }
+
   async getTorrentCategories(): Promise<Record<string, QBittorrentCategory>> {
     return axios
       .get<Record<string, QBittorrentCategory>>(`${this.apiBase}/torrents/categories`, {

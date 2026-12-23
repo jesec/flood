@@ -360,6 +360,10 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }
 
+  async getTags(): Promise<Array<string>> {
+    return this.clientRequestManager.getTorrentTags();
+  }
+
   async getCategories(): Promise<Array<string>> {
     return this.clientRequestManager
       .getTorrentCategories()

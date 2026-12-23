@@ -119,6 +119,7 @@ const FloodActions = {
       SettingStore.handleSettingsFetchSuccess(state.settings);
       SettingStore.handleClientCapabilitiesFetchSuccess(state.clientCapabilities);
       SettingStore.handleClientCategoriesUpdate(state.clientCategories);
+      SettingStore.handleClientTagsUpdate(state.clientTags);
       UIStore.satisfyDependency('client-capabilities');
 
       // Send taxonomy update - computed by MockStateStore
