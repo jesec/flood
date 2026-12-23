@@ -14,6 +14,7 @@ import {
 } from '@client/ui';
 import {CheckmarkThick} from '@client/ui/icons';
 import FeedStore from '@client/stores/FeedStore';
+import SettingStore from '@client/stores/SettingStore';
 
 import type {AddRuleOptions} from '@shared/types/api/feed-monitor';
 
@@ -108,7 +109,7 @@ const DownloadRuleForm: FC<DownloadRuleFormProps> = ({
             label={i18n._('feeds.torrent.destination')}
             selectable="directories"
             suggested={rule.destination}
-            showBasePathToggle
+            showBasePathToggle={SettingStore.clientCapabilities?.add.basePath}
             defaultIsBasePath={rule.isBasePath}
           />
         </FormRowItem>

@@ -10,6 +10,7 @@
 - Save rules without tags.
 - Remove the old version of an edited rule only once the new one is saved.
 - Use the base path option when a rule adds torrents, and show its saved value.
+- Hide this option for clients that do not support it, like the windows to add torrents.
 
 ## Capabilities
 

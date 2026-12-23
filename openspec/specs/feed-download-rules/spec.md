@@ -45,9 +45,14 @@ When a feed item matches a rule and was not added before, Flood SHALL add its to
 
 ### Requirement: The form shows the saved options
 
-When a user edits a rule, the form SHALL show the saved options of the rule, including "Use as Base Path".
+When a user edits a rule, the form SHALL show the saved options of the rule, including "Use as Base Path". It SHALL only offer "Use as Base Path" when the torrent client supports it.
 
 #### Scenario: Base path option was saved
 
 - **WHEN** a user edits a rule saved with "Use as Base Path"
 - **THEN** the option is shown as on
+
+#### Scenario: Client without base path support
+
+- **WHEN** Flood is connected to Transmission or Deluge
+- **THEN** the form does not offer "Use as Base Path"
