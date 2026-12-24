@@ -287,7 +287,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
   }
 
   private async validateLabel(label: string): Promise<void> {
-    if (!(await this.getCapabilities()).categories) {
+    if (!(await this.getLabelPluginStatus())) {
       throw new InvalidLabelError('Deluge does not support categories. Enable the Label plugin.');
     }
 
@@ -302,7 +302,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
   }
 
   async getCategories(): Promise<Array<string>> {
-    return (await this.getCapabilities()).categories ? this.getLabels() : [];
+    return (await this.getLabelPluginStatus()) ? this.getLabels() : [];
   }
 
   async setTorrentsTrackers({hashes, trackers}: SetTorrentsTrackersOptions): Promise<void> {
@@ -547,13 +547,21 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
     return methods.includes('label.get_labels') && methods.includes('label.set_torrent');
   }
 
-  override async getCapabilities(): Promise<ClientCapabilities> {
-    const capabilities = await super.getCapabilities();
+  private getLabelPluginStatus(): Promise<boolean> {
     // Share the activity stream's concurrent lookups, but don't cache plugin state across requests.
     this.labelCheck ??= this.hasLabelPlugin().finally(() => {
       this.labelCheck = undefined;
     });
-    return (await this.labelCheck) ? {...capabilities, categories: true} : capabilities;
+    return this.labelCheck;
+  }
+
+  override async getCapabilities(): Promise<ClientCapabilities> {
+    const [capabilities, categories] = await Promise.all([
+      super.getCapabilities(),
+      // Only omit category support when the plugin state is unknown. Label operations still propagate the error.
+      this.getLabelPluginStatus().catch(() => undefined),
+    ]);
+    return categories === undefined ? capabilities : {...capabilities, categories};
   }
 
   async setClientSettings(settings: SetClientSettingsOptions): Promise<void> {

@@ -128,12 +128,33 @@ describe('Deluge labels as categories', () => {
     const {gateway, manager} = createGateway();
     expect((await gateway.getCapabilities()).categories).toBe(true);
     manager.coreGetEnabledPlugins.mockResolvedValue([]);
-    expect((await gateway.getCapabilities()).categories).toBeFalsy();
+    expect((await gateway.getCapabilities()).categories).toBe(false);
     await expect(gateway.getCategories()).resolves.toEqual([]);
     expect(manager.labelGetLabels).not.toHaveBeenCalled();
     await expect(gateway.setTorrentsCategory({hashes: ['ABC'], category: ''})).rejects.toThrow();
     expect(manager.labelSetTorrent).not.toHaveBeenCalled();
   });
+
+  it.each(['coreGetEnabledPlugins', 'daemonGetMethodList'] as const)(
+    'keeps the standard Deluge capabilities when %s fails on the initial activity stream',
+    async (method) => {
+      const {gateway, manager} = createGateway();
+      const error = new Error('Connection lost');
+      manager[method].mockRejectedValueOnce(error);
+
+      const [capabilities] = await Promise.all([
+        gateway.getCapabilities(),
+        expect(gateway.getCategories()).rejects.toBe(error),
+      ]);
+      expect(capabilities).toMatchObject({add: {url: true, magnet: true}, sequential: true});
+      expect(capabilities).not.toHaveProperty('categories');
+      expect(manager[method]).toHaveBeenCalledTimes(1);
+      expect(gateway.errorCount).toBe(1);
+
+      expect((await gateway.getCapabilities()).categories).toBe(true);
+      expect(gateway.errorCount).toBe(0);
+    },
+  );
 
   it.each(['coreGetEnabledPlugins', 'daemonGetMethodList', 'labelGetLabels', 'labelSetTorrent'] as const)(
     'reports a connection failure from %s and recovers on the next request',
