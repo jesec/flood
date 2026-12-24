@@ -135,6 +135,28 @@ describe('Deluge labels as categories', () => {
     expect(manager.labelSetTorrent).not.toHaveBeenCalled();
   });
 
+  it.each(['coreGetEnabledPlugins', 'daemonGetMethodList', 'labelGetLabels', 'labelSetTorrent'] as const)(
+    'reports a connection failure from %s and recovers on the next request',
+    async (method) => {
+      const {gateway, manager} = createGateway();
+      const onConnectionChange = vi.fn();
+      gateway.on('CLIENT_CONNECTION_STATE_CHANGE', onConnectionChange);
+      const error = new Error('Connection lost');
+      manager[method].mockRejectedValueOnce(error);
+
+      const setLabel = () => gateway.setTorrentsCategory({hashes: ['ABC'], category: 'movies'});
+      await expect(setLabel()).rejects.toBe(error);
+      expect(gateway.errorCount).toBe(1);
+      expect(gateway.retryTimer).toBeTruthy();
+      expect(onConnectionChange).toHaveBeenCalledWith(false);
+
+      await setLabel();
+      expect(gateway.errorCount).toBe(0);
+      expect(gateway.retryTimer).toBeNull();
+      expect(onConnectionChange.mock.calls).toEqual([[false], [true]]);
+    },
+  );
+
   it('sets or clears a single label for every selected torrent', async () => {
     const {gateway, manager} = createGateway();
     await gateway.setTorrentsCategory({hashes: ['ABC', 'DEF'], category: 'unused'});
