@@ -52,7 +52,7 @@ const clientRoutes = async (fastify: FastifyInstance) => {
     },
     async (req): Promise<ClientCapabilities> => {
       const authedContext = getRequiredAuthContext(req);
-      return authedContext.services.clientGatewayService.getCapabilities(true);
+      return authedContext.services.clientGatewayService.getCapabilities();
     },
   );
 

@@ -40,12 +40,6 @@ type ClientGatewayServiceEvents = {
   PROCESS_TORRENT: (torrentProperties: TorrentProperties) => void;
 };
 
-export interface AddTorrentTagOptions {
-  allowCreateLabel?: boolean;
-  bestEffort?: boolean;
-  onTagError?: (error: unknown) => void;
-}
-
 export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceEvents> {
   errorCount: number;
   retryTimer?: NodeJS.Timeout | null;
@@ -56,7 +50,7 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
    * @param options - An object of options...
    * @return - Resolves with an array of hashes of added torrents or rejects with error.
    */
-  addTorrentsByFile(options: Required<AddTorrentByFileOptions>, tagOptions?: AddTorrentTagOptions): Promise<string[]>;
+  addTorrentsByFile(options: Required<AddTorrentByFileOptions>): Promise<string[]>;
 
   /**
    * Adds torrents by URL
@@ -64,7 +58,7 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
    * @param options - An object of options...
    * @return - Resolves with an array of hashes of added torrents or rejects with error.
    */
-  addTorrentsByURL(options: Required<AddTorrentByURLOptions>, tagOptions?: AddTorrentTagOptions): Promise<string[]>;
+  addTorrentsByURL(options: Required<AddTorrentByURLOptions>): Promise<string[]>;
 
   /**
    * Checks torrents
@@ -152,7 +146,7 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
    * @param options - An object of options...
    * @return - Rejects with error.
    */
-  setTorrentsTags(options: SetTorrentsTagsOptions, allowCreateLabel?: boolean): Promise<void>;
+  setTorrentsTags(options: SetTorrentsTagsOptions): Promise<void>;
 
   /**
    * Sets category of torrents
@@ -235,10 +229,9 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
   /**
    * Gets the capabilities of the connected client instance
    *
-   * @param refresh Recheck capabilities that can change while the client is connected.
    * @return - Resolves with ClientCapabilities or rejects with error.
    */
-  getCapabilities(refresh?: boolean): Promise<ClientCapabilities>;
+  getCapabilities(): Promise<ClientCapabilities>;
 
   /**
    * Gets the complete list of categories known to the client
@@ -279,7 +272,6 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
 abstract class BaseClientGatewayService extends BaseService<ClientGatewayServiceEvents> {
   errorCount = 0;
   retryTimer?: NodeJS.Timeout | null = null;
-  protected readonly hasDynamicCapabilities: boolean = false;
   private capabilitiesPromise: Promise<ClientCapabilities> | null = null;
 
   destroyTimer() {
@@ -330,10 +322,7 @@ abstract class BaseClientGatewayService extends BaseService<ClientGatewayService
     throw error;
   };
 
-  async getCapabilities(refresh = false): Promise<ClientCapabilities> {
-    if (refresh && this.hasDynamicCapabilities) {
-      this.capabilitiesPromise = null;
-    }
+  async getCapabilities(): Promise<ClientCapabilities> {
     this.capabilitiesPromise ??= this.resolveCapabilities().catch((error: unknown) => {
       this.capabilitiesPromise = null;
       throw error;

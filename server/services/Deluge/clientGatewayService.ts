@@ -1,6 +1,7 @@
 import {homedir} from 'node:os';
 import path from 'node:path';
 
+import createError from '@fastify/error';
 import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
@@ -31,23 +32,20 @@ import {TorrentContentPriority} from '@shared/types/TorrentContent';
 import type {TorrentPeer} from '@shared/types/TorrentPeer';
 import type {TorrentTracker} from '@shared/types/TorrentTracker';
 import type {TransferSummary} from '@shared/types/TransferData';
-import {normalizeDelugeLabel} from '@shared/util/delugeLabel';
 
 import {fetchUrls} from '../../util/fetchUtil';
 import {hasCompleteFiles} from '../../util/torrentFileUtil';
-import BaseClientGatewayService, {type AddTorrentTagOptions, type ClientGatewayService} from '../clientGatewayService';
+import BaseClientGatewayService, {type ClientGatewayService} from '../clientGatewayService';
 import {delugeCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
 import {DelugeCoreTorrentFilePriority} from './types/DelugeCoreMethods';
 import {getTorrentStatusFromStatuses, processTorrentTracker} from './util/torrentPropertiesUtil';
 
-const labelMethods = ['label.get_labels', 'label.add', 'label.set_torrent'];
-
-export class DelugeLabelError extends Error {}
+const InvalidLabelError = createError('DELUGE_INVALID_LABEL', '%s', 400);
 
 class DelugeClientGatewayService extends BaseClientGatewayService implements ClientGatewayService {
-  protected readonly hasDynamicCapabilities = true;
   private clientRequestManager: ClientRequestManager;
+  private labelCheck?: Promise<boolean>;
 
   constructor(user: UserInDatabase, clientRequestManager: ClientRequestManager) {
     super(user);
@@ -59,103 +57,34 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
     return new DelugeClientGatewayService(user, clientRequestManager);
   }
 
-  /** Fetch the daemon's full native label list, including labels assigned to no torrents. */
-  async getTags(refresh = false): Promise<string[] | null> {
-    if (!(await this.getCapabilities(refresh)).tags) {
-      return null;
-    }
-
-    return this.clientRequestManager.labelGetLabels();
-  }
-
-  /** Check the live plugin state before a write, even if the browser still has an older list. */
-  private async getLabelsForUpdate(): Promise<string[]> {
-    const labels = await this.getTags(true);
-    if (labels == null) {
-      throw new Error('Deluge does not support tags.');
-    }
-
-    return labels;
-  }
-
-  /**
-   * Resolve a label before adding torrents. An unavailable plugin or inventory
-   * must not prevent adding the torrents.
-   */
-  private async prepareAddLabel(tags: string[], options: AddTorrentTagOptions): Promise<string | undefined> {
-    if (!tags.length) {
-      return;
-    }
-
-    let labels: string[];
-    try {
-      labels = await this.getLabelsForUpdate();
-    } catch (error) {
-      options.onTagError?.(error);
-      return;
-    }
-
-    try {
-      return await this.prepareLabel(tags, labels, options.allowCreateLabel);
-    } catch (error) {
-      if (!options.bestEffort) {
-        throw error;
-      }
-      console.warn('Deluge: skipping the saved label on a torrent addition', error);
-    }
-  }
-
-  /** Validate the requested label and create a missing label only with permission. */
-  private async prepareLabel(tags: string[], labels: string[], allowCreate = false): Promise<string> {
-    const label = normalizeDelugeLabel(tags);
-    if (label === null) {
-      throw new DelugeLabelError(
-        'Deluge supports one label containing only letters, numbers, underscores, hyphens or periods.',
-      );
-    }
-
-    if (label && !labels.includes(label)) {
-      if (!allowCreate) {
-        throw new DelugeLabelError(`Deluge label "${label}" does not exist. Confirm creation and retry.`);
-      }
-      try {
-        await this.clientRequestManager.labelAdd(label);
-      } catch (error) {
-        // Another client may have created the label since the list was fetched.
-        const currentLabels = await this.clientRequestManager.labelGetLabels().catch((): string[] => []);
-        if (!currentLabels.includes(label)) {
-          throw error;
-        }
-      }
-    }
-
-    return label;
-  }
-
-  /** Report label failures separately so a successfully added torrent keeps its result. */
-  private async labelAddedTorrents(hashes: string[], label: string | undefined, options: AddTorrentTagOptions) {
-    if (label === undefined) {
-      return;
-    }
-
-    for (const hash of hashes.filter(Boolean)) {
+  private async labelAddedTorrent(hash: string, label: string): Promise<string> {
+    if (hash && label) {
       try {
         await this.clientRequestManager.labelSetTorrent(hash, label);
       } catch (error) {
-        if (options.onTagError) {
-          options.onTagError(error);
-        } else {
-          console.warn('Deluge: torrent added but label assignment failed', hash, error);
-        }
+        // The torrent is already in Deluge, so don't report the addition as failed.
+        console.warn('Deluge: torrent added but label assignment failed', hash, error);
       }
     }
+    return hash;
   }
 
-  async addTorrentsByFile(
-    {files, destination, tags, isCompleted, isInitialSeeding, isSequential, start}: Required<AddTorrentByFileOptions>,
-    tagOptions: AddTorrentTagOptions = {},
-  ): Promise<string[]> {
-    const label = await this.prepareAddLabel(tags, tagOptions);
+  async addTorrentsByFile(options: Required<AddTorrentByFileOptions>): Promise<string[]> {
+    if (options.category) {
+      await this.validateLabel(options.category);
+    }
+    return this.addFiles(options);
+  }
+
+  private async addFiles({
+    files,
+    category,
+    destination,
+    isCompleted,
+    isInitialSeeding,
+    isSequential,
+    start,
+  }: Required<AddTorrentByFileOptions>): Promise<string[]> {
     const seedModes = await Promise.all(
       files.map(async (file) => isCompleted && (await hasCompleteFiles(Buffer.from(file, 'base64'), destination))),
     );
@@ -170,11 +99,10 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
             super_seeding: isInitialSeeding,
             seed_mode: seedModes[index],
           })
-          .then(this.processClientRequestSuccess, this.processClientRequestError),
+          .then(this.processClientRequestSuccess, this.processClientRequestError)
+          .then((hash) => this.labelAddedTorrent(hash, category)),
       ),
     );
-
-    await this.labelAddedTorrents(result, label, tagOptions);
 
     if (isCompleted) {
       // In seed mode, Deluge puts torrents with missing files in error instead of downloading them. Check these.
@@ -186,28 +114,28 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
     return result.map((hash) => hash.toUpperCase());
   }
 
-  async addTorrentsByURL(
-    {
-      urls: inputUrls,
-      cookies,
-      destination,
-      tags,
-      category,
-      isBasePath,
-      isCompleted,
-      isInitialSeeding,
-      isSequential,
-      start,
-    }: Required<AddTorrentByURLOptions>,
-    tagOptions: AddTorrentTagOptions = {},
-  ): Promise<string[]> {
+  async addTorrentsByURL({
+    urls: inputUrls,
+    cookies,
+    destination,
+    tags,
+    category,
+    isBasePath,
+    isCompleted,
+    isInitialSeeding,
+    isSequential,
+    start,
+  }: Required<AddTorrentByURLOptions>): Promise<string[]> {
+    if (category) {
+      await this.validateLabel(category);
+    }
+
     const {files, urls} = await fetchUrls(inputUrls, cookies);
 
     if (!files[0] && !urls[0]) {
       throw new Error();
     }
 
-    const label = await this.prepareAddLabel(tags, tagOptions);
     const result: string[] = [];
 
     if (urls[0]) {
@@ -221,27 +149,27 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
                 sequential_download: isSequential,
                 super_seeding: isInitialSeeding,
               })
-              .then(this.processClientRequestSuccess, this.processClientRequestError),
+              .then(this.processClientRequestSuccess, this.processClientRequestError)
+              .then((hash) => this.labelAddedTorrent(hash, category)),
           ),
         )),
       );
-      await this.labelAddedTorrents(result, label, tagOptions);
     }
 
     if (files[0]) {
-      const addedFiles = await this.addTorrentsByFile({
-        files: files.map((file) => file.toString('base64')),
-        destination,
-        tags: [],
-        category,
-        isBasePath,
-        isCompleted,
-        isInitialSeeding,
-        isSequential,
-        start,
-      });
-      await this.labelAddedTorrents(addedFiles, label, tagOptions);
-      result.push(...addedFiles);
+      result.push(
+        ...(await this.addFiles({
+          files: files.map((file) => file.toString('base64')),
+          destination,
+          tags,
+          category,
+          isBasePath,
+          isCompleted,
+          isInitialSeeding,
+          isSequential,
+          start,
+        })),
+      );
     }
 
     return result;
@@ -342,23 +270,27 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }
 
-  async setTorrentsTags({hashes, tags}: SetTorrentsTagsOptions, allowCreateLabel = false): Promise<void> {
-    let label = '';
-    if (tags.length) {
-      label = await this.prepareLabel(tags, await this.getLabelsForUpdate(), allowCreateLabel);
-    } else if (!(await this.getCapabilities(true)).tags) {
-      throw new Error('Deluge does not support tags.');
-    }
-
-    await Promise.all(hashes.map((hash) => this.clientRequestManager.labelSetTorrent(hash, label)));
+  async setTorrentsTags(_options: SetTorrentsTagsOptions): Promise<void> {
+    throw new Error('Deluge does not support tags.');
   }
 
-  async setTorrentsCategory(_options: SetTorrentsCategoryOptions): Promise<void> {
-    throw new Error('Deluge does not support categories.');
+  private async validateLabel(label: string): Promise<void> {
+    if (!(await this.getCapabilities()).categories) {
+      throw new InvalidLabelError('Deluge does not support categories. Enable the Label plugin.');
+    }
+
+    if (label !== '' && !(await this.clientRequestManager.labelGetLabels()).includes(label)) {
+      throw new InvalidLabelError(`Deluge label "${label}" does not exist.`);
+    }
+  }
+
+  async setTorrentsCategory({hashes, category}: SetTorrentsCategoryOptions): Promise<void> {
+    await this.validateLabel(category);
+    await Promise.all(hashes.map((hash) => this.clientRequestManager.labelSetTorrent(hash, category)));
   }
 
   async getCategories(): Promise<Array<string>> {
-    return [];
+    return (await this.getCapabilities()).categories ? this.clientRequestManager.labelGetLabels() : [];
   }
 
   async setTorrentsTrackers({hashes, trackers}: SetTorrentsTrackersOptions): Promise<void> {
@@ -424,7 +356,6 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
         'download_payload_rate',
         'eta',
         'finished_time',
-        // Deluge omits unregistered plugin fields from the status response.
         'label',
         'message',
         'name',
@@ -460,7 +391,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
 
               const torrentProperties: TorrentProperties = {
                 bytesDone: status.total_done,
-                category: '',
+                category: status.label ?? '',
                 comment: status.comment,
                 dateActive:
                   status.download_payload_rate > 0 || status.upload_payload_rate > 0 ? -1 : status.active_time,
@@ -488,7 +419,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
                 sizeBytes: status.total_size,
                 selectedSizeBytes: status.total_size,
                 status: getTorrentStatusFromStatuses(status),
-                tags: status.label ? [status.label] : [],
+                tags: [],
                 trackerURIs: [status.tracker_host],
                 upRate: status.upload_payload_rate,
                 upTotal: status.total_payload_upload,
@@ -587,14 +518,31 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
   }
 
   protected async resolveCapabilities(): Promise<ClientCapabilities> {
-    const methods = await this.clientRequestManager.daemonGetMethodList().catch((): string[] => []);
-    if (!labelMethods.every((method) => methods.includes(method))) {
-      return delugeCapabilities;
-    }
+    return delugeCapabilities;
+  }
 
-    // Deluge can keep plugin methods registered after the plugin is disabled.
-    const plugins = await this.clientRequestManager.coreGetEnabledPlugins().catch((): string[] => []);
-    return {...delugeCapabilities, tags: plugins.includes('Label')};
+  private async hasLabelPlugin(): Promise<boolean> {
+    try {
+      // Deluge can keep RPC methods registered after disabling a plugin.
+      const plugins = await this.clientRequestManager.coreGetEnabledPlugins();
+      if (!plugins.includes('Label')) {
+        return false;
+      }
+      const methods = await this.clientRequestManager.daemonGetMethodList();
+      return methods.includes('label.get_labels') && methods.includes('label.set_torrent');
+    } catch {
+      // A failed plugin lookup should not disable the rest of the client.
+      return false;
+    }
+  }
+
+  override async getCapabilities(): Promise<ClientCapabilities> {
+    const capabilities = await super.getCapabilities();
+    // Share the activity stream's concurrent lookups, but don't cache plugin state across requests.
+    this.labelCheck ??= this.hasLabelPlugin().finally(() => {
+      this.labelCheck = undefined;
+    });
+    return (await this.labelCheck) ? {...capabilities, categories: true} : capabilities;
   }
 
   async setClientSettings(settings: SetClientSettingsOptions): Promise<void> {

@@ -70,9 +70,10 @@ export default async (req: FastifyRequest, reply: FastifyReply) => {
     () => undefined,
   );
 
-  // Refresh dynamic capabilities first so getTags uses the same plugin state for this snapshot.
+  // Client capabilities, cached on the gateway until the connection is re-established,
+  // together with the complete category and tag lists fetched once per connection.
   const [clientCapabilities, clientCategories, clientTags] = await Promise.all([
-    serviceInstances.clientGatewayService.getCapabilities(true).catch((error): null => {
+    serviceInstances.clientGatewayService.getCapabilities().catch((error): null => {
       console.error(error);
       return null;
     }),

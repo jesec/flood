@@ -85,3 +85,93 @@ describe('addTorrentsByFile', () => {
     await expect(addTorrents([createTorrent('complete')], false)).resolves.toEqual({seedModes: [false], checked: []});
   });
 });
+
+describe('Deluge labels as categories', () => {
+  const createGateway = () => {
+    const manager = {
+      coreGetEnabledPlugins: vi.fn().mockResolvedValue(['Label']),
+      daemonGetMethodList: vi.fn().mockResolvedValue(['label.get_labels', 'label.set_torrent']),
+      labelGetLabels: vi.fn().mockResolvedValue(['movies', 'unused']),
+      labelSetTorrent: vi.fn().mockResolvedValue(undefined),
+      coreGetTorrentsStatus: vi.fn().mockResolvedValue({abc: {label: 'movies'}, def: {}}),
+      coreAddTorrentFile: vi.fn().mockResolvedValue('abc'),
+      coreAddTorrentMagnet: vi.fn().mockResolvedValue('def'),
+    };
+    const gateway = new DelugeClientGatewayService({} as UserInDatabase, manager as unknown as ClientRequestManager);
+    return {gateway, manager};
+  };
+
+  const options = {
+    destination,
+    tags: [],
+    category: 'movies',
+    isBasePath: false,
+    isCompleted: false,
+    isInitialSeeding: false,
+    isSequential: false,
+    start: false,
+  };
+
+  it('exposes all configured labels and maps torrent labels to categories only', async () => {
+    const {gateway, manager} = createGateway();
+    const [capabilities, categories] = await Promise.all([gateway.getCapabilities(), gateway.getCategories()]);
+    expect(capabilities).toMatchObject({categories: true, tags: false});
+    expect(categories).toEqual(['movies', 'unused']);
+    expect(manager.coreGetEnabledPlugins).toHaveBeenCalledTimes(1);
+    const {torrents} = await gateway.fetchTorrentList();
+    expect(manager.coreGetTorrentsStatus).toHaveBeenCalledWith(expect.arrayContaining(['label']));
+    expect(torrents.ABC).toMatchObject({category: 'movies', tags: []});
+    expect(torrents.DEF).toMatchObject({category: '', tags: []});
+  });
+
+  it('ignores stale RPC methods when the Label plugin is disabled', async () => {
+    const {gateway, manager} = createGateway();
+    expect((await gateway.getCapabilities()).categories).toBe(true);
+    manager.coreGetEnabledPlugins.mockResolvedValue([]);
+    expect((await gateway.getCapabilities()).categories).toBeFalsy();
+    await expect(gateway.getCategories()).resolves.toEqual([]);
+    expect(manager.labelGetLabels).not.toHaveBeenCalled();
+    await expect(gateway.setTorrentsCategory({hashes: ['ABC'], category: ''})).rejects.toThrow();
+    expect(manager.labelSetTorrent).not.toHaveBeenCalled();
+  });
+
+  it('sets or clears a single label for every selected torrent', async () => {
+    const {gateway, manager} = createGateway();
+    await gateway.setTorrentsCategory({hashes: ['ABC', 'DEF'], category: 'unused'});
+    await gateway.setTorrentsCategory({hashes: ['ABC'], category: ''});
+    expect(manager.labelGetLabels).toHaveBeenCalledTimes(1);
+    expect(manager.labelSetTorrent.mock.calls).toEqual([
+      ['ABC', 'unused'],
+      ['DEF', 'unused'],
+      ['ABC', ''],
+    ]);
+  });
+
+  it('rejects a removed label before changing or adding any torrent', async () => {
+    const {gateway, manager} = createGateway();
+    await gateway.getCategories();
+    manager.labelGetLabels.mockResolvedValue(['unused']);
+    await expect(gateway.setTorrentsCategory({hashes: ['ABC'], category: 'movies'})).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    await expect(gateway.addTorrentsByFile({...options, files: ['file']})).rejects.toThrow('does not exist');
+    await expect(
+      gateway.addTorrentsByURL({...options, urls: ['magnet:?xt=urn:btih:abc'], cookies: {}}),
+    ).rejects.toThrow('does not exist');
+    expect(manager.coreAddTorrentFile).not.toHaveBeenCalled();
+    expect(manager.coreAddTorrentMagnet).not.toHaveBeenCalled();
+    expect(manager.labelSetTorrent).not.toHaveBeenCalled();
+  });
+
+  it('labels both magnets and torrent files added together', async () => {
+    const {gateway, manager} = createGateway();
+    const file = path.join(destination, 'test.torrent');
+    fs.writeFileSync(file, createTorrent('test'), 'base64');
+    await gateway.addTorrentsByURL({...options, urls: ['magnet:?xt=urn:btih:def', file], cookies: {}});
+    expect(manager.labelGetLabels).toHaveBeenCalledTimes(1);
+    expect(manager.labelSetTorrent.mock.calls).toEqual([
+      ['def', 'movies'],
+      ['abc', 'movies'],
+    ]);
+  });
+});

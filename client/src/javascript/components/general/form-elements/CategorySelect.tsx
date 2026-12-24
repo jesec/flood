@@ -17,6 +17,7 @@ interface CategorySelectProps {
 
 const CategorySelect: FC<CategorySelectProps> = ({defaultValue = '', placeholder, id = 'category', label}) => {
   const {i18n} = useLingui();
+  const existingOnly = SettingStore.clientCapabilities?.client === 'Deluge';
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [selectedCategory, setSelectedCategory] = useState<string>(defaultValue);
   const formRowRef = useRef<HTMLDivElement>(null);
@@ -68,6 +69,8 @@ const CategorySelect: FC<CategorySelectProps> = ({defaultValue = '', placeholder
           addonPlacement="after"
           defaultValue={defaultValue}
           label={label}
+          readOnly={existingOnly}
+          onClick={existingOnly ? () => setIsOpen(!isOpen) : undefined}
           onChange={() => {
             if (textboxRef.current != null) {
               setSelectedCategory(textboxRef.current.value);

@@ -5,7 +5,6 @@ import {useLingui} from '@lingui/react';
 import {css} from '@client/styled-system/css';
 import ConfigStore from '@client/stores/ConfigStore';
 import {Form, FormHandle, FormRow} from '@client/ui';
-import {parseTorrentTags} from '@client/util/confirmTorrentTags';
 import {saveAddTorrentsUserPreferences} from '@client/util/userPreferences';
 import SettingStore from '@client/stores/SettingStore';
 import TorrentActions from '@client/actions/TorrentActions';
@@ -82,23 +81,21 @@ const AddTorrentsByURL: FC = observer(() => {
         label={i18n._('torrents.add.cookies.label')}
         placeholder={i18n._('torrents.add.cookies.input.placeholder')}
       />
-      {capabilities?.tags && (
-        <FormRow>
-          <TagSelect
-            id="tags"
-            label={i18n._('torrents.add.tags')}
-            onTagSelected={(tags) => {
-              if (textboxRef.current != null) {
-                const suggestedPath = SettingStore.floodSettings.torrentDestinations?.[tags[0]];
-                if (typeof suggestedPath === 'string' && textboxRef.current != null) {
-                  textboxRef.current.value = suggestedPath;
-                  textboxRef.current.dispatchEvent(new Event('input', {bubbles: true}));
-                }
+      <FormRow>
+        <TagSelect
+          id="tags"
+          label={i18n._('torrents.add.tags')}
+          onTagSelected={(tags) => {
+            if (textboxRef.current != null) {
+              const suggestedPath = SettingStore.floodSettings.torrentDestinations?.[tags[0]];
+              if (typeof suggestedPath === 'string' && textboxRef.current != null) {
+                textboxRef.current.value = suggestedPath;
+                textboxRef.current.dispatchEvent(new Event('input', {bubbles: true}));
               }
-            }}
-          />
-        </FormRow>
-      )}
+            }
+          }}
+        />
+      </FormRow>
       {capabilities?.categories && (
         <FormRow>
           <CategorySelect id="category" label={i18n._('torrents.add.category')} />
@@ -139,7 +136,7 @@ const AddTorrentsByURL: FC = observer(() => {
               }
             : undefined;
 
-          const tags = parseTorrentTags(formData.tags);
+          const tags = formData.tags != null ? formData.tags.split(',').filter((tag) => tag.length > 0) : undefined;
           const category = formData.category ?? '';
 
           TorrentActions.addTorrentsByUrls({
@@ -152,19 +149,15 @@ const AddTorrentsByURL: FC = observer(() => {
             start: formData.start,
             tags,
             category,
-          }).then((submitted) => {
-            if (submitted === false) {
-              setIsAddingTorrents(false);
-              return;
-            }
+          }).then(() => {
             UIStore.setActiveModal(null);
+          });
 
-            saveAddTorrentsUserPreferences({
-              start: formData.start,
-              destination: formData.destination,
-              tags,
-              tab: 'by-url',
-            });
+          saveAddTorrentsUserPreferences({
+            start: formData.start,
+            destination: formData.destination,
+            tags,
+            tab: 'by-url',
           });
         }}
         isAddingTorrents={isAddingTorrents}

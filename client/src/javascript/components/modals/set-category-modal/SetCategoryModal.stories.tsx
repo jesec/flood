@@ -4,6 +4,7 @@ import {useEffect} from 'react';
 import {expect, userEvent, waitFor, within} from 'storybook/test';
 
 import FloodActions from '@client/actions/FloodActions';
+import AsyncIntlProvider from '@client/i18n/languages';
 import MockStateStore from '@client/storybook-mocks/MockStateStore';
 import {MOCK_CLIENT_CAPABILITIES} from '@client/storybook-mocks/_fixtures';
 import SettingStore from '@client/stores/SettingStore';
@@ -28,7 +29,11 @@ const SetCategoryModalHarness = observer(() => {
     return <div>Loading torrents</div>;
   }
 
-  return <SetCategoryModal />;
+  return (
+    <AsyncIntlProvider>
+      <SetCategoryModal />
+    </AsyncIntlProvider>
+  );
 });
 
 const meta: Meta<typeof SetCategoryModalHarness> = {
@@ -41,6 +46,32 @@ const meta: Meta<typeof SetCategoryModalHarness> = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+export const Deluge: Story = {
+  loaders: [
+    async () => {
+      MockStateStore.reset();
+      MockStateStore.setState({
+        clientCapabilities: {...MOCK_CLIENT_CAPABILITIES, client: 'Deluge', categories: true, tags: false},
+        clientCategories: ['unused'],
+      });
+      FloodActions.startActivityStream();
+      UIStore.setActiveModal({id: 'set-category'});
+    },
+  ],
+  play: async ({canvas, canvasElement, userEvent}) => {
+    const input = await canvas.findByPlaceholderText('Select a label');
+    await expect(input).toHaveAttribute('readonly');
+    await userEvent.click(input);
+    const menu = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await menu.findByText('unused'));
+    await expect(input).toHaveValue('unused');
+    await userEvent.click(input);
+    await userEvent.click(await menu.findByText('No Label'));
+    await expect(input).toHaveValue('');
+    await expect(canvas.getByRole('button', {name: 'Set Label'})).toBeInTheDocument();
+  },
+};
 
 export const QBittorrent: Story = {
   loaders: [
@@ -60,6 +91,7 @@ export const QBittorrent: Story = {
     const firstHash = Object.keys(TorrentStore.torrents)[0];
 
     const input = canvas.getByPlaceholderText('Enter a category') as HTMLInputElement;
+    expect(input).not.toHaveAttribute('readonly');
     const addon = input.parentElement?.querySelector('[role="button"]') as HTMLElement;
     await userEvent.click(addon);
 

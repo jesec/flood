@@ -2,33 +2,33 @@ import classnames from 'classnames';
 import {FC, ReactElement, ReactNode, useEffect, useRef, useState} from 'react';
 import {sort} from 'fast-sort';
 import {observer} from 'mobx-react-lite';
-import {Trans, useLingui} from '@lingui/react';
+import {Trans} from '@lingui/react';
 import {useKeyPressEvent} from 'react-use';
 
 import {ContextMenu, FormElementAddon, FormRowItem, Portal, SelectItem, Textbox} from '@client/ui';
 import {Chevron} from '@client/ui/icons';
-import {dispatchChangeEvent} from '@client/ui/components/util/forms';
-
 import SettingStore from '@client/stores/SettingStore';
 import TorrentFilterStore from '@client/stores/TorrentFilterStore';
 
 import type {TorrentProperties} from '@shared/types/Torrent';
-import {normalizeDelugeLabel} from '@shared/util/delugeLabel';
 
 interface TagSelectProps {
   id?: string;
   label?: ReactNode;
   defaultValue?: TorrentProperties['tags'];
   placeholder?: string;
-  readOnly?: boolean;
   onTagSelected?: (tags: TorrentProperties['tags']) => void;
 }
 
-const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', label, onTagSelected, readOnly}) => {
-  const {i18n} = useLingui();
+const TagSelect: FC<TagSelectProps> = ({
+  defaultValue,
+  placeholder,
+  id = 'tags',
+  label,
+  onTagSelected,
+}: TagSelectProps) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
-  const singleLabel = SettingStore.clientCapabilities?.tagLimit === 1;
-  const [selectedTags, setSelectedTags] = useState<string[]>(defaultValue ?? []);
+  const [selectedTags, setSelectedTags] = useState<Array<string>>(defaultValue ?? []);
   const formRowRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const textboxRef = useRef<HTMLInputElement>(null);
@@ -57,15 +57,13 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
   }, []);
 
   useEffect(() => {
-    const value = selectedTags.join();
-    if (textboxRef.current != null && textboxRef.current.value !== value) {
-      textboxRef.current.value = value;
-      dispatchChangeEvent(textboxRef.current);
+    if (textboxRef.current != null) {
+      textboxRef.current.value = selectedTags.join();
     }
     if (onTagSelected) {
-      onTagSelected(singleLabel && normalizeDelugeLabel(selectedTags) === null ? [] : selectedTags);
+      onTagSelected(selectedTags);
     }
-  }, [selectedTags, onTagSelected, singleLabel]);
+  }, [selectedTags, onTagSelected]);
 
   return (
     <FormRowItem ref={formRowRef}>
@@ -76,14 +74,8 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
           addonPlacement="after"
           defaultValue={defaultValue}
           label={label}
-          readOnly={readOnly}
           onChange={() => {
             if (textboxRef.current != null) {
-              if (singleLabel) {
-                const value = textboxRef.current.value.toLowerCase();
-                setSelectedTags(value ? [value] : []);
-                return;
-              }
               let selectedTagsArray = textboxRef.current.value
                 .split(',')
                 .map((tag) => tag.trim())
@@ -103,22 +95,19 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
           placeholder={placeholder}
           ref={textboxRef}
         >
-          {!readOnly && (
-            <FormElementAddon
-              ariaLabel={i18n._('torrents.tags.choose')}
-              onClick={() => {
-                setIsOpen(!isOpen);
-              }}
-              className="select__indicator"
-            >
-              <Chevron />
-            </FormElementAddon>
-          )}
+          <FormElementAddon
+            onClick={() => {
+              setIsOpen(!isOpen);
+            }}
+            className="select__indicator"
+          >
+            <Chevron />
+          </FormElementAddon>
           <Portal>
             <ContextMenu
-              isIn={isOpen && !readOnly}
+              isIn={isOpen}
               onClick={(event) => {
-                if (!singleLabel && SettingStore.floodSettings.UITagSelectorMode !== 'single') {
+                if (SettingStore.floodSettings.UITagSelectorMode !== 'single') {
                   event.nativeEvent.stopImmediatePropagation();
                 }
               }}
@@ -126,25 +115,12 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
               ref={menuRef}
               triggerRef={textboxRef}
             >
-              {singleLabel && (
-                <SelectItem
-                  id="deluge:clear-label"
-                  key="deluge-clear-label"
-                  isSelected={selectedTags.length === 0}
-                  onClick={() => {
-                    setSelectedTags([]);
-                    setIsOpen(false);
-                  }}
-                >
-                  <Trans id="filter.untagged" />
-                </SelectItem>
-              )}
               {[
                 ...new Set([
-                  ...(singleLabel ? [] : ['untagged']),
+                  'untagged',
                   ...sort([
                     ...(SettingStore.clientTags ?? []),
-                    ...Object.keys(TorrentFilterStore.taxonomy.tagCounts).filter((tag) => tag !== 'untagged'),
+                    ...Object.keys(TorrentFilterStore.taxonomy.tagCounts),
                   ]).asc(),
                   ...selectedTags,
                 ]),
@@ -159,10 +135,7 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
                     key={tag}
                     isSelected={selectedTags.includes(tag)}
                     onClick={() => {
-                      if (singleLabel) {
-                        setSelectedTags([tag]);
-                        setIsOpen(false);
-                      } else if (tag === 'untagged') {
+                      if (tag === 'untagged') {
                         setSelectedTags([]);
                       } else if (selectedTags.includes(tag)) {
                         setSelectedTags(selectedTags.filter((key) => key !== tag && key !== ''));
@@ -171,7 +144,7 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
                       }
                     }}
                   >
-                    {!singleLabel && tag === 'untagged' ? <Trans id="filter.untagged" /> : tag}
+                    {tag === 'untagged' ? <Trans id="filter.untagged" /> : tag}
                   </SelectItem>,
                 );
                 return accumulator;

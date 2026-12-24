@@ -6,8 +6,6 @@ import {useNavigate, useSearchParams} from 'react-router';
 import {css} from '@client/styled-system/css';
 
 import AuthActions from '@client/actions/AuthActions';
-import ClientActions from '@client/actions/ClientActions';
-import SettingStore from '@client/stores/SettingStore';
 import AuthStore from '@client/stores/AuthStore';
 import ConfigStore from '@client/stores/ConfigStore';
 import ClientStatusStore from '@client/stores/ClientStatusStore';
@@ -44,16 +42,6 @@ const AppWrapper: FC<AppWrapperProps> = observer(({children, className}: AppWrap
         navigate('/login', {replace: true});
       },
     );
-  });
-
-  useEffectOnce(() => {
-    const refreshDelugeCapabilities = () => {
-      if (AuthStore.isAuthenticated && SettingStore.clientCapabilities?.client === 'Deluge') {
-        void ClientActions.fetchCapabilities();
-      }
-    };
-    window.addEventListener('focus', refreshDelugeCapabilities);
-    return () => window.removeEventListener('focus', refreshDelugeCapabilities);
   });
 
   if (searchParams.has('action')) {

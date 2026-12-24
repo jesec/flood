@@ -3,13 +3,10 @@ import {Trans, useLingui} from '@lingui/react';
 
 import {Button, Form, FormHandle, FormError, FormRow, FormRowItem} from '@client/ui';
 import FeedActions from '@client/actions/FeedActions';
-import SettingStore from '@client/stores/SettingStore';
-import {isKnownDelugeLabel, parseTorrentTags} from '@client/util/confirmTorrentTags';
 import {isNotEmpty, isRegExValid} from '@client/util/validators';
 
 import type {AddRuleOptions} from '@shared/types/api/feed-monitor';
 import type {Rule} from '@shared/types/Feed';
-import {normalizeDelugeLabel} from '@shared/util/delugeLabel';
 
 import DownloadRuleForm from './DownloadRuleForm';
 import ModalFormSectionHeader from '../ModalFormSectionHeader';
@@ -26,19 +23,6 @@ const initialRule: AddRuleOptions = {
 };
 
 const validatedFields = {
-  tags: {
-    isValid: (value: string | undefined) => {
-      const capabilities = SettingStore.clientCapabilities;
-      if (!value || !capabilities?.tags || capabilities.tagLimit !== 1) {
-        return true;
-      }
-
-      // Unattended downloads cannot prompt for permission to create a label.
-      const label = normalizeDelugeLabel(parseTorrentTags(value));
-      return label != null && isKnownDelugeLabel(label);
-    },
-    error: 'feeds.validation.deluge.label',
-  },
   destination: {
     isValid: isNotEmpty,
     error: 'feeds.validation.must.specify.destination',
@@ -160,9 +144,7 @@ const DownloadRulesTab: FC = () => {
             match: formData.match ?? initialRule.match,
             exclude: formData.exclude ?? initialRule.exclude,
             destination: formData.destination ?? initialRule.destination,
-            tags: SettingStore.clientCapabilities?.tags
-              ? parseTorrentTags(formData.tags)
-              : (currentRule?.tags ?? initialRule.tags),
+            tags: formData.tags?.split(',') ?? initialRule.tags,
             startOnLoad: formData.startOnLoad ?? initialRule.startOnLoad,
             isBasePath: formData.isBasePath ?? false,
           }).then(

@@ -275,32 +275,10 @@ class ClientRequestManager {
     ]);
   }
 
-  /**
-   * Retrieve all configured native labels, including unused labels.
-   *
-   * @return List of native label names.
-   */
   async labelGetLabels(): Promise<string[]> {
     return this.methodCall(['label.get_labels', [], {}]) as Promise<string[]>;
   }
 
-  /**
-   * Create a native Deluge label.
-   *
-   * @param label Label name.
-   * @return Promise that resolves when the label is created.
-   */
-  async labelAdd(label: string): Promise<void> {
-    await this.methodCall(['label.add', [label], {}]);
-  }
-
-  /**
-   * Assign or clear a native label on a torrent.
-   *
-   * @param hash Torrent hash.
-   * @param label Label name, or an empty string to clear it.
-   * @return Promise that resolves when the label is assigned.
-   */
   async labelSetTorrent(hash: string, label: string): Promise<void> {
     await this.methodCall(['label.set_torrent', [hash.toLowerCase(), label], {}]);
   }

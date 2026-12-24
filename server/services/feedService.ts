@@ -283,21 +283,18 @@ class FeedService extends BaseService<Record<string, never>> {
                 throw new Error('Client gateway service is not available');
               }
 
-              await this.services.clientGatewayService.addTorrentsByURL(
-                {
-                  urls,
-                  cookies: {},
-                  destination,
-                  tags,
-                  category: '',
-                  start,
-                  isBasePath: false,
-                  isCompleted: false,
-                  isSequential: false,
-                  isInitialSeeding: false,
-                },
-                {bestEffort: true},
-              );
+              await this.services.clientGatewayService.addTorrentsByURL({
+                urls,
+                cookies: {},
+                destination,
+                tags,
+                category: '',
+                start,
+                isBasePath: false,
+                isCompleted: false,
+                isSequential: false,
+                isInitialSeeding: false,
+              });
 
               await Promise.all([
                 this.db.updateAsync({_id: feedID}, {$inc: {count: 1}}, {upsert: true}),

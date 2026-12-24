@@ -455,8 +455,11 @@ export const Default: Story = {
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
 
-    // The initial stream starts after the lazy-loaded overview components mount.
-    await canvas.findAllByRole('row', {}, {timeout: TEST_TIMEOUTS.veryLong});
+    // Wait for torrents to load
+    await waitFor(() => {
+      const torrents = canvas.queryAllByRole('row');
+      expect(torrents.length).toBeGreaterThan(0);
+    });
 
     // Check that action bar is visible
     const actionBar = canvas.getByRole('navigation');
