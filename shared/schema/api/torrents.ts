@@ -117,6 +117,8 @@ const torrentHashesSchema = array(string()).nonempty();
 // POST /api/torrents/start
 export const startTorrentsSchema = strictObject({
   hashes: torrentHashesSchema,
+  // Whether to ignore the queue of the client [default: false]
+  isForced: boolean().optional(),
 }).strip();
 
 // POST /api/torrents/stop

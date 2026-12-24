@@ -225,11 +225,11 @@ class ClientRequestManager {
       });
   }
 
-  async startTorrents(ids: TransmissionTorrentIDs): Promise<void> {
+  async startTorrents(ids: TransmissionTorrentIDs, isForced = false): Promise<void> {
     return axios
       .post<TransmissionRPCResponse>(
         this.rpcURL,
-        {method: 'torrent-start-now', arguments: {ids}},
+        {method: isForced ? 'torrent-start-now' : 'torrent-start', arguments: {ids}},
         {
           headers: await this.getRequestHeaders(),
         },

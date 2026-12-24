@@ -56,6 +56,7 @@ describe('client capabilities', () => {
       client: 'qBittorrent',
       tags: true,
       categories: true,
+      forceStart: true,
       initialSeeding: true,
       sequential: true,
       torrentPriority: 'queue',
@@ -94,6 +95,7 @@ describe('client capabilities', () => {
   it('declares Transmission capabilities', () => {
     expect(transmissionCapabilities).toMatchObject({
       client: 'Transmission',
+      forceStart: true,
       initialSeeding: false,
       sequential: false,
       torrentPriority: 'bandwidth',
