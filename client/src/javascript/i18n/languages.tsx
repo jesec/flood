@@ -1,5 +1,5 @@
-import {FC, ReactNode, useEffect} from 'react';
-import {i18n} from '@lingui/core';
+import {FC, ReactNode, useEffect, useState} from 'react';
+import {setupI18n} from '@lingui/core';
 import {I18nProvider} from '@lingui/react';
 import {observer} from 'mobx-react-lite';
 
@@ -14,8 +14,19 @@ import type {LocaleConfig} from '@client/util/detectLocale';
 
 const messagesCache: Partial<Record<Exclude<Language, 'auto'>, Record<string, string[]>>> = {en: EN};
 
-i18n.load('en', messagesCache.en as Record<string, string[]>);
-i18n.activate('en');
+// Deluge exposes the same category controls under its native Label terminology.
+const delugeLabels = {
+  'alert.torrent.category.update.failed': 'alert.torrent.label.update.failed',
+  'filter.category.title': 'filter.label.title',
+  'filter.uncategorized': 'filter.unlabeled',
+  'settings.ui.sidebar.filter.category': 'settings.ui.sidebar.filter.label',
+  'torrents.add.category': 'torrents.properties.label',
+  'torrents.properties.category': 'torrents.properties.label',
+  'torrents.list.context.set.category': 'torrents.set.label',
+  'torrents.set.category.button.set': 'torrents.set.label',
+  'torrents.set.category.enter.category': 'torrents.select.label',
+  'torrents.set.category.heading': 'torrents.set.label',
+};
 
 async function loadMessages(locale: Exclude<Language, 'auto'>) {
   const {messages} = await import(`./strings/${locale}.json?lingui`);
@@ -39,9 +50,12 @@ interface AsyncIntlProviderProps {
 }
 
 const AsyncIntlProvider: FC<AsyncIntlProviderProps> = observer(({children}: AsyncIntlProviderProps) => {
+  const [i18n] = useState(() => setupI18n({locale: 'en', messages: {en: EN}}));
   const {language} = SettingStore.floodSettings;
+  const useLabels = SettingStore.clientCapabilities?.client === 'Deluge';
 
   useEffect(() => {
+    let active = true;
     let validatedLocale: LocaleConfig;
     if (language == null || language === 'auto' || !Object.prototype.hasOwnProperty.call(Languages, language)) {
       validatedLocale = detectLocale();
@@ -53,10 +67,23 @@ const AsyncIntlProvider: FC<AsyncIntlProviderProps> = observer(({children}: Asyn
     }
 
     (async () => {
-      i18n.load(validatedLocale.locale, {...EN, ...(await getMessages(validatedLocale.language))});
-      i18n.activate(validatedLocale.locale);
+      const messages = {...EN, ...(await getMessages(validatedLocale.language))};
+      if (!active) {
+        return;
+      }
+
+      if (useLabels) {
+        for (const [category, label] of Object.entries(delugeLabels)) {
+          messages[category] = messages[label];
+        }
+      }
+      i18n.loadAndActivate({locale: validatedLocale.locale, messages});
     })();
-  }, [language]);
+
+    return () => {
+      active = false;
+    };
+  }, [i18n, language, useLabels]);
 
   return <I18nProvider i18n={i18n}>{children}</I18nProvider>;
 });
