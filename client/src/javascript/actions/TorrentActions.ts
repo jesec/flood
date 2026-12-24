@@ -3,15 +3,16 @@ import download from 'js-file-download';
 
 import ClientActions from '@client/actions/ClientActions';
 import {confirmTorrentTags} from '@client/util/confirmTorrentTags';
-import SettingStore from '@client/stores/SettingStore';
 import AlertStore from '@client/stores/AlertStore';
 import ConfigStore from '@client/stores/ConfigStore';
+import SettingStore from '@client/stores/SettingStore';
 import UIStore from '@client/stores/UIStore';
 
 import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import {
@@ -80,6 +81,11 @@ const TorrentActions = {
       .then(
         ({data, headers}) => {
           emitTagWarning(headers['x-flood-torrent-tag-warning']);
+          SettingStore.addClientTags(options.tags);
+          if (options.category != null && options.category !== '') {
+            SettingStore.addClientCategory(options.category);
+          }
+
           if (data.length) {
             emitTorrentAddedAlert(data.length);
           } else {
@@ -102,6 +108,11 @@ const TorrentActions = {
       .then(
         ({data, headers}) => {
           emitTagWarning(headers['x-flood-torrent-tag-warning']);
+          SettingStore.addClientTags(options.tags);
+          if (options.category != null && options.category !== '') {
+            SettingStore.addClientCategory(options.category);
+          }
+
           if (data.length) {
             emitTorrentAddedAlert(data.length);
           } else {
@@ -127,6 +138,7 @@ const TorrentActions = {
       .then(
         ({data, headers}) => {
           emitTagWarning(headers['x-flood-torrent-tag-warning']);
+          SettingStore.addClientTags(options.tags);
           download(data, (options.name || `${Date.now()}`).concat('.torrent'));
           emitTorrentAddedAlert(1);
         },
@@ -291,12 +303,30 @@ const TorrentActions = {
 
   setTags: (options: SetTorrentsTagsOptions, allowCreate = false): Promise<void> =>
     axios.patch(`${baseURI}api/torrents/tags`, options, delugeLabelConfig(allowCreate)).then(
-      () => UIStore.handleSetTaxonomySuccess(),
+      () => {
+        SettingStore.addClientTags(options.tags);
+        UIStore.handleSetTaxonomySuccess();
+      },
       () => {
         if (SettingStore.clientCapabilities?.tagLimit === 1) {
           AlertStore.add({id: 'torrents.deluge.label.assignment.error', type: 'error'});
           void ClientActions.fetchCapabilities();
         }
+      },
+    ),
+
+  setCategory: (options: SetTorrentsCategoryOptions): Promise<void> =>
+    axios.patch(`${baseURI}api/torrents/category`, options).then(
+      () => {
+        SettingStore.addClientCategory(options.category);
+        UIStore.handleSetCategorySuccess();
+      },
+      (error) => {
+        AlertStore.add({
+          id: 'alert.torrent.category.update.failed',
+          type: 'error',
+        });
+        throw error;
       },
     ),
 

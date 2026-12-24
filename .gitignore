@@ -53,6 +53,7 @@ config.js
 # Distribution files
 dist/
 dist-pkg/
+artifacts/
 
 # Runtime files
 run/
@@ -79,7 +80,6 @@ taskfile.yaml
 .playwright-mcp
 
 # Storybook
-css-snapshots/
 *storybook.log
 storybook-static
 

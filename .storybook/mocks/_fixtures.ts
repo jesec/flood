@@ -130,6 +130,7 @@ export function generateMockTorrent(overrides: Partial<TorrentProperties> = {}):
     name: overrides.name || nameList[nameIndex],
     status: ['downloading', 'active'],
     bytesDone: Math.floor(bytesDone),
+    category: '',
     comment: '',
     dateActive: -1, // Currently active
     dateAdded: Date.now() - TIME.HOUR,
@@ -186,6 +187,7 @@ export const MOCK_TORRENT_STATES = {
       ratio: upTotal / downTotal,
       eta: Math.floor((sizeBytes - bytesDone) / (2 * SPEED.MB_PER_SEC)),
       dateActive: -1,
+      dateAdded: Date.now() - TIME.HOUR,
       // In BitTorrent, seeds are included in peer counts
       seedsConnected: 8,
       seedsTotal: 42,
@@ -217,6 +219,7 @@ export const MOCK_TORRENT_STATES = {
       ratio: 2.35,
       eta: -1,
       dateActive: -1,
+      dateAdded: Date.now() - 2 * TIME.HOUR,
       dateFinished: Date.now() - TIME.DAY,
       // When seeding, we connect to leechers (peers), not other seeds
       seedsConnected: 0, // We don't connect to seeds when seeding
@@ -363,6 +366,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
   torrentListShowProgressPercent: true,
   torrentListColumns: [
     {id: 'name', visible: true},
+    {id: 'category', visible: false},
     {id: 'percentComplete', visible: true},
     {id: 'downRate', visible: true},
     {id: 'upRate', visible: true},
@@ -395,6 +399,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
     isPrivate: 60,
     message: 150,
     trackerURIs: 200,
+    category: 100,
   },
   torrentContextMenuActions: [
     {id: 'start', visible: true},
@@ -403,6 +408,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
     {id: 'checkHash', visible: true},
     {id: 'reannounce', visible: true},
     {id: 'setTaxonomy', visible: true},
+    {id: 'setCategory', visible: true},
     {id: 'move', visible: true},
     {id: 'setTrackers', visible: true},
     {id: 'torrentDetails', visible: true},
@@ -432,6 +438,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
   UISidebarFilterLocation: true,
   UISidebarFilterTracker: true,
   UISidebarFilterTag: true,
+  UISidebarFilterCategory: true,
   UITrackerWarningEnabled: true,
 };
 
@@ -473,11 +480,14 @@ export const MOCK_CLIENT_CAPABILITIES: ClientCapabilities = {
   initialSeeding: true,
   sequential: true,
   torrentPriority: 'levels',
+  filePriority: true,
   add: {url: true, magnet: true, basePath: true},
   move: {files: true, checkHash: true, basePath: true},
   trackers: {toggle: true, remove: true},
   clientSettings: Object.keys(MOCK_CLIENT_SETTINGS) as Array<keyof ClientSettings>,
 };
+
+export const MOCK_CLIENT_CATEGORIES: Array<string> = ['movies', 'movies/anime', 'tv'];
 
 /**
  * Mock speed limits
@@ -744,6 +754,7 @@ export function createNewTorrentTemplate(
     name: options?.name ?? `New Torrent ${new Date().toLocaleTimeString()}`,
     status: start ? ['downloading', 'active'] : ['stopped', 'inactive'],
     bytesDone: 0,
+    category: '',
     comment: options?.comment ?? '',
     dateActive: start ? -1 : 0,
     dateAdded: Date.now(),

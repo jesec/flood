@@ -9,9 +9,11 @@ export const clientCapabilitiesSchema = strictObject({
   client: zodEnum(['Deluge', 'Neptune', 'qBittorrent', 'rTorrent', 'Transmission']),
   tags: boolean(),
   tagLimit: zodLiteral(1).optional(),
+  categories: boolean().optional(),
   initialSeeding: boolean(),
   sequential: boolean(),
   torrentPriority: torrentPriorityModelSchema,
+  filePriority: boolean(),
   add: strictObject({
     url: boolean(),
     magnet: boolean(),

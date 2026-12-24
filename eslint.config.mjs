@@ -14,6 +14,7 @@ export default [
     ignores: [
       'dist/**',
       'dist-pkg/**',
+      'artifacts/**',
       'node_modules/**',
       'coverage/**',
       '*.min.js',

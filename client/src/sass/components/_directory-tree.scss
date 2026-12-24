@@ -24,6 +24,10 @@ $selection-toolbar--height: variables.$spacing-unit * 1.5;
       .directory-tree {
         &__selection-toolbar {
           transform: translateY(0);
+          transition:
+            transform 0.25s,
+            visibility 0s;
+          visibility: visible;
         }
       }
 
@@ -49,7 +53,10 @@ $selection-toolbar--height: variables.$spacing-unit * 1.5;
     order: 2;
     position: absolute;
     transform: translateY(100%);
-    transition: transform 0.25s;
+    transition:
+      transform 0.25s,
+      visibility 0s 0.25s;
+    visibility: hidden;
     width: 100%;
     z-index: 1;
 

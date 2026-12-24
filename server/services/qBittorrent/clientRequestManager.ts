@@ -6,6 +6,7 @@ import FormData from 'form-data';
 
 import type {QBittorrentAppPreferences} from './types/QBittorrentAppMethods';
 import type {
+  QBittorrentCategory,
   QBittorrentMainData,
   QBittorrentSyncMainData,
   QBittorrentSyncTorrentPeers,
@@ -188,12 +189,52 @@ class ClientRequestManager {
       .then((res) => res.data);
   }
 
+  async getTorrentTags(): Promise<Array<string>> {
+    const {data} = await axios.get<Array<string>>(`${this.apiBase}/torrents/tags`, {
+      headers: await this.getRequestHeaders(),
+      timeout: 5000,
+    });
+    if (!Array.isArray(data) || !data.every((tag) => typeof tag === 'string')) {
+      throw new Error('Invalid qBittorrent tag list.');
+    }
+    return data;
+  }
+
+  async getTorrentCategories(): Promise<Record<string, QBittorrentCategory>> {
+    return axios
+      .get<Record<string, QBittorrentCategory>>(`${this.apiBase}/torrents/categories`, {
+        headers: await this.getRequestHeaders(),
+      })
+      .then((res) => res.data);
+  }
+
   async getTransferInfo(): Promise<QBittorrentTransferInfo> {
     return axios
       .post<QBittorrentTransferInfo>(`${this.apiBase}/transfer/info`, null, {
         headers: await this.getRequestHeaders(),
       })
       .then((res) => res.data);
+  }
+
+  // Changes the limit in effect: the alternative one when alternative speed limits are on, else the normal one
+  async setDownloadLimit(limit: number): Promise<void> {
+    return axios
+      .post(`${this.apiBase}/transfer/setDownloadLimit`, new URLSearchParams({limit: `${limit}`}), {
+        headers: await this.getRequestHeaders(),
+      })
+      .then(() => {
+        // returns nothing
+      });
+  }
+
+  async setUploadLimit(limit: number): Promise<void> {
+    return axios
+      .post(`${this.apiBase}/transfer/setUploadLimit`, new URLSearchParams({limit: `${limit}`}), {
+        headers: await this.getRequestHeaders(),
+      })
+      .then(() => {
+        // returns nothing
+      });
   }
 
   async syncMainData(): Promise<QBittorrentMainData> {
@@ -476,6 +517,39 @@ class ClientRequestManager {
       .post(`${this.apiBase}/torrents/add`, form, {
         headers,
       })
+      .then(() => {
+        // returns nothing
+      });
+  }
+
+  async torrentsCreateCategory(category: string): Promise<void> {
+    return axios
+      .post(
+        `${this.apiBase}/torrents/createCategory`,
+        new URLSearchParams({
+          category,
+        }),
+        {
+          headers: await this.getRequestHeaders(),
+        },
+      )
+      .then(() => {
+        // returns nothing
+      });
+  }
+
+  async torrentsSetCategory(hashes: Array<string>, category: string): Promise<void> {
+    return axios
+      .post(
+        `${this.apiBase}/torrents/setCategory`,
+        new URLSearchParams({
+          hashes: hashes.join('|').toLowerCase(),
+          category,
+        }),
+        {
+          headers: await this.getRequestHeaders(),
+        },
+      )
       .then(() => {
         // returns nothing
       });

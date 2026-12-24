@@ -112,6 +112,7 @@ export const configSchema = strictObject({
   // Path to the SSL fullchain certificate. [default: '<rundir>/fullchain.pem']
   sslCert: string().optional(),
 
+  // CLI argument: --watch-mount-point, can be called multiple times
   // Assign desired mounts to include. Refer to "Mounted on" column of `df -P`
   // "undefined" means all possible mounts. [default: undefined]
   watchMountPoints: array(string()).optional(),
@@ -138,7 +139,7 @@ export const configSchema = strictObject({
       return true;
     },
     {
-      message: 'Empty client connection settings.',
+      error: 'Empty client connection settings.',
       path: ['configUser'],
     },
   )
@@ -150,7 +151,7 @@ export const configSchema = strictObject({
       return true;
     },
     {
-      message: 'SSL key or certificate not specified.',
+      error: 'SSL key or certificate not specified.',
       path: ['ssl'],
     },
   );

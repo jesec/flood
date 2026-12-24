@@ -92,6 +92,7 @@ describe('GET /api/client/capabilities', () => {
       initialSeeding: true,
       sequential: true,
       torrentPriority: 'levels',
+      filePriority: true,
       add: {url: true, magnet: true, basePath: true},
       move: {files: true, checkHash: true, basePath: true},
       trackers: {toggle: true, remove: true},
@@ -220,7 +221,12 @@ describe('native Deluge labels over the API', () => {
       .expect('Content-Type', /application\/x-bittorrent/)
       .expect(200);
     expect(rpc.labelSetTorrent).toHaveBeenCalledExactlyOnceWith('added', 'unused');
-    expect(rpc.coreForceRecheck).toHaveBeenCalledExactlyOnceWith(['added']);
+    expect(rpc.coreAddTorrentFile).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(String),
+      expect.objectContaining({seed_mode: true}),
+    );
+    expect(rpc.coreForceRecheck).not.toHaveBeenCalled();
   });
 
   it('reports missing label consent when creating a torrent', async () => {

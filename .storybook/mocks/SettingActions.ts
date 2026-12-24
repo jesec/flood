@@ -4,14 +4,14 @@
  */
 
 import type {ClientSettings} from '@shared/types/ClientSettings';
-import type {FloodSetting, FloodSettings} from '@shared/types/FloodSettings';
+import type {FloodSettings} from '@shared/types/FloodSettings';
 
 import SettingStore from '../../client/src/javascript/stores/SettingStore';
 import mockStateStore from './MockStateStore';
 
 const SettingActions = {
   // Save Flood UI settings
-  saveSettings: async (settings: Partial<FloodSettings>) => {
+  saveSettings: async (settings: Partial<FloodSettings>, _options?: {alert?: boolean}) => {
     console.log('[MockSettingActions] Saving Flood settings:', settings);
 
     // Update MockStateStore
@@ -25,8 +25,9 @@ const SettingActions = {
     return Promise.resolve();
   },
 
-  saveSetting: <T extends FloodSetting>(property: T, data: FloodSettings[T]) =>
-    SettingActions.saveSettings({[property]: data}),
+  saveSetting: async <T extends keyof FloodSettings>(property: T, data: FloodSettings[T]) => {
+    return SettingActions.saveSettings({[property]: data});
+  },
 
   // Fetch Flood UI settings
   fetchSettings: async () => {
@@ -61,6 +62,7 @@ const SettingActions = {
 
     // Update MobX store
     SettingStore.handleClientCapabilitiesFetchSuccess(state.clientCapabilities);
+    SettingStore.handleClientCategoriesUpdate(state.clientCategories);
 
     return Promise.resolve();
   },

@@ -11,7 +11,7 @@ import {ZodTypeProvider} from 'fastify-type-provider-zod';
 import {z} from 'zod';
 
 import {getRequiredAuthContext} from '../../middleware/authenticate';
-import {accessDeniedError, isAllowedPath, sanitizePath} from '../../util/fileUtil';
+import {isAllowedPath, notAllowedPathError, sanitizePath} from '../../util/fileUtil';
 
 const feedMonitorRoutes = async (fastify: FastifyInstance) => {
   const typedFastify = fastify.withTypeProvider<ZodTypeProvider>();
@@ -191,7 +191,7 @@ const feedMonitorRoutes = async (fastify: FastifyInstance) => {
       try {
         sanitizedPath = sanitizePath(request.body.destination);
         if (!isAllowedPath(sanitizedPath)) {
-          const {code, message} = accessDeniedError();
+          const {code, message} = notAllowedPathError();
           reply.status(403).send({code, message});
           return;
         }

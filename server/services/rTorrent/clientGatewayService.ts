@@ -5,6 +5,7 @@ import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
@@ -258,10 +259,12 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
 
     const result: string[] = [];
 
+    // rTorrent 0.16.29+ drops the resume data written by setCompleted unless an "_edited" method is used
     if (this.clientRequestManager.isJSONCapable) {
-      const methodName = await this.getPreferredMethod(
-        start ? ['load.start_throw', 'load.start'] : ['load.throw', 'load.normal'],
-      );
+      const methodName = await this.getPreferredMethod([
+        ...(isCompleted ? [start ? 'load.start_edited' : 'load.edited'] : []),
+        ...(start ? ['load.start_throw', 'load.start'] : ['load.throw', 'load.normal']),
+      ]);
 
       await this.clientRequestManager
         .methodCall('system.multicall', [
@@ -278,10 +281,15 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
         ])
         .then(this.processClientRequestSuccess, this.processRTorrentRequestError);
     } else {
+      const rawMethod = start ? 'load.raw_start' : 'load.raw';
+      const editedMethod = `${rawMethod}_edited`;
+      const methodName =
+        isCompleted && this.availableMethodCalls.methodList?.includes(editedMethod) ? editedMethod : rawMethod;
+
       await Promise.all(
         processedFiles.map(async (file) => {
           await this.clientRequestManager
-            .methodCall(start ? 'load.raw_start' : 'load.raw', [
+            .methodCall(methodName, [
               '',
               Buffer.from(file, 'base64'),
               ...(await this.appendTorrentCommentCall(file, additionalCalls)),
@@ -299,6 +307,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
     cookies,
     destination,
     tags,
+    category,
     isBasePath,
     isCompleted,
     isSequential,
@@ -349,6 +358,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
         files: files.map((file) => file.toString('base64')),
         destination,
         tags,
+        category,
         isBasePath,
         isCompleted,
         isSequential,
@@ -744,6 +754,14 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
       });
   }
 
+  async setTorrentsCategory(_options: SetTorrentsCategoryOptions): Promise<void> {
+    throw new Error('rTorrent does not support categories.');
+  }
+
+  async getCategories(): Promise<Array<string>> {
+    return [];
+  }
+
   async setTorrentsTags({hashes, tags}: SetTorrentsTagsOptions): Promise<void> {
     const methodCalls = hashes.reduce((accumulator: MultiMethodCalls, hash) => {
       accumulator.push({
@@ -922,6 +940,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
 
               const torrentProperties: TorrentProperties = {
                 bytesDone: response.bytesDone,
+                category: '',
                 comment: response.comment,
                 dateActive: response.downRate > 0 || response.upRate > 0 ? -1 : response.dateActive,
                 dateAdded: response.dateAdded,
@@ -1000,7 +1019,7 @@ class RTorrentClientGatewayService extends BaseClientGatewayService implements C
       .then((response) => ({path: response, case: 'upper'}));
   }
 
-  async getCapabilities(): Promise<ClientCapabilities> {
+  protected async resolveCapabilities(): Promise<ClientCapabilities> {
     return resolveRTorrentCapabilities(this.availableMethodCalls);
   }
 

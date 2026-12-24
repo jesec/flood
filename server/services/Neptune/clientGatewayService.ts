@@ -5,6 +5,7 @@ import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
@@ -88,6 +89,7 @@ class NeptuneClientGatewayService extends ClientGatewayService {
     cookies,
     destination,
     tags,
+    category,
     isBasePath,
     isCompleted,
     start,
@@ -102,6 +104,7 @@ class NeptuneClientGatewayService extends ClientGatewayService {
       files: files.map((file) => file.toString('base64')),
       destination,
       tags,
+      category,
       isBasePath,
       isCompleted,
       isInitialSeeding: false,
@@ -205,6 +208,14 @@ class NeptuneClientGatewayService extends ClientGatewayService {
     throw new Error('Neptune does not support sequential download');
   }
 
+  async setTorrentsCategory(_options: SetTorrentsCategoryOptions): Promise<void> {
+    throw new Error('Neptune does not support categories.');
+  }
+
+  async getCategories(): Promise<Array<string>> {
+    return [];
+  }
+
   async setTorrentsTags({hashes, tags}: SetTorrentsTagsOptions): Promise<void> {
     await Promise.all(
       hashes.map(async (hash) => {
@@ -293,6 +304,7 @@ class NeptuneClientGatewayService extends ClientGatewayService {
 
           const torrentProperties: TorrentProperties = {
             bytesDone: torrent.completed,
+            category: '',
             comment: torrent.comment,
             dateActive: 0,
             dateAdded: torrent.add_at / 1000,
@@ -399,7 +411,7 @@ class NeptuneClientGatewayService extends ClientGatewayService {
     };
   }
 
-  async getCapabilities(): Promise<ClientCapabilities> {
+  protected async resolveCapabilities(): Promise<ClientCapabilities> {
     return neptuneCapabilities;
   }
 

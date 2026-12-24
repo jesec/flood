@@ -11,7 +11,7 @@ import fastify, {LogController} from 'fastify';
 import type {Response as SuperAgentResponse} from 'superagent';
 import supertest from 'supertest';
 import tar from 'tar-fs';
-import {beforeAll, describe, expect, it} from 'vitest';
+import {beforeAll, describe, expect, it, vi} from 'vitest';
 
 import {buildPaths as paths} from '../../../shared/config/buildPaths';
 import type {TorrentStatus} from '../../../shared/constants/torrentStatusMap';
@@ -35,6 +35,22 @@ let request: supertest.Agent;
 const activityStream = new stream.PassThrough();
 const authToken = `jwt=${getAuthToken('_config')}`;
 const rl = readline.createInterface({input: activityStream});
+const activityStreamEvents: Array<{event: string; data: string}> = [];
+let currentEvent = '';
+
+rl.on('line', (input) => {
+  const eventMatch = /^event:\s*(.+)$/.exec(input);
+  if (eventMatch?.[1] != null) {
+    currentEvent = eventMatch[1].trim();
+    return;
+  }
+
+  const dataMatch = /^data:\s*(.*)$/.exec(input);
+  if (dataMatch?.[1] != null && currentEvent !== '') {
+    activityStreamEvents.push({event: currentEvent, data: dataMatch[1]});
+    currentEvent = '';
+  }
+});
 
 beforeAll(async () => {
   console.time('before all');
@@ -146,6 +162,7 @@ describe('POST /api/torrents/add-urls', () => {
     cookies: torrentCookies,
     destination: tempDirectory,
     tags: ['testURLs'],
+    category: 'testURLsCategory',
     isBasePath: false,
     start: false,
   };
@@ -172,7 +189,7 @@ describe('POST /api/torrents/add-urls', () => {
       .expect(403)
       .expect('Content-Type', /json/);
 
-    expect(res.body).toMatchObject({code: 'EACCES'});
+    expect(res.body).toMatchObject({code: 'EACCES', message: expect.stringContaining('--allowedpath')});
   });
 
   it('Adds torrents via URLs', async () => {
@@ -215,6 +232,7 @@ describe('POST /api/torrents/add-urls', () => {
     await Promise.all(
       addedTorrents.map(async (torrent) => {
         expect(torrent.directory.startsWith(addTorrentByURLOptions.destination as string)).toBe(true);
+        expect(torrent.category).toBe(addTorrentByURLOptions.category);
 
         const expectedStatuses: Array<TorrentStatus> = addTorrentByURLOptions.start
           ? ['downloading']
@@ -249,6 +267,7 @@ describe('POST /api/torrents/add-files', () => {
     files: torrentFiles,
     destination: tempDirectory,
     tags: ['testAddFiles'],
+    category: 'testAddFilesCategory',
     isBasePath: false,
     start: false,
   };
@@ -275,7 +294,7 @@ describe('POST /api/torrents/add-files', () => {
       .expect(403)
       .expect('Content-Type', /json/);
 
-    expect(res.body).toMatchObject({code: 'EACCES'});
+    expect(res.body).toMatchObject({code: 'EACCES', message: expect.stringContaining('--allowedpath')});
   });
 
   it('Adds torrents via files', async () => {
@@ -315,6 +334,7 @@ describe('POST /api/torrents/add-files', () => {
     await Promise.all(
       addedTorrents.map(async (torrent) => {
         expect(torrent.directory.startsWith(addTorrentByFileOptions.destination as string)).toBe(true);
+        expect(torrent.category).toBe(addTorrentByFileOptions.category);
       }),
     );
   });
@@ -711,6 +731,43 @@ describe('torrent actions', () => {
       expect(torrentList[hash].tags).toEqual(['tag1', 'tag2']);
     }
   });
+
+  it('Sets category', async () => {
+    await request
+      .patch('/api/torrents/category')
+      .send({hashes: createdTorrentHashes, category: 'movies/anime'})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    const torrentList = await getTorrentList();
+    for (const hash of createdTorrentHashes) {
+      expect(torrentList[hash].category).toBe('movies/anime');
+    }
+  });
+
+  it('Clears category', async () => {
+    await request
+      .patch('/api/torrents/category')
+      .send({hashes: createdTorrentHashes, category: ''})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(200);
+
+    const torrentList = await getTorrentList();
+    for (const hash of createdTorrentHashes) {
+      expect(torrentList[hash].category).toBe('');
+    }
+  });
+
+  it('Rejects category updates without a category field', async () => {
+    await request
+      .patch('/api/torrents/category')
+      .send({hashes: createdTorrentHashes})
+      .set('Cookie', [authToken])
+      .set('Accept', 'application/json')
+      .expect(400);
+  });
 });
 
 describe('GET /api/torrents/{hashes}/metainfo', () => {
@@ -815,5 +872,21 @@ describe('POST /api/torrents/move', () => {
     expect(torrent).not.toBe(null);
     expect(torrent.directory.startsWith(destDirectory)).toBe(true);
     expect(torrent.percentComplete).toBe(100);
+  });
+});
+
+describe('activity stream initial snapshot', () => {
+  it('includes the category and tag lists in the capabilities event before the torrent list', async () => {
+    await vi.waitFor(() =>
+      expect(activityStreamEvents.some((event) => event.event === 'TORRENT_LIST_FULL_UPDATE')).toBe(true),
+    );
+    const capabilitiesIndex = activityStreamEvents.findIndex((event) => event.event === 'CLIENT_CAPABILITIES_UPDATE');
+    const torrentListIndex = activityStreamEvents.findIndex((event) => event.event === 'TORRENT_LIST_FULL_UPDATE');
+    const capabilitiesEvent = activityStreamEvents[capabilitiesIndex];
+
+    expect(capabilitiesIndex).toBeGreaterThanOrEqual(0);
+    expect(torrentListIndex).toBeGreaterThan(capabilitiesIndex);
+    expect(JSON.parse(capabilitiesEvent.data)).toMatchObject({categories: expect.any(Array), tags: ['unused']});
+    expect(activityStreamEvents.some((event) => event.event === 'CLIENT_CATEGORIES_UPDATE')).toBe(false);
   });
 });

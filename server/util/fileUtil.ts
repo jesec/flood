@@ -11,6 +11,13 @@ export const accessDeniedError = () => {
   return error;
 };
 
+// Same code as accessDeniedError so clients keep handling it, but say which setting refused the path
+export const notAllowedPathError = () => {
+  const error = accessDeniedError();
+  error.message = 'Path is outside the allowed paths (--allowedpath)';
+  return error;
+};
+
 export const fileNotFoundError = () => {
   const error = new Error('No such file or directory') as NodeJS.ErrnoException;
   error.code = 'ENOENT';

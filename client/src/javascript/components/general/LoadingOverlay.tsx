@@ -1,5 +1,5 @@
 import classnames from 'classnames';
-import {FC} from 'react';
+import {FC, ReactNode} from 'react';
 import {useLingui} from '@lingui/react';
 
 import {CheckmarkThick} from '@client/ui/icons';
@@ -38,13 +38,15 @@ const LoadingDependencyList: FC<{dependencies: Dependencies}> = ({dependencies}:
 };
 
 interface LoadingOverlayProps {
+  children?: ReactNode;
   className?: string;
   dependencies?: Dependencies;
 }
 
-const LoadingOverlay: FC<LoadingOverlayProps> = ({className, dependencies}: LoadingOverlayProps) => {
+const LoadingOverlay: FC<LoadingOverlayProps> = ({children, className, dependencies}: LoadingOverlayProps) => {
   return (
     <div className={classnames('application__loading-overlay', className)}>
+      {children}
       <LoadingIndicator inverse />
       {dependencies != null ? <LoadingDependencyList dependencies={dependencies} /> : null}
     </div>

@@ -5,6 +5,7 @@ import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
@@ -33,6 +34,7 @@ import type {TransferSummary} from '@shared/types/TransferData';
 import {normalizeDelugeLabel} from '@shared/util/delugeLabel';
 
 import {fetchUrls} from '../../util/fetchUtil';
+import {hasCompleteFiles} from '../../util/torrentFileUtil';
 import BaseClientGatewayService, {type AddTorrentTagOptions, type ClientGatewayService} from '../clientGatewayService';
 import {delugeCapabilities} from './capabilities';
 import ClientRequestManager from './clientRequestManager';
@@ -138,6 +140,10 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
     tagOptions: AddTorrentTagOptions = {},
   ): Promise<string[]> {
     const label = await this.prepareAddLabel(tags, tagOptions);
+    const seedModes = await Promise.all(
+      files.map(async (file) => isCompleted && (await hasCompleteFiles(Buffer.from(file, 'base64'), destination))),
+    );
+
     const result = await Promise.all(
       files.map(async (file, index) =>
         this.clientRequestManager
@@ -146,6 +152,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
             add_paused: !start,
             sequential_download: isSequential,
             super_seeding: isInitialSeeding,
+            seed_mode: seedModes[index],
           })
           .then(this.processClientRequestSuccess, this.processClientRequestError),
       ),
@@ -154,8 +161,8 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
     await this.labelAddedTorrents(result, label, tagOptions);
 
     if (isCompleted) {
-      // Deluge does not provide function to add completed torrents
-      for (const hash of result) {
+      // In seed mode, Deluge puts torrents with missing files in error instead of downloading them. Check these.
+      for (const hash of result.filter((_hash, index) => !seedModes[index])) {
         await this.checkTorrents({hashes: [hash]});
       }
     }
@@ -169,6 +176,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
       cookies,
       destination,
       tags,
+      category,
       isBasePath,
       isCompleted,
       isInitialSeeding,
@@ -209,6 +217,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
         files: files.map((file) => file.toString('base64')),
         destination,
         tags: [],
+        category,
         isBasePath,
         isCompleted,
         isInitialSeeding,
@@ -328,6 +337,14 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
     await Promise.all(hashes.map((hash) => this.clientRequestManager.labelSetTorrent(hash, label)));
   }
 
+  async setTorrentsCategory(_options: SetTorrentsCategoryOptions): Promise<void> {
+    throw new Error('Deluge does not support categories.');
+  }
+
+  async getCategories(): Promise<Array<string>> {
+    return [];
+  }
+
   async setTorrentsTrackers({hashes, trackers}: SetTorrentsTrackersOptions): Promise<void> {
     return this.clientRequestManager
       .coreSetTorrentTrackers(
@@ -427,6 +444,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
 
               const torrentProperties: TorrentProperties = {
                 bytesDone: status.total_done,
+                category: '',
                 comment: status.comment,
                 dateActive:
                   status.download_payload_rate > 0 || status.upload_payload_rate > 0 ? -1 : status.active_time,
@@ -552,7 +570,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
       }));
   }
 
-  async getCapabilities(): Promise<ClientCapabilities> {
+  protected async resolveCapabilities(): Promise<ClientCapabilities> {
     const methods = await this.clientRequestManager.daemonGetMethodList().catch((): string[] => []);
     if (!labelMethods.every((method) => methods.includes(method))) {
       return delugeCapabilities;

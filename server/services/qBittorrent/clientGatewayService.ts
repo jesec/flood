@@ -6,6 +6,7 @@ import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
@@ -104,6 +105,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
     files,
     destination,
     tags,
+    category,
     isBasePath,
     isCompleted,
     isInitialSeeding,
@@ -137,6 +139,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
     await this.clientRequestManager
       .torrentsAddFiles(fileBuffers, {
         savepath: destination,
+        category,
         tags: tags.join(','),
         [method]: !start,
         root_folder: !isBasePath,
@@ -156,6 +159,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
     cookies,
     destination,
     tags,
+    category,
     isBasePath,
     isCompleted,
     isInitialSeeding,
@@ -174,6 +178,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
       await this.clientRequestManager
         .torrentsAddURLs(urls, {
           savepath: destination,
+          category,
           tags: tags.join(','),
           [method]: !start,
           root_folder: !isBasePath,
@@ -189,6 +194,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
         files: files.map((file) => file.toString('base64')),
         destination,
         tags,
+        category,
         isBasePath,
         isCompleted,
         isInitialSeeding,
@@ -336,6 +342,35 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }
 
+  async setTorrentsCategory({hashes, category}: SetTorrentsCategoryOptions): Promise<void> {
+    if (category !== '') {
+      const categories = await this.clientRequestManager
+        .getTorrentCategories()
+        .then(this.processClientRequestSuccess, this.processClientRequestError);
+
+      if (categories[category] == null) {
+        await this.clientRequestManager
+          .torrentsCreateCategory(category)
+          .then(this.processClientRequestSuccess, this.processClientRequestError);
+      }
+    }
+
+    return this.clientRequestManager
+      .torrentsSetCategory(hashes, category)
+      .then(this.processClientRequestSuccess, this.processClientRequestError);
+  }
+
+  async getTags(): Promise<Array<string>> {
+    return this.clientRequestManager.getTorrentTags();
+  }
+
+  async getCategories(): Promise<Array<string>> {
+    return this.clientRequestManager
+      .getTorrentCategories()
+      .then(this.processClientRequestSuccess, this.processClientRequestError)
+      .then((categories) => Object.keys(categories));
+  }
+
   async setTorrentsTags({hashes, tags}: SetTorrentsTagsOptions): Promise<void> {
     return this.clientRequestManager.torrentsRemoveTags(hashes).then(() => {
       this.clientRequestManager
@@ -433,6 +468,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
               const isTransferring = info.dlspeed > 0 || info.upspeed > 0;
               const torrentProperties: TorrentProperties = {
                 bytesDone: info.completed,
+                category: info.category,
                 comment: comment,
                 dateActive: isTransferring ? -1 : info.last_activity,
                 dateAdded: info.added_on,
@@ -523,10 +559,9 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
   }
 
   async getClientSettings(): Promise<ClientSettings> {
-    return this.clientRequestManager
-      .getAppPreferences()
+    return Promise.all([this.clientRequestManager.getAppPreferences(), this.clientRequestManager.getTransferInfo()])
       .then(this.processClientRequestSuccess, this.processClientRequestError)
-      .then((preferences) => {
+      .then(([preferences, transferInfo]) => {
         return {
           dht: preferences.dht,
           dhtPort: preferences.listen_port,
@@ -540,8 +575,9 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
           piecesHashOnCompletion: false,
           piecesMemoryMax: 0,
           protocolPex: preferences.pex,
-          throttleGlobalDownSpeed: preferences.dl_limit,
-          throttleGlobalUpSpeed: preferences.up_limit,
+          // Limits in effect, normal or alternative. The preferences only have the normal ones in these fields.
+          throttleGlobalDownSpeed: transferInfo.dl_rate_limit,
+          throttleGlobalUpSpeed: transferInfo.up_rate_limit,
           throttleMaxPeersNormal: 0,
           throttleMaxPeersSeed: 0,
           throttleMaxDownloads: 0,
@@ -555,7 +591,7 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
       });
   }
 
-  async getCapabilities(): Promise<ClientCapabilities> {
+  protected async resolveCapabilities(): Promise<ClientCapabilities> {
     return qBittorrentCapabilities;
   }
 
@@ -569,10 +605,16 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
         random_port: settings.networkPortRandom,
         listen_port: settings.networkPortRange ? Number(settings.networkPortRange?.split('-')[0]) : undefined,
         pex: settings.protocolPex,
-        dl_limit: settings.throttleGlobalDownSpeed,
-        up_limit: settings.throttleGlobalUpSpeed,
         max_uploads_per_torrent: settings.throttleMaxUploads,
         max_uploads: settings.throttleMaxUploadsGlobal,
+      })
+      .then(async () => {
+        if (settings.throttleGlobalDownSpeed != null) {
+          await this.clientRequestManager.setDownloadLimit(settings.throttleGlobalDownSpeed);
+        }
+        if (settings.throttleGlobalUpSpeed != null) {
+          await this.clientRequestManager.setUploadLimit(settings.throttleGlobalUpSpeed);
+        }
       })
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }

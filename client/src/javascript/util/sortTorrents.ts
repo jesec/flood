@@ -49,6 +49,7 @@ function sortTorrents(
         [sortBy.direction]: (p: TorrentProperties) => p[property].join(',').toLowerCase(),
       } as SortRule);
       break;
+    case 'category':
     case 'directory':
     case 'hash':
     case 'message':

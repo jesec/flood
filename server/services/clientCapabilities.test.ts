@@ -1,4 +1,5 @@
 import type {UserInDatabase} from '@shared/schema/Auth';
+import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import type {DelugeConnectionSettings} from '@shared/schema/ClientConnectionSettings';
 import axios from 'axios';
 import MockAdapter from 'axios-mock-adapter';
@@ -14,6 +15,8 @@ import NeptuneClientGatewayService from './Neptune/clientGatewayService';
 import {qBittorrentCapabilities} from './qBittorrent/capabilities';
 import {resolveRTorrentCapabilities, rTorrentCapabilities} from './rTorrent/capabilities';
 import {resolveTransmissionCapabilities, transmissionCapabilities} from './Transmission/capabilities';
+import TransmissionClientGatewayService from './Transmission/clientGatewayService';
+import type TransmissionClientRequestManager from './Transmission/clientRequestManager';
 
 vi.mock('./Deluge/clientRequestManager');
 
@@ -21,6 +24,7 @@ const labelMethods = ['label.get_labels', 'label.add', 'label.set_torrent'];
 const addOptions = {
   destination: '/downloads',
   tags: [],
+  category: '',
   isBasePath: false,
   isCompleted: false,
   isInitialSeeding: false,
@@ -56,6 +60,7 @@ describe('client capabilities', () => {
       initialSeeding: true,
       sequential: true,
       torrentPriority: 'none',
+      filePriority: true,
       add: {url: true, magnet: true, basePath: false},
       move: {files: false, checkHash: false, basePath: false},
       trackers: {toggle: false, remove: true},
@@ -82,13 +87,13 @@ describe('client capabilities', () => {
     const {gateway, rpc} = createDeluge();
     rpc.daemonGetMethodList.mockRejectedValueOnce(new Error('Discovery failed'));
     await expect(gateway.getCapabilities()).resolves.toEqual(delugeCapabilities);
-    await expect(gateway.getCapabilities()).resolves.toMatchObject({tags: true});
+    await expect(gateway.getCapabilities(true)).resolves.toMatchObject({tags: true});
     rpc.coreGetEnabledPlugins.mockResolvedValue([]);
-    await expect(gateway.getCapabilities()).resolves.toMatchObject({tags: false});
+    await expect(gateway.getCapabilities(true)).resolves.toMatchObject({tags: false});
     await expect(gateway.getNativeLabels()).rejects.toThrow('Deluge does not support tags.');
     expect(rpc.labelGetLabels).not.toHaveBeenCalled();
     rpc.coreGetEnabledPlugins.mockRejectedValue(new Error('Plugin state unavailable'));
-    await expect(gateway.getCapabilities()).resolves.toMatchObject({tags: false});
+    await expect(gateway.getCapabilities(true)).resolves.toMatchObject({tags: false});
   });
 
   it('declares Neptune capabilities', () => {
@@ -98,6 +103,7 @@ describe('client capabilities', () => {
       initialSeeding: false,
       sequential: false,
       torrentPriority: 'none',
+      filePriority: false,
       add: {url: false, magnet: false, basePath: true},
       move: {files: false, checkHash: false, basePath: false},
       trackers: {toggle: false, remove: true},
@@ -108,9 +114,11 @@ describe('client capabilities', () => {
     expect(qBittorrentCapabilities).toMatchObject({
       client: 'qBittorrent',
       tags: true,
+      categories: true,
       initialSeeding: true,
       sequential: true,
       torrentPriority: 'queue',
+      filePriority: true,
       add: {url: true, magnet: true, basePath: true},
       move: {files: false, checkHash: false, basePath: false},
       trackers: {toggle: false, remove: true},
@@ -124,6 +132,7 @@ describe('client capabilities', () => {
       initialSeeding: true,
       sequential: true,
       torrentPriority: 'levels',
+      filePriority: true,
       add: {url: true, magnet: false, basePath: true},
       move: {files: true, checkHash: true, basePath: true},
       trackers: {toggle: true, remove: false},
@@ -147,6 +156,7 @@ describe('client capabilities', () => {
       initialSeeding: false,
       sequential: false,
       torrentPriority: 'bandwidth',
+      filePriority: true,
       add: {url: true, magnet: true, basePath: false},
       move: {files: true, checkHash: false, basePath: false},
       trackers: {toggle: false, remove: true},
@@ -160,10 +170,22 @@ describe('client capabilities', () => {
     expect(resolveTransmissionCapabilities(17).tags).toBe(true);
   });
 
+  it('declares category support only for qBittorrent', () => {
+    expect(qBittorrentCapabilities.categories).toBe(true);
+    expect(delugeCapabilities.categories).toBeUndefined();
+    expect(neptuneCapabilities.categories).toBeUndefined();
+    expect(rTorrentCapabilities.categories).toBeUndefined();
+    expect(transmissionCapabilities.categories).toBeUndefined();
+  });
+
   it('rejects unsupported operations instead of silently succeeding', async () => {
     const {gateway: deluge} = createDeluge([]);
 
     await expect(deluge.setTorrentsTags({hashes: ['HASH'], tags: []})).rejects.toThrow('Deluge does not support tags.');
+    await expect(deluge.setTorrentsCategory({hashes: ['HASH'], category: 'movies'})).rejects.toThrow(
+      'Deluge does not support categories.',
+    );
+    await expect(deluge.getCategories()).resolves.toEqual([]);
     await expect(deluge.setTorrentsPriority({hashes: ['HASH'], priority: TorrentPriority.NORMAL})).rejects.toThrow(
       'Deluge does not support torrent priority.',
     );
@@ -178,9 +200,39 @@ describe('client capabilities', () => {
     await expect(neptune.setTorrentsPriority({hashes: ['HASH'], priority: TorrentPriority.NORMAL})).rejects.toThrow(
       'Neptune does not support torrent priority.',
     );
+    await expect(neptune.setTorrentsCategory({hashes: ['HASH'], category: 'movies'})).rejects.toThrow(
+      'Neptune does not support categories.',
+    );
+    await expect(neptune.getCategories()).resolves.toEqual([]);
     await expect(neptune.setTorrentTrackersEnabled()).rejects.toThrow(
       'Neptune does not support enabling or disabling trackers.',
     );
+
+    const transmission = new TransmissionClientGatewayService(
+      {} as UserInDatabase,
+      {} as TransmissionClientRequestManager,
+    );
+    await expect(transmission.setTorrentsCategory({hashes: ['HASH'], category: 'movies'})).rejects.toThrow(
+      'Transmission does not support categories.',
+    );
+    await expect(transmission.getCategories()).resolves.toEqual([]);
+  });
+
+  it('caches capabilities per connection and recomputes after a reconnect', async () => {
+    const {gateway: deluge} = createDeluge();
+    const resolve = vi.spyOn(
+      deluge as unknown as {resolveCapabilities: () => Promise<ClientCapabilities>},
+      'resolveCapabilities',
+    );
+
+    await deluge.getCapabilities();
+    await deluge.getCapabilities();
+    expect(resolve).toHaveBeenCalledTimes(1);
+
+    deluge.errorCount = 1;
+    deluge.processClientRequestSuccess(undefined);
+    await deluge.getCapabilities();
+    expect(resolve).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -197,7 +249,7 @@ describe('Deluge native labels', () => {
     const {gateway, rpc} = createDeluge();
     rpc.labelGetLabels.mockRejectedValue(new Error('Label inventory unavailable'));
     await expect(gateway.getNativeLabels()).rejects.toThrow('Label inventory unavailable');
-    await expect(gateway.getCapabilities()).resolves.toMatchObject({tags: true});
+    await expect(gateway.getCapabilities(true)).resolves.toMatchObject({tags: true});
     await expect(gateway.setTorrentsTags({hashes: ['A'], tags: ['movies']}, true)).rejects.toThrow(
       'Label inventory unavailable',
     );

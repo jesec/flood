@@ -14,6 +14,7 @@ import type {TransferHistory, TransferSummary} from '@shared/types/TransferData'
 
 import {
   MOCK_CLIENT_CAPABILITIES,
+  MOCK_CLIENT_CATEGORIES,
   MOCK_CLIENT_SETTINGS,
   MOCK_FEED_ITEMS,
   MOCK_FEED_RULES,
@@ -30,6 +31,8 @@ interface MockState {
   settings: FloodSettings;
   clientCapabilities: ClientCapabilities;
   nativeLabels: string[];
+  clientCategories: Array<string>;
+  clientTags: Array<string> | null;
   clientSettings: ClientSettings;
   speedLimits: {download: number; upload: number};
   notifications: Notification[];
@@ -64,6 +67,8 @@ class MockStateStore {
       settings: {...MOCK_FLOOD_SETTINGS},
       clientCapabilities: {...MOCK_CLIENT_CAPABILITIES},
       nativeLabels: [],
+      clientCategories: [...MOCK_CLIENT_CATEGORIES],
+      clientTags: [],
       clientSettings: {...MOCK_CLIENT_SETTINGS},
       speedLimits: {...MOCK_SPEED_LIMITS},
       notifications: [...MOCK_NOTIFICATIONS],
@@ -121,6 +126,10 @@ class MockStateStore {
       tagSizes: {},
       trackerCounts: {},
       trackerSizes: {},
+      categoryCounts: {},
+      categorySizes: {},
+      uncategorizedCount: 0,
+      uncategorizedSize: 0,
     };
 
     // Build location tree with proper parent counting
@@ -233,6 +242,8 @@ class MockStateStore {
     // Set "All" counts for each filter type
     taxonomy.statusCounts[''] = totalCount;
     taxonomy.statusSizes[''] = totalSize;
+    taxonomy.categoryCounts[''] = totalCount;
+    taxonomy.categorySizes[''] = totalSize;
     taxonomy.tagCounts[''] = totalCount;
     // NOTE: "All" tag filter should NOT have size (per real app behavior)
     // taxonomy.tagSizes[''] is intentionally not set
@@ -266,6 +277,19 @@ class MockStateStore {
         taxonomy.statusCounts[status] = (taxonomy.statusCounts[status] || 0) + 1;
         taxonomy.statusSizes[status] = (taxonomy.statusSizes[status] || 0) + torrent.sizeBytes;
       });
+
+      // Category counts and sizes with ancestor roll-up
+      if (torrent.category === '') {
+        taxonomy.uncategorizedCount += 1;
+        taxonomy.uncategorizedSize += torrent.sizeBytes;
+      } else {
+        const parts = torrent.category.split('/');
+        for (let i = 1; i <= parts.length; i += 1) {
+          const ancestor = parts.slice(0, i).join('/');
+          taxonomy.categoryCounts[ancestor] = (taxonomy.categoryCounts[ancestor] || 0) + 1;
+          taxonomy.categorySizes[ancestor] = (taxonomy.categorySizes[ancestor] || 0) + torrent.sizeBytes;
+        }
+      }
 
       // Tracker counts and sizes
       if (torrent.trackerURIs && torrent.trackerURIs.length > 0) {
@@ -340,6 +364,8 @@ class MockStateStore {
       settings: {...MOCK_FLOOD_SETTINGS},
       clientCapabilities: {...MOCK_CLIENT_CAPABILITIES},
       nativeLabels: [],
+      clientCategories: [...MOCK_CLIENT_CATEGORIES],
+      clientTags: [],
       clientSettings: {...MOCK_CLIENT_SETTINGS},
       speedLimits: {...MOCK_SPEED_LIMITS},
       notifications: [],

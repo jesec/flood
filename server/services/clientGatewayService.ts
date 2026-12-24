@@ -2,6 +2,7 @@ import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
@@ -154,6 +155,14 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
   setTorrentsTags(options: SetTorrentsTagsOptions, allowCreateLabel?: boolean): Promise<void>;
 
   /**
+   * Sets category of torrents
+   *
+   * @param options - An object of options...
+   * @return - Rejects with error.
+   */
+  setTorrentsCategory(options: SetTorrentsCategoryOptions): Promise<void>;
+
+  /**
    * Sets trackers of torrents
    *
    * @param options - An object of options...
@@ -228,7 +237,21 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
    *
    * @return - Resolves with ClientCapabilities or rejects with error.
    */
-  getCapabilities(): Promise<ClientCapabilities>;
+  getCapabilities(refresh?: boolean): Promise<ClientCapabilities>;
+
+  /**
+   * Gets the complete list of categories known to the client
+   *
+   * @return - Resolves with category names or rejects with error.
+   */
+  getCategories(): Promise<Array<string>>;
+
+  /**
+   * Get all configured tags, including those assigned to no torrents.
+   *
+   * @return The full list or null if the client has no separate tag list.
+   */
+  getTags(): Promise<Array<string> | null>;
 
   /**
    * Sets settings of the torrent client
@@ -255,6 +278,7 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
 abstract class BaseClientGatewayService extends BaseService<ClientGatewayServiceEvents> {
   errorCount = 0;
   retryTimer?: NodeJS.Timeout | null = null;
+  private capabilitiesPromise: Promise<ClientCapabilities> | null = null;
 
   destroyTimer() {
     if (this.retryTimer != null) {
@@ -266,6 +290,7 @@ abstract class BaseClientGatewayService extends BaseService<ClientGatewayService
   destroy(drop: boolean) {
     this.destroyTimer();
     this.retryTimer = undefined;
+    this.capabilitiesPromise = null;
 
     return super.destroy(drop);
   }
@@ -285,6 +310,7 @@ abstract class BaseClientGatewayService extends BaseService<ClientGatewayService
 
     if (this.errorCount !== 0) {
       this.errorCount = 0;
+      this.capabilitiesPromise = null;
       this.emit('CLIENT_CONNECTION_STATE_CHANGE', true);
     }
 
@@ -302,7 +328,24 @@ abstract class BaseClientGatewayService extends BaseService<ClientGatewayService
     throw error;
   };
 
-  abstract getCapabilities(): Promise<ClientCapabilities>;
+  async getCapabilities(refresh = false): Promise<ClientCapabilities> {
+    if (refresh) {
+      this.capabilitiesPromise = null;
+    }
+    this.capabilitiesPromise ??= this.resolveCapabilities().catch((error: unknown) => {
+      this.capabilitiesPromise = null;
+      throw error;
+    });
+
+    return this.capabilitiesPromise;
+  }
+
+  // Clients without a separate tag list rely on the tags attached to torrents.
+  async getTags(): Promise<Array<string> | null> {
+    return null;
+  }
+
+  protected abstract resolveCapabilities(): Promise<ClientCapabilities>;
 
   abstract testGateway(): Promise<void>;
 }

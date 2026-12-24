@@ -22,6 +22,7 @@ import {
   moveTorrentsSchema,
   reannounceTorrentsSchema,
   setTorrentContentsPropertiesSchema,
+  setTorrentsCategorySchema,
   setTorrentsInitialSeedingSchema,
   setTorrentsPrioritySchema,
   setTorrentsSequentialSchema,
@@ -46,6 +47,7 @@ import {
   fileNotFoundError,
   isAllowedPath,
   isAllowedPathAsync,
+  notAllowedPathError,
   sanitizePath,
 } from '../../util/fileUtil';
 import {rateLimit} from '../utils';
@@ -178,8 +180,18 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
     },
     async (request, reply) => {
       const authedContext = getRequiredAuthContext(request);
-      const {urls, cookies, destination, tags, isBasePath, isCompleted, isSequential, isInitialSeeding, start} =
-        request.body;
+      const {
+        urls,
+        cookies,
+        destination,
+        tags,
+        category,
+        isBasePath,
+        isCompleted,
+        isSequential,
+        isInitialSeeding,
+        start,
+      } = request.body;
 
       const normalizedUrls = urls.map((url) => normalizeTorrentUrl(url)) as [string, ...string[]];
 
@@ -189,7 +201,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
       });
 
       if (finalDestination == null) {
-        const {code, message} = accessDeniedError();
+        const {code, message} = notAllowedPathError();
         return reply.status(403).send({code, message});
       }
 
@@ -199,6 +211,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
           cookies: cookies != null ? cookies : {},
           destination: finalDestination,
           tags: tags ?? [],
+          category: category ?? '',
           isBasePath: isBasePath ?? false,
           isCompleted: isCompleted ?? false,
           isSequential: isSequential ?? false,
@@ -239,7 +252,8 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
     },
     async (request, reply) => {
       const authedContext = getRequiredAuthContext(request);
-      const {files, destination, tags, isBasePath, isCompleted, isSequential, isInitialSeeding, start} = request.body;
+      const {files, destination, tags, category, isBasePath, isCompleted, isSequential, isInitialSeeding, start} =
+        request.body;
 
       const finalDestination = await getDestination(authedContext.services, {
         destination,
@@ -247,7 +261,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
       });
 
       if (finalDestination == null) {
-        const {code, message} = accessDeniedError();
+        const {code, message} = notAllowedPathError();
         return reply.status(403).send({code, message});
       }
 
@@ -256,6 +270,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
           files,
           destination: finalDestination,
           tags: tags ?? [],
+          category: category ?? '',
           isBasePath: isBasePath ?? false,
           isCompleted: isCompleted ?? false,
           isSequential: isSequential ?? false,
@@ -298,7 +313,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
 
       const sanitizedPath = sanitizePath(sourcePath);
       if (!isAllowedPath(sanitizedPath)) {
-        const {code, message} = accessDeniedError();
+        const {code, message} = notAllowedPathError();
         return reply.status(403).send({code, message});
       }
 
@@ -329,6 +344,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
               ? sanitizedPath
               : path.dirname(sanitizedPath),
             tags: tags ?? [],
+            category: '',
             isBasePath: true,
             isCompleted: true,
             isSequential: false,
@@ -440,7 +456,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
       try {
         sanitizedPath = sanitizePath(request.body.destination);
         if (!isAllowedPath(sanitizedPath)) {
-          const {code, message} = accessDeniedError();
+          const {code, message} = notAllowedPathError();
           return reply.status(403).send({code, message});
         }
       } catch (error) {
@@ -587,6 +603,28 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         request.body,
         request.headers['x-flood-create-deluge-label'] === 'true',
       );
+      authedContext.services.torrentService.fetchTorrentList();
+    },
+  );
+
+  typedFastify.patch(
+    '/category',
+    {
+      schema: {
+        summary: 'Set torrent category',
+        description: 'Set category for torrents.',
+        tags: ['Torrents'],
+        security: [{User: []}],
+        body: setTorrentsCategorySchema,
+        response: {
+          200: emptyResponseSchema,
+          500: errorResponseSchema,
+        },
+      },
+    },
+    async (request) => {
+      const authedContext = getRequiredAuthContext(request);
+      await authedContext.services.clientGatewayService.setTorrentsCategory(request.body);
       authedContext.services.torrentService.fetchTorrentList();
     },
   );
@@ -841,7 +879,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
           filePathsToDownload = filePathsToDownload.filter((filePath) => isAllowedPath(filePath));
 
           if (filePathsToDownload.length !== contents.length) {
-            const {code, message} = accessDeniedError();
+            const {code, message} = notAllowedPathError();
             return reply.status(403).send({code, message});
           }
 
@@ -930,7 +968,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
       filePathsToDownload = filePathsToDownload.filter((filePath) => isAllowedPath(filePath));
 
       if (filePathsToDownload.length !== indices.length) {
-        const {code, message} = accessDeniedError();
+        const {code, message} = notAllowedPathError();
         return reply.status(403).send({code, message});
       }
 
@@ -1112,7 +1150,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
 
       torrentContentPaths = await asyncFilter(torrentContentPaths, (contentPath) => isAllowedPathAsync(contentPath));
       if (torrentContentPaths.length < 1) {
-        const {code, message} = accessDeniedError();
+        const {code, message} = notAllowedPathError();
         return reply.status(403).send({code, message});
       }
 

@@ -1,5 +1,6 @@
 import type {Operation} from 'fast-json-patch';
 
+import type {ClientCapabilities} from '../schema/ClientCapabilities';
 import type {Disks} from './DiskUsage';
 import type {NotificationCount} from './Notification';
 import type {Taxonomy} from './Taxonomy';
@@ -7,7 +8,15 @@ import type {TorrentList} from './Torrent';
 import type {TransferHistory, TransferSummary} from './TransferData';
 
 // type: data
+export interface ClientCapabilitiesUpdate {
+  capabilities: ClientCapabilities | null;
+  categories: Array<string>;
+  // Null means the inventory is unavailable. An empty list means there are no tags.
+  tags: Array<string> | null;
+}
+
 export interface ServerEvents {
+  CLIENT_CAPABILITIES_UPDATE: ClientCapabilitiesUpdate;
   CLIENT_CONNECTIVITY_STATUS_CHANGE: {
     isConnected: boolean;
   };

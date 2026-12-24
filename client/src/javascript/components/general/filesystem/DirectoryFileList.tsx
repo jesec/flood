@@ -23,6 +23,7 @@ interface DirectoryFilesProps {
   path: Array<string>;
   onItemSelect: (selection: TorrentContentSelection) => void;
   onPriorityChange: (index: number, priority: TorrentContentPriority) => void;
+  showFilePriority: boolean;
 }
 
 const DirectoryFiles: FC<DirectoryFilesProps> = ({
@@ -32,6 +33,7 @@ const DirectoryFiles: FC<DirectoryFilesProps> = ({
   path,
   onItemSelect,
   onPriorityChange,
+  showFilePriority,
 }: DirectoryFilesProps) => {
   const [copiedToClipboard, setCopiedToClipboard] = useState<number | null>(null);
   const contentPermalinks = useRef<Record<number, string | null>>({});
@@ -90,21 +92,23 @@ const DirectoryFiles: FC<DirectoryFilesProps> = ({
             <Size value={file.sizeBytes} precision={1} />
           </div>
           <div className="file__detail file__detail--secondary">{Math.trunc(file.percentComplete)}%</div>
-          <div
-            className="file__detail file__detail--secondary
+          {showFilePriority && (
+            <div
+              className="file__detail file__detail--secondary
             file__detail--priority"
-          >
-            <PriorityMeter
-              key={`${file.index}-${file.filename}`}
-              level={file.priority}
-              id={file.index}
-              maxLevel={2}
-              onChange={(fileIndex: string | number, priorityLevel: number) =>
-                onPriorityChange(Number(fileIndex), priorityLevel)
-              }
-              priorityType="file"
-            />
-          </div>
+            >
+              <PriorityMeter
+                key={`${file.index}-${file.filename}`}
+                level={file.priority}
+                id={file.index}
+                maxLevel={2}
+                onChange={(fileIndex: string | number, priorityLevel: number) =>
+                  onPriorityChange(Number(fileIndex), priorityLevel)
+                }
+                priorityType="file"
+              />
+            </div>
+          )}
           {typeof navigator.clipboard?.writeText === 'function' && (
             <button
               className="file__detail file__detail--secondary file__detail--clipboard"

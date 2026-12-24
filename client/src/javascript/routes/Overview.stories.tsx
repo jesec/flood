@@ -37,7 +37,6 @@ const meta: Meta<typeof Overview> = {
       control: 'radio',
       options: ['expanded', 'condensed'],
       description: 'Toggle between expanded and condensed view',
-      defaultValue: 'expanded',
     },
   },
 };
@@ -98,6 +97,7 @@ const createTorrent = (hash: string, overrides: Partial<TorrentProperties>): Tor
     name: 'Torrent ' + hash,
     status: ['stopped'],
     bytesDone: 0,
+    category: '',
     comment: '',
     dateActive: 0,
     dateAdded: Date.now(),
@@ -455,11 +455,8 @@ export const Default: Story = {
   play: async ({canvasElement}) => {
     const canvas = within(canvasElement);
 
-    // Wait for torrents to load
-    await waitFor(() => {
-      const torrents = canvas.queryAllByRole('row');
-      expect(torrents.length).toBeGreaterThan(0);
-    });
+    // The initial stream starts after the lazy-loaded overview components mount.
+    await canvas.findAllByRole('row', {}, {timeout: TEST_TIMEOUTS.veryLong});
 
     // Check that action bar is visible
     const actionBar = canvas.getByRole('navigation');

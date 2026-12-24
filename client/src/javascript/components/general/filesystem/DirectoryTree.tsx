@@ -18,10 +18,11 @@ interface DirectoryTreeProps {
   itemsTree: TorrentContentSelectionTree;
   onItemSelect: (selection: TorrentContentSelection) => void;
   onPriorityChange: (index: number, priority: TorrentContentPriority) => void;
+  showFilePriority: boolean;
 }
 
 const DirectoryTree: FC<DirectoryTreeProps> = (props: DirectoryTreeProps) => {
-  const {depth = 0, itemsTree, hash, path, onItemSelect, onPriorityChange} = props;
+  const {depth = 0, itemsTree, hash, path, onItemSelect, onPriorityChange, showFilePriority} = props;
   const {files, directories} = itemsTree;
   const childDepth = depth + 1;
 
@@ -51,6 +52,7 @@ const DirectoryTree: FC<DirectoryTreeProps> = (props: DirectoryTreeProps) => {
                 onItemSelect={onItemSelect}
                 onPriorityChange={onPriorityChange}
                 path={path}
+                showFilePriority={showFilePriority}
               />
             );
           })
@@ -66,6 +68,7 @@ const DirectoryTree: FC<DirectoryTreeProps> = (props: DirectoryTreeProps) => {
         onPriorityChange={onPriorityChange}
         path={path}
         items={itemsTree.files}
+        showFilePriority={showFilePriority}
       />
     ) : null;
 

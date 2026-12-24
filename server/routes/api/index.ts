@@ -17,7 +17,7 @@ import {z} from 'zod';
 import {authenticateHook} from '../../middleware/authenticate';
 import {getRequiredAuthContext} from '../../middleware/authenticate';
 import clientActivityStream from '../../middleware/clientActivityStream';
-import {accessDeniedError, isAllowedPath, sanitizePath} from '../../util/fileUtil';
+import {isAllowedPath, notAllowedPathError, sanitizePath} from '../../util/fileUtil';
 import authRoutes from './auth';
 import clientRoutes from './client';
 import feedMonitorRoutes from './feed-monitor';
@@ -90,7 +90,7 @@ const apiRoutes = async (fastify: FastifyInstance) => {
 
         const resolvedPath = sanitizePath(inputPath);
         if (!isAllowedPath(resolvedPath)) {
-          const {code, message} = accessDeniedError();
+          const {code, message} = notAllowedPathError();
           return reply.status(403).send({code, message});
         }
 
@@ -154,6 +154,25 @@ const apiRoutes = async (fastify: FastifyInstance) => {
       async (request) => {
         const authedContext = getRequiredAuthContext(request);
         return authedContext.services.historyService.getHistory();
+      },
+    );
+
+    protectedRoutes.delete(
+      '/history/totals',
+      {
+        schema: {
+          summary: 'Reset transfer totals',
+          description: 'Reset the accumulated download/upload totals shown in the transfer summary.',
+          tags: ['Transfers'],
+          security: [{User: []}],
+          response: {
+            200: z.void(),
+          },
+        },
+      },
+      async (request) => {
+        const authedContext = getRequiredAuthContext(request);
+        await authedContext.services.historyService.resetTransferTotals();
       },
     );
 

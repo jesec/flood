@@ -19,6 +19,8 @@ import WindowTitle from './general/WindowTitle';
 import LoadingOverlay from './general/LoadingOverlay';
 import LogoutButton from './sidebar/LogoutButton';
 
+const logoutButtonClassName = css({position: 'absolute', left: '5px', top: '5px'});
+
 interface AppWrapperProps {
   children: ReactNode;
   className?: string;
@@ -82,7 +84,10 @@ const AppWrapper: FC<AppWrapperProps> = observer(({children, className}: AppWrap
         classNamePrefix="application__loading-overlay"
       >
         {(transitionClassName) => (
-          <LoadingOverlay className={transitionClassName} dependencies={UIStore.dependencies} />
+          <LoadingOverlay className={transitionClassName} dependencies={UIStore.dependencies}>
+            {/* Initial data may never finish loading: always leave a way to start a fresh session */}
+            {AuthStore.isAuthenticated ? <LogoutButton className={logoutButtonClassName} /> : null}
+          </LoadingOverlay>
         )}
       </Transition>
       <Transition
@@ -95,7 +100,7 @@ const AppWrapper: FC<AppWrapperProps> = observer(({children, className}: AppWrap
         {(transitionClassName) => (
           <div className={classnames('application__loading-overlay', transitionClassName)}>
             <div className="application__entry-barrier">
-              <LogoutButton className={css({position: 'absolute', left: '5px', top: '5px'})} />
+              <LogoutButton className={logoutButtonClassName} />
               <ClientConnectionInterruption />
             </div>
           </div>

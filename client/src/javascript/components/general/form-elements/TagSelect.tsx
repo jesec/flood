@@ -169,7 +169,11 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
               {[
                 ...new Set([
                   ...(singleLabel ? [] : ['untagged']),
-                  ...sort(singleLabel ? nativeLabels : Object.keys(TorrentFilterStore.taxonomy.tagCounts)).asc(),
+                  ...sort(
+                    singleLabel
+                      ? nativeLabels
+                      : [...(SettingStore.clientTags ?? []), ...Object.keys(TorrentFilterStore.taxonomy.tagCounts)],
+                  ).asc(),
                   ...selectedTags,
                 ]),
               ].reduce((accumulator: Array<ReactElement>, tag) => {

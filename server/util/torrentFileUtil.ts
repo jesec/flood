@@ -183,3 +183,15 @@ export const setCompleted = async (torrent: Buffer, destination: string, isBaseP
     return null;
   }
 };
+
+/** Whether all files of a torrent are in the destination with the expected size. Their content is not checked. */
+export const hasCompleteFiles = async (torrent: Buffer, destination: string): Promise<boolean> => {
+  try {
+    const completed = await setCompleted(torrent, destination, false);
+    const {libtorrent_resume: resume} = bencode.decode(completed as Buffer) as unknown as RTorrentFile;
+    // setCompleted records a modification time only for files with the expected size
+    return resume?.files.every(({mtime}) => mtime > 0) ?? false;
+  } catch {
+    return false;
+  }
+};

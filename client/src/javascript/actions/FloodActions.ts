@@ -1,9 +1,11 @@
 import axios from 'axios';
 
+import AlertStore from '@client/stores/AlertStore';
 import ClientStatusStore from '@client/stores/ClientStatusStore';
 import ConfigStore from '@client/stores/ConfigStore';
 import DiskUsageStore from '@client/stores/DiskUsageStore';
 import NotificationStore from '@client/stores/NotificationStore';
+import SettingStore from '@client/stores/SettingStore';
 import TorrentFilterStore from '@client/stores/TorrentFilterStore';
 import TorrentStore from '@client/stores/TorrentStore';
 import TransferDataStore from '@client/stores/TransferDataStore';
@@ -11,7 +13,7 @@ import UIStore from '@client/stores/UIStore';
 
 import type {DirectoryListResponse} from '@shared/types/api';
 import type {NotificationFetchOptions, NotificationState} from '@shared/types/Notification';
-import type {ServerEvents} from '@shared/types/ServerEvents';
+import type {ClientCapabilitiesUpdate, ServerEvents} from '@shared/types/ServerEvents';
 
 const {baseURI} = ConfigStore;
 
@@ -20,6 +22,18 @@ let visibilityChangeTimeout: NodeJS.Timeout;
 
 // TODO: Use standard Event interfaces
 const ServerEventHandlers: Record<keyof ServerEvents, (event: unknown) => void> = {
+  CLIENT_CAPABILITIES_UPDATE: (event: unknown) => {
+    const {capabilities, categories, tags} = JSON.parse((event as {data: string}).data) as ClientCapabilitiesUpdate;
+
+    if (capabilities != null) {
+      SettingStore.handleClientCapabilitiesFetchSuccess(capabilities);
+    }
+    SettingStore.handleClientCategoriesUpdate(categories);
+    SettingStore.handleClientTagsUpdate(tags ?? null);
+
+    UIStore.satisfyDependency('client-capabilities');
+  },
+
   CLIENT_CONNECTIVITY_STATUS_CHANGE: (event: unknown) => {
     ClientStatusStore.handleConnectivityStatusChange(JSON.parse((event as {data: string}).data));
   },
@@ -74,6 +88,12 @@ const FloodActions = {
       },
     );
   },
+
+  resetTransferTotals: () =>
+    axios.delete(`${baseURI}api/history/totals`).then(
+      () => AlertStore.add({id: 'alert.transfer.totals.reset', type: 'success'}),
+      () => AlertStore.add({id: 'general.error.unknown', type: 'error'}),
+    ),
 
   closeActivityStream() {
     if (activityStreamEventSource == null) {

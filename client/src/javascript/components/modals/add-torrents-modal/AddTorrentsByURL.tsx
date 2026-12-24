@@ -12,6 +12,7 @@ import TorrentActions from '@client/actions/TorrentActions';
 import UIStore from '@client/stores/UIStore';
 
 import AddTorrentsActions from './AddTorrentsActions';
+import CategorySelect from '../../general/form-elements/CategorySelect';
 import FilesystemBrowserTextbox from '../../general/form-elements/FilesystemBrowserTextbox';
 import TagSelect from '../../general/form-elements/TagSelect';
 import TextboxRepeater, {getTextArray} from '../../general/form-elements/TextboxRepeater';
@@ -27,6 +28,7 @@ type AddTorrentsByURLFormData = {
   isSequential: boolean;
   start: boolean;
   tags: string;
+  category: string;
 };
 
 const AddTorrentsByURL: FC = observer(() => {
@@ -97,6 +99,11 @@ const AddTorrentsByURL: FC = observer(() => {
           />
         </FormRow>
       )}
+      {capabilities?.categories && (
+        <FormRow>
+          <CategorySelect id="category" label={i18n._('torrents.add.category')} />
+        </FormRow>
+      )}
       <FilesystemBrowserTextbox
         id="destination"
         label={i18n._('torrents.add.destination.label')}
@@ -133,6 +140,7 @@ const AddTorrentsByURL: FC = observer(() => {
             : undefined;
 
           const tags = parseTorrentTags(formData.tags);
+          const category = formData.category ?? '';
 
           TorrentActions.addTorrentsByUrls({
             urls: urls,
@@ -143,6 +151,7 @@ const AddTorrentsByURL: FC = observer(() => {
             isSequential: formData.isSequential,
             start: formData.start,
             tags,
+            category,
           }).then((submitted) => {
             if (submitted === false) {
               setIsAddingTorrents(false);

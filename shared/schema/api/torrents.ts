@@ -28,6 +28,8 @@ export const addTorrentByURLSchema = strictObject({
   destination: string().optional(),
   // Tags
   tags: tagsSchema.optional(),
+  // qBittorrent category
+  category: string().optional(),
   // Whether destination is the base path [default: false]
   isBasePath: boolean().optional(),
   // Whether destination contains completed contents [default: false]
@@ -50,6 +52,8 @@ export const addTorrentByFileSchema = strictObject({
   destination: string().optional(),
   // Tags
   tags: tagsSchema.optional(),
+  // qBittorrent category
+  category: string().optional(),
   // Whether destination is the base path [default: false]
   isBasePath: boolean().optional(),
   // Whether destination contains completed contents [default: false]
@@ -73,6 +77,16 @@ export const setTorrentsTagsSchema = strictObject({
 }).strip();
 
 export type SetTorrentsTagsOptions = zodInfer<typeof setTorrentsTagsSchema>;
+
+// PATCH /api/torrents/category
+export const setTorrentsCategorySchema = strictObject({
+  // An array of string representing hashes of torrents to operate on
+  hashes: array(string()).nonempty(),
+  // qBittorrent category; empty string clears the category
+  category: string(),
+}).strip();
+
+export type SetTorrentsCategoryOptions = zodInfer<typeof setTorrentsCategorySchema>;
 
 // POST /api/torrents/reannounce
 export const reannounceTorrentsSchema = strictObject({

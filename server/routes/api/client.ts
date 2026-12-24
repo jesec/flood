@@ -53,7 +53,8 @@ const clientRoutes = async (fastify: FastifyInstance) => {
     },
     async (req): Promise<ClientCapabilities> => {
       const authedContext = getRequiredAuthContext(req);
-      return authedContext.services.clientGatewayService.getCapabilities();
+      const {clientGatewayService} = authedContext.services;
+      return clientGatewayService.getCapabilities(clientGatewayService instanceof DelugeClientGatewayService);
     },
   );
 

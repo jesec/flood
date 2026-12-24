@@ -4,6 +4,7 @@ import type {
   AddTorrentByFileOptions,
   AddTorrentByURLOptions,
   ReannounceTorrentsOptions,
+  SetTorrentsCategoryOptions,
   SetTorrentsTagsOptions,
 } from '@shared/schema/api/torrents';
 import type {UserInDatabase} from '@shared/schema/Auth';
@@ -51,13 +52,9 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
     return new TransmissionClientGatewayService(user, clientRequestManager);
   }
 
-  async addTorrentsByFile({
-    files,
-    destination,
-    tags,
-    isCompleted,
-    start,
-  }: Required<AddTorrentByFileOptions>): Promise<string[]> {
+  async addTorrentsByFile({files, destination, tags, start}: Required<AddTorrentByFileOptions>): Promise<string[]> {
+    // Transmission looks for existing files by itself, so isCompleted needs nothing more. It skips the full check
+    // of complete torrents since 4.0, and forcing a check here would prevent that.
     const addedTorrents = await Promise.all(
       files.map(async (file) => {
         const {hashString} =
@@ -81,11 +78,6 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
       await this.setTorrentsTags({hashes: addedTorrents, tags});
     }
 
-    if (isCompleted) {
-      // Transmission doesn't support skipping verification
-      this.checkTorrents({hashes: addedTorrents}).catch(() => undefined);
-    }
-
     return addedTorrents;
   }
 
@@ -94,6 +86,7 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
     cookies,
     destination,
     tags,
+    category,
     isBasePath,
     isCompleted,
     isInitialSeeding,
@@ -136,6 +129,7 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
           files: files.map((file) => file.toString('base64')),
           destination,
           tags,
+          category,
           isBasePath,
           isCompleted,
           isInitialSeeding,
@@ -295,6 +289,14 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }
 
+  async setTorrentsCategory(_options: SetTorrentsCategoryOptions): Promise<void> {
+    throw new Error('Transmission does not support categories.');
+  }
+
+  async getCategories(): Promise<Array<string>> {
+    return [];
+  }
+
   async setTorrentsTrackers({hashes, trackers}: SetTorrentsTrackersOptions): Promise<void> {
     // Remove existing trackers
     await this.clientRequestManager
@@ -409,6 +411,7 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
               const torrentProperties: TorrentProperties = {
                 hash: torrent.hashString.toUpperCase(),
                 name: torrent.name,
+                category: '',
                 comment: torrent.comment,
                 bytesDone: torrent.haveValid,
                 dateActive: torrent.rateDownload > 0 || torrent.rateUpload > 0 ? -1 : torrent.activityDate,
@@ -528,7 +531,7 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
       });
   }
 
-  async getCapabilities(): Promise<ClientCapabilities> {
+  protected async resolveCapabilities(): Promise<ClientCapabilities> {
     return resolveTransmissionCapabilities(await this.clientRequestManager.getRpcVersion());
   }
 
