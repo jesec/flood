@@ -235,6 +235,7 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
   /**
    * Gets the capabilities of the connected client instance
    *
+   * @param refresh Recheck capabilities that can change while the client is connected.
    * @return - Resolves with ClientCapabilities or rejects with error.
    */
   getCapabilities(refresh?: boolean): Promise<ClientCapabilities>;
@@ -278,6 +279,7 @@ export interface ClientGatewayService extends TypedEmitter<ClientGatewayServiceE
 abstract class BaseClientGatewayService extends BaseService<ClientGatewayServiceEvents> {
   errorCount = 0;
   retryTimer?: NodeJS.Timeout | null = null;
+  protected readonly hasDynamicCapabilities: boolean = false;
   private capabilitiesPromise: Promise<ClientCapabilities> | null = null;
 
   destroyTimer() {
@@ -329,7 +331,7 @@ abstract class BaseClientGatewayService extends BaseService<ClientGatewayService
   };
 
   async getCapabilities(refresh = false): Promise<ClientCapabilities> {
-    if (refresh) {
+    if (refresh && this.hasDynamicCapabilities) {
       this.capabilitiesPromise = null;
     }
     this.capabilitiesPromise ??= this.resolveCapabilities().catch((error: unknown) => {

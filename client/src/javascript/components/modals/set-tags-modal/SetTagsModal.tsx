@@ -1,4 +1,4 @@
-import {FC, useRef, useState} from 'react';
+import {FC, useEffect, useRef, useState} from 'react';
 import {observer} from 'mobx-react-lite';
 import {useLingui} from '@lingui/react';
 
@@ -7,6 +7,7 @@ import {Form, FormHandle, FormRow} from '@client/ui';
 import TorrentActions from '@client/actions/TorrentActions';
 import SettingStore from '@client/stores/SettingStore';
 import TorrentStore from '@client/stores/TorrentStore';
+import UIStore from '@client/stores/UIStore';
 
 import Modal from '../Modal';
 import TagSelect from '../../general/form-elements/TagSelect';
@@ -16,7 +17,14 @@ const SetTagsModal: FC = observer(() => {
   const {i18n} = useLingui();
   const [isSettingTags, setIsSettingTags] = useState<boolean>(false);
 
-  if (!SettingStore.clientCapabilities?.tags) {
+  const tagsEnabled = SettingStore.clientCapabilities?.tags;
+  useEffect(() => {
+    if (tagsEnabled === false && UIStore.activeModal?.id === 'set-taxonomy') {
+      UIStore.setActiveModal(null);
+    }
+  }, [tagsEnabled]);
+
+  if (!tagsEnabled) {
     return null;
   }
 
@@ -57,7 +65,7 @@ const SetTagsModal: FC = observer(() => {
             if (selectedTorrents?.length > 0) {
               setIsSettingTags(true);
               try {
-                const allowCreate = await confirmTorrentTags(tags);
+                const allowCreate = confirmTorrentTags(tags);
                 if (allowCreate !== null) {
                   await TorrentActions.setTags({hashes: selectedTorrents, tags}, allowCreate);
                 }

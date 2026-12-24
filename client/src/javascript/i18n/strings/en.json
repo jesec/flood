@@ -115,6 +115,7 @@
   "feeds.tabs.feeds": "Feeds",
   "feeds.tabs.heading": "Torrent Feeds",
   "feeds.tags": "Tags",
+  "feeds.validation.deluge.label": "Choose one existing Deluge label or leave the field empty.",
   "feeds.test.match": "Test Match Pattern",
   "feeds.time.day": "Days",
   "feeds.time.hr": "Hours",

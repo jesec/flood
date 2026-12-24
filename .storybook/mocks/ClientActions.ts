@@ -21,8 +21,6 @@ const ClientActions = {
     return Promise.resolve();
   },
 
-  fetchNativeLabels: async (): Promise<string[]> => mockStateStore.getState().nativeLabels,
-
   fetchSettings: async () => {
     console.log('[MockClientActions] Fetching client settings');
     const state = mockStateStore.getState();

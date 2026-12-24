@@ -13,7 +13,11 @@ import FloodActions from '@client/actions/FloodActions';
 import TorrentActions from '@client/actions/TorrentActions';
 import MockStateStore from '@client/storybook-mocks/MockStateStore';
 import {MOCK_CLIENT_CAPABILITIES} from '@client/storybook-mocks/_fixtures';
+import SettingStore from '@client/stores/SettingStore';
+import TorrentFilterStore from '@client/stores/TorrentFilterStore';
 import TorrentStore from '@client/stores/TorrentStore';
+import UIStore from '@client/stores/UIStore';
+import {createMockMouseEvent} from '@client/test-utils/storybook-helpers';
 
 import SetTagsModal from './SetTagsModal';
 
@@ -25,14 +29,17 @@ const meta: Meta<typeof SetTagsModal> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const withCapabilities = (overrides: Partial<ClientCapabilities>): Story => ({
+const withCapabilities = (
+  overrides: Partial<ClientCapabilities>,
+  clientTags: string[] | null = ['movies', 'unused'],
+): Story => ({
   loaders: [
     async () => {
       MockStateStore.reset();
       const {torrents} = MockStateStore.getState();
       MockStateStore.setState({
         clientCapabilities: {...MOCK_CLIENT_CAPABILITIES, ...overrides},
-        nativeLabels: ['movies', 'unused'],
+        clientTags,
         torrents:
           overrides.tagLimit === 1
             ? Object.fromEntries(
@@ -48,6 +55,21 @@ const withCapabilities = (overrides: Partial<ClientCapabilities>): Story => ({
 });
 
 const deluge: Partial<ClientCapabilities> = {client: 'Deluge', tags: true, tagLimit: 1};
+
+export const DisableLabelsWhileEditing: Story = {
+  ...withCapabilities(deluge),
+  play: async ({canvas}) => {
+    await canvas.findByRole('textbox');
+    UIStore.setActiveModal({id: 'set-taxonomy'});
+    TorrentFilterStore.setTagFilters('movies', createMockMouseEvent());
+    await expect(TorrentFilterStore.tagFilter).toEqual(['movies']);
+
+    SettingStore.handleClientCapabilitiesFetchSuccess({...MOCK_CLIENT_CAPABILITIES, ...deluge, tags: false});
+    await waitFor(() => expect(UIStore.activeModal).toBeNull());
+    await expect(canvas.queryByRole('textbox')).not.toBeInTheDocument();
+    await expect(TorrentFilterStore.tagFilter).toEqual([]);
+  },
+};
 
 export const ReplaceAndClearLabel: Story = {
   ...withCapabilities(deluge),
@@ -70,6 +92,44 @@ export const ReplaceAndClearLabel: Story = {
     await waitFor(() =>
       expect(Object.values(TorrentStore.torrents).every((torrent) => !torrent.tags.length)).toBe(true),
     );
+  },
+};
+
+export const AssignUnusedLabel: Story = {
+  ...withCapabilities(deluge),
+  play: async ({canvas, canvasElement, userEvent}) => {
+    const confirm = spyOn(window, 'confirm').mockReturnValue(false);
+    const setTags = spyOn(TorrentActions, 'setTags');
+    try {
+      await userEvent.click(await canvas.findByRole('button', {name: 'Choose tags'}));
+      await userEvent.click(await within(canvasElement.ownerDocument.body).findByText('unused'));
+      await userEvent.click(canvas.getByRole('button', {name: 'Set Tags'}));
+      await waitFor(() => expect(setTags).toHaveBeenCalledWith(expect.objectContaining({tags: ['unused']}), false));
+      await expect(confirm).not.toHaveBeenCalled();
+    } finally {
+      confirm.mockRestore();
+      setTags.mockRestore();
+    }
+  },
+};
+
+export const UnavailableLabels: Story = {
+  ...withCapabilities(deluge, null),
+  play: async ({canvas, userEvent}) => {
+    const confirm = spyOn(window, 'confirm').mockReturnValue(true);
+    const setTags = spyOn(TorrentActions, 'setTags');
+    try {
+      const input = await canvas.findByRole('textbox');
+      await userEvent.clear(input);
+      await userEvent.type(input, 'unknown');
+      await userEvent.click(canvas.getByRole('button', {name: 'Set Tags'}));
+      await expect(confirm).not.toHaveBeenCalled();
+      await expect(setTags).not.toHaveBeenCalled();
+      await expect(input).toHaveValue('unknown');
+    } finally {
+      confirm.mockRestore();
+      setTags.mockRestore();
+    }
   },
 };
 

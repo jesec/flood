@@ -1,5 +1,6 @@
 import axios from 'axios';
 
+import FloodActions from '@client/actions/FloodActions';
 import ConfigStore from '@client/stores/ConfigStore';
 import SettingStore from '@client/stores/SettingStore';
 import AlertStore from '@client/stores/AlertStore';
@@ -14,17 +15,20 @@ const ClientActions = {
   fetchCapabilities: async (): Promise<void> =>
     axios.get<ClientCapabilities>(`${baseURI}api/client/capabilities`).then(
       ({data}) => {
+        const hadTags = SettingStore.clientCapabilities?.tags;
         SettingStore.handleClientCapabilitiesFetchSuccess(data);
+        if (data.client === 'Deluge') {
+          if (!data.tags) {
+            SettingStore.handleClientTagsUpdate(null);
+          } else if (!hadTags || SettingStore.clientTags == null) {
+            FloodActions.restartActivityStream();
+          }
+        }
       },
       () => {
         // do nothing.
       },
     ),
-
-  fetchNativeLabels: async (): Promise<string[]> => {
-    const {data} = await axios.get<string[]>(`${baseURI}api/client/labels`, {timeout: 5000});
-    return data;
-  },
 
   fetchSettings: async (): Promise<void> =>
     axios.get<ClientSettings>(`${baseURI}api/client/settings`).then(

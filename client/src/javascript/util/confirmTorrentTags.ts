@@ -6,9 +6,9 @@
 
 import {i18n} from '@lingui/core';
 
-import ClientActions from '@client/actions/ClientActions';
 import AlertStore from '@client/stores/AlertStore';
 import SettingStore from '@client/stores/SettingStore';
+import TorrentFilterStore from '@client/stores/TorrentFilterStore';
 
 import {normalizeDelugeLabel} from '@shared/util/delugeLabel';
 
@@ -21,13 +21,17 @@ export const parseTorrentTags = (input?: string): string[] => {
   return SettingStore.clientCapabilities?.tagLimit === 1 ? tags : tags.filter(Boolean);
 };
 
+export const isKnownDelugeLabel = (label: string): boolean =>
+  SettingStore.clientTags?.includes(label) === true ||
+  (label !== 'untagged' && TorrentFilterStore.taxonomy.tagCounts[label] > 0);
+
 /**
  * Prompt only if this client uses native labels and the requested label is missing.
  *
  * @param tags Requested torrent tags.
  * @return True authorises creation, false submits without creation, and null cancels.
  */
-export const confirmTorrentTags = async (tags: string[] = []): Promise<boolean | null> => {
+export const confirmTorrentTags = (tags: string[] = []): boolean | null => {
   const capabilities = SettingStore.clientCapabilities;
   if (!capabilities?.tags || capabilities.tagLimit !== 1 || tags.length === 0) {
     return false;
@@ -39,13 +43,12 @@ export const confirmTorrentTags = async (tags: string[] = []): Promise<boolean |
     return null;
   }
 
-  try {
-    if ((await ClientActions.fetchNativeLabels()).includes(label)) {
-      return false;
-    }
-  } catch {
+  if (isKnownDelugeLabel(label)) {
+    return false;
+  }
+
+  if (SettingStore.clientTags == null) {
     AlertStore.add({id: 'torrents.deluge.label.unavailable', type: 'error'});
-    void ClientActions.fetchCapabilities();
     return null;
   }
 

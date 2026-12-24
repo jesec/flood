@@ -7,9 +7,8 @@ import {useKeyPressEvent} from 'react-use';
 
 import {ContextMenu, FormElementAddon, FormRowItem, Portal, SelectItem, Textbox} from '@client/ui';
 import {Chevron} from '@client/ui/icons';
+import {dispatchChangeEvent} from '@client/ui/components/util/forms';
 
-import ClientActions from '@client/actions/ClientActions';
-import AlertStore from '@client/stores/AlertStore';
 import SettingStore from '@client/stores/SettingStore';
 import TorrentFilterStore from '@client/stores/TorrentFilterStore';
 
@@ -30,7 +29,6 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const singleLabel = SettingStore.clientCapabilities?.tagLimit === 1;
   const [selectedTags, setSelectedTags] = useState<string[]>(defaultValue ?? []);
-  const [nativeLabels, setNativeLabels] = useState<string[]>([]);
   const formRowRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const textboxRef = useRef<HTMLInputElement>(null);
@@ -59,37 +57,15 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
   }, []);
 
   useEffect(() => {
-    if (textboxRef.current != null) {
-      textboxRef.current.value = selectedTags.join();
+    const value = selectedTags.join();
+    if (textboxRef.current != null && textboxRef.current.value !== value) {
+      textboxRef.current.value = value;
+      dispatchChangeEvent(textboxRef.current);
     }
     if (onTagSelected) {
       onTagSelected(singleLabel && normalizeDelugeLabel(selectedTags) === null ? [] : selectedTags);
     }
   }, [selectedTags, onTagSelected, singleLabel]);
-
-  useEffect(() => {
-    if (!isOpen || !singleLabel || readOnly) {
-      return;
-    }
-
-    let active = true;
-    ClientActions.fetchNativeLabels().then(
-      (labels) => {
-        if (active) {
-          setNativeLabels(labels);
-        }
-      },
-      () => {
-        if (active) {
-          AlertStore.add({id: 'torrents.deluge.label.unavailable', type: 'error'});
-          void ClientActions.fetchCapabilities();
-        }
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [isOpen, singleLabel, readOnly]);
 
   return (
     <FormRowItem ref={formRowRef}>
@@ -131,9 +107,6 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
             <FormElementAddon
               ariaLabel={i18n._('torrents.tags.choose')}
               onClick={() => {
-                if (!isOpen && singleLabel) {
-                  setNativeLabels([]);
-                }
                 setIsOpen(!isOpen);
               }}
               className="select__indicator"
@@ -143,7 +116,7 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
           )}
           <Portal>
             <ContextMenu
-              isIn={isOpen}
+              isIn={isOpen && !readOnly}
               onClick={(event) => {
                 if (!singleLabel && SettingStore.floodSettings.UITagSelectorMode !== 'single') {
                   event.nativeEvent.stopImmediatePropagation();
@@ -169,11 +142,10 @@ const TagSelect: FC<TagSelectProps> = ({defaultValue, placeholder, id = 'tags', 
               {[
                 ...new Set([
                   ...(singleLabel ? [] : ['untagged']),
-                  ...sort(
-                    singleLabel
-                      ? nativeLabels
-                      : [...(SettingStore.clientTags ?? []), ...Object.keys(TorrentFilterStore.taxonomy.tagCounts)],
-                  ).asc(),
+                  ...sort([
+                    ...(SettingStore.clientTags ?? []),
+                    ...Object.keys(TorrentFilterStore.taxonomy.tagCounts).filter((tag) => tag !== 'untagged'),
+                  ]).asc(),
                   ...selectedTags,
                 ]),
               ].reduce((accumulator: Array<ReactElement>, tag) => {

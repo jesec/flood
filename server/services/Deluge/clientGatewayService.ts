@@ -43,7 +43,10 @@ import {getTorrentStatusFromStatuses, processTorrentTracker} from './util/torren
 
 const labelMethods = ['label.get_labels', 'label.add', 'label.set_torrent'];
 
+export class DelugeLabelError extends Error {}
+
 class DelugeClientGatewayService extends BaseClientGatewayService implements ClientGatewayService {
+  protected readonly hasDynamicCapabilities = true;
   private clientRequestManager: ClientRequestManager;
 
   constructor(user: UserInDatabase, clientRequestManager: ClientRequestManager) {
@@ -57,11 +60,22 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
   }
 
   /** Fetch the daemon's full native label list, including labels assigned to no torrents. */
-  async getNativeLabels(): Promise<string[]> {
-    if (!(await this.getCapabilities()).tags) {
+  async getTags(refresh = false): Promise<string[] | null> {
+    if (!(await this.getCapabilities(refresh)).tags) {
+      return null;
+    }
+
+    return this.clientRequestManager.labelGetLabels();
+  }
+
+  /** Check the live plugin state before a write, even if the browser still has an older list. */
+  private async getLabelsForUpdate(): Promise<string[]> {
+    const labels = await this.getTags(true);
+    if (labels == null) {
       throw new Error('Deluge does not support tags.');
     }
-    return this.clientRequestManager.labelGetLabels();
+
+    return labels;
   }
 
   /**
@@ -75,7 +89,7 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
 
     let labels: string[];
     try {
-      labels = await this.getNativeLabels();
+      labels = await this.getLabelsForUpdate();
     } catch (error) {
       options.onTagError?.(error);
       return;
@@ -95,12 +109,14 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
   private async prepareLabel(tags: string[], labels: string[], allowCreate = false): Promise<string> {
     const label = normalizeDelugeLabel(tags);
     if (label === null) {
-      throw new Error('Deluge supports one label containing only letters, numbers, underscores, hyphens or periods.');
+      throw new DelugeLabelError(
+        'Deluge supports one label containing only letters, numbers, underscores, hyphens or periods.',
+      );
     }
 
     if (label && !labels.includes(label)) {
       if (!allowCreate) {
-        throw new Error(`Deluge label "${label}" does not exist. Confirm creation and retry.`);
+        throw new DelugeLabelError(`Deluge label "${label}" does not exist. Confirm creation and retry.`);
       }
       try {
         await this.clientRequestManager.labelAdd(label);
@@ -329,8 +345,8 @@ class DelugeClientGatewayService extends BaseClientGatewayService implements Cli
   async setTorrentsTags({hashes, tags}: SetTorrentsTagsOptions, allowCreateLabel = false): Promise<void> {
     let label = '';
     if (tags.length) {
-      label = await this.prepareLabel(tags, await this.getNativeLabels(), allowCreateLabel);
-    } else if (!(await this.getCapabilities()).tags) {
+      label = await this.prepareLabel(tags, await this.getLabelsForUpdate(), allowCreateLabel);
+    } else if (!(await this.getCapabilities(true)).tags) {
       throw new Error('Deluge does not support tags.');
     }
 

@@ -11,7 +11,7 @@ const TagFilters: FC = observer(() => {
   const {i18n} = useLingui();
   const [expanded, setExpanded] = useState<boolean>(true);
 
-  if (!SettingStore.floodSettings.UISidebarFilterTag) {
+  if (!SettingStore.floodSettings.UISidebarFilterTag || SettingStore.clientCapabilities?.tags === false) {
     return null;
   }
 

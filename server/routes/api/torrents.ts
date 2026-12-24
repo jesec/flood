@@ -38,7 +38,7 @@ import {authWithContentToken, getAuthContext, getRequiredAuthContext} from '../.
 import {getTempPath} from '../../models/TemporaryStorage';
 import type {ServiceInstances} from '../../services';
 import type {AddTorrentTagOptions} from '../../services/clientGatewayService';
-import DelugeClientGatewayService from '../../services/Deluge/clientGatewayService';
+import DelugeClientGatewayService, {DelugeLabelError} from '../../services/Deluge/clientGatewayService';
 import {asyncFilter} from '../../util/async';
 import {getContentToken} from '../../util/authUtil';
 import {
@@ -336,6 +336,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
       });
 
       const {clientGatewayService} = authedContext.services;
+      const tagOptions = getAddTagOptions(request, reply);
       await clientGatewayService
         .addTorrentsByFile(
           {
@@ -351,11 +352,15 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
             isInitialSeeding: isInitialSeeding ?? false,
             start: start ?? false,
           },
-          getAddTagOptions(request, reply),
+          tagOptions,
         )
         .catch((error: unknown) => {
-          if (tags?.length && clientGatewayService instanceof DelugeClientGatewayService) {
+          // Keep the generated file available if adding it to the daemon failed.
+          if (error instanceof DelugeLabelError) {
             throw error;
+          }
+          if (tags?.length && clientGatewayService instanceof DelugeClientGatewayService) {
+            tagOptions.onTagError?.(error);
           }
         });
 

@@ -149,6 +149,11 @@ const FeedActions = {
     return Promise.resolve();
   },
 
+  removeFeedMonitor: (id: string): Promise<void> =>
+    mockStateStore.getState().feedRules.some((rule) => rule._id === id)
+      ? FeedActions.removeRule(id)
+      : FeedActions.removeFeed(id),
+
   removeRule: (id: string) => {
     console.log('[MockFeedActions] Removing rule:', id);
 

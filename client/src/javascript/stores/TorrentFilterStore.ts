@@ -67,7 +67,7 @@ class TorrentFilterStore {
       () => ({
         location: SettingStore.floodSettings.UISidebarFilterLocation,
         tracker: SettingStore.floodSettings.UISidebarFilterTracker,
-        tag: SettingStore.floodSettings.UISidebarFilterTag,
+        tag: SettingStore.floodSettings.UISidebarFilterTag && SettingStore.clientCapabilities?.tags !== false,
         category: SettingStore.floodSettings.UISidebarFilterCategory,
       }),
       ({location, tracker, tag, category}) => {

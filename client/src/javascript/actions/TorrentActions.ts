@@ -1,7 +1,7 @@
 import axios, {CancelToken} from 'axios';
 import download from 'js-file-download';
 
-import ClientActions from '@client/actions/ClientActions';
+import FloodActions from '@client/actions/FloodActions';
 import {confirmTorrentTags} from '@client/util/confirmTorrentTags';
 import AlertStore from '@client/stores/AlertStore';
 import ConfigStore from '@client/stores/ConfigStore';
@@ -53,7 +53,10 @@ const emitTorrentAddedAlert = (count: number) => {
   });
 };
 
-const emitFailedToAddTorrentAlert = (count: number) => {
+const emitFailedToAddTorrentAlert = (count: number, tags?: string[]) => {
+  if (tags?.length && SettingStore.clientCapabilities?.client === 'Deluge') {
+    FloodActions.restartActivityStream();
+  }
   AlertStore.add({
     id: 'alert.torrent.add.failed',
     type: 'error',
@@ -64,15 +67,20 @@ const emitFailedToAddTorrentAlert = (count: number) => {
 const delugeLabelConfig = (allowCreate: boolean) =>
   allowCreate ? {headers: {'x-flood-create-deluge-label': 'true'}} : undefined;
 
-const emitTagWarning = (warning: unknown) => {
+const handleAddedTags = (tags: string[] | undefined, warning?: unknown) => {
   if (warning === 'true') {
     AlertStore.add({id: 'torrents.deluge.label.add.warning', type: 'error'});
+    FloodActions.restartActivityStream();
+    return;
+  }
+  if (tags?.length) {
+    SettingStore.addClientTags(SettingStore.clientCapabilities?.tagLimit === 1 ? [tags[0].toLowerCase()] : tags);
   }
 };
 
 const TorrentActions = {
   addTorrentsByUrls: async (options: AddTorrentByURLOptions): Promise<void | false> => {
-    const allowCreate = await confirmTorrentTags(options.tags);
+    const allowCreate = confirmTorrentTags(options.tags);
     if (allowCreate === null) {
       return false;
     }
@@ -80,8 +88,7 @@ const TorrentActions = {
       .post<TorrentAddResponse>(`${baseURI}api/torrents/add-urls`, options, delugeLabelConfig(allowCreate))
       .then(
         ({data, headers}) => {
-          emitTagWarning(headers['x-flood-torrent-tag-warning']);
-          SettingStore.addClientTags(options.tags);
+          handleAddedTags(options.tags, headers['x-flood-torrent-tag-warning']);
           if (options.category != null && options.category !== '') {
             SettingStore.addClientCategory(options.category);
           }
@@ -93,13 +100,13 @@ const TorrentActions = {
           }
         },
         () => {
-          emitFailedToAddTorrentAlert(options.urls.length);
+          emitFailedToAddTorrentAlert(options.urls.length, options.tags);
         },
       );
   },
 
   addTorrentsByFiles: async (options: AddTorrentByFileOptions): Promise<void | false> => {
-    const allowCreate = await confirmTorrentTags(options.tags);
+    const allowCreate = confirmTorrentTags(options.tags);
     if (allowCreate === null) {
       return false;
     }
@@ -107,8 +114,7 @@ const TorrentActions = {
       .post<TorrentAddResponse>(`${baseURI}api/torrents/add-files`, options, delugeLabelConfig(allowCreate))
       .then(
         ({data, headers}) => {
-          emitTagWarning(headers['x-flood-torrent-tag-warning']);
-          SettingStore.addClientTags(options.tags);
+          handleAddedTags(options.tags, headers['x-flood-torrent-tag-warning']);
           if (options.category != null && options.category !== '') {
             SettingStore.addClientCategory(options.category);
           }
@@ -120,13 +126,13 @@ const TorrentActions = {
           }
         },
         () => {
-          emitFailedToAddTorrentAlert(options.files.length);
+          emitFailedToAddTorrentAlert(options.files.length, options.tags);
         },
       );
   },
 
   createTorrent: async (options: ICreateTorrentOptions): Promise<void | false> => {
-    const allowCreate = await confirmTorrentTags(options.tags);
+    const allowCreate = confirmTorrentTags(options.tags);
     if (allowCreate === null) {
       return false;
     }
@@ -137,13 +143,12 @@ const TorrentActions = {
       })
       .then(
         ({data, headers}) => {
-          emitTagWarning(headers['x-flood-torrent-tag-warning']);
-          SettingStore.addClientTags(options.tags);
+          handleAddedTags(options.tags, headers['x-flood-torrent-tag-warning']);
           download(data, (options.name || `${Date.now()}`).concat('.torrent'));
           emitTorrentAddedAlert(1);
         },
         () => {
-          emitFailedToAddTorrentAlert(1);
+          emitFailedToAddTorrentAlert(1, options.tags);
         },
       );
   },
@@ -304,13 +309,13 @@ const TorrentActions = {
   setTags: (options: SetTorrentsTagsOptions, allowCreate = false): Promise<void> =>
     axios.patch(`${baseURI}api/torrents/tags`, options, delugeLabelConfig(allowCreate)).then(
       () => {
-        SettingStore.addClientTags(options.tags);
+        handleAddedTags(options.tags);
         UIStore.handleSetTaxonomySuccess();
       },
       () => {
         if (SettingStore.clientCapabilities?.tagLimit === 1) {
           AlertStore.add({id: 'torrents.deluge.label.assignment.error', type: 'error'});
-          void ClientActions.fetchCapabilities();
+          FloodActions.restartActivityStream();
         }
       },
     ),

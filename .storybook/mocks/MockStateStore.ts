@@ -30,7 +30,6 @@ interface MockState {
   torrents: Record<string, TorrentProperties>;
   settings: FloodSettings;
   clientCapabilities: ClientCapabilities;
-  nativeLabels: string[];
   clientCategories: Array<string>;
   clientTags: Array<string> | null;
   clientSettings: ClientSettings;
@@ -66,7 +65,6 @@ class MockStateStore {
       torrents: keyTorrentsByHash(MOCK_TORRENT_STATES),
       settings: {...MOCK_FLOOD_SETTINGS},
       clientCapabilities: {...MOCK_CLIENT_CAPABILITIES},
-      nativeLabels: [],
       clientCategories: [...MOCK_CLIENT_CATEGORIES],
       clientTags: [],
       clientSettings: {...MOCK_CLIENT_SETTINGS},
@@ -363,7 +361,6 @@ class MockStateStore {
       torrents: defaultTorrents,
       settings: {...MOCK_FLOOD_SETTINGS},
       clientCapabilities: {...MOCK_CLIENT_CAPABILITIES},
-      nativeLabels: [],
       clientCategories: [...MOCK_CLIENT_CATEGORIES],
       clientTags: [],
       clientSettings: {...MOCK_CLIENT_SETTINGS},

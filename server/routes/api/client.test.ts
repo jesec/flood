@@ -105,10 +105,6 @@ describe('GET /api/client/capabilities', () => {
   });
 });
 
-it('rejects a native label inventory request for a client without one', async () => {
-  await request.get('/api/client/labels').set('Cookie', [authToken]).expect(500);
-});
-
 describe('native Deluge labels over the API', () => {
   const connection: DelugeConnectionSettings = {
     client: 'Deluge',
@@ -138,7 +134,47 @@ describe('native Deluge labels over the API', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it('serves dynamic capabilities and the separate label inventory', async () => {
+  it('sends current plugin capabilities and unused labels together on each activity stream connection', async () => {
+    const origin = await app.listen({host: '127.0.0.1', port: 0});
+    const readSnapshot = async () => {
+      const response = await fetch(origin + '/api/activity-stream', {
+        headers: {Cookie: authToken, Accept: 'text/event-stream'},
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.body) {
+        throw new Error('Missing activity stream');
+      }
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      try {
+        let events = '';
+        while (true) {
+          const {done, value} = await reader.read();
+          if (done) {
+            throw new Error('Missing client capabilities event');
+          }
+          events += value;
+          const match = /event: *CLIENT_CAPABILITIES_UPDATE\r?\ndata: *(.+)\r?\n/.exec(events);
+          if (match) {
+            return JSON.parse(match[1]);
+          }
+        }
+      } finally {
+        await reader.cancel();
+      }
+    };
+
+    rpc.coreGetEnabledPlugins.mockResolvedValueOnce([]);
+    await expect(readSnapshot()).resolves.toMatchObject({capabilities: {tags: false}, tags: null});
+    expect(rpc.labelGetLabels).not.toHaveBeenCalled();
+    await expect(readSnapshot()).resolves.toMatchObject({
+      capabilities: {client: 'Deluge', tags: true, tagLimit: 1},
+      tags: ['unused'],
+    });
+    expect(rpc.coreGetEnabledPlugins).toHaveBeenCalledTimes(2);
+    expect(rpc.labelGetLabels).toHaveBeenCalledOnce();
+  });
+
+  it('refreshes Deluge capabilities without loading the label inventory', async () => {
     await request
       .get('/api/client/capabilities')
       .set('Cookie', [authToken])
@@ -147,7 +183,6 @@ describe('native Deluge labels over the API', () => {
         expect(body).toMatchObject({client: 'Deluge', tags: true, tagLimit: 1});
         expect(body).not.toHaveProperty('labels');
       });
-    await request.get('/api/client/labels').set('Cookie', [authToken]).expect(200, ['unused']);
 
     rpc.coreGetEnabledPlugins.mockResolvedValue([]);
     await request
@@ -157,12 +192,6 @@ describe('native Deluge labels over the API', () => {
       .expect(({body}) => {
         expect(body).toMatchObject({client: 'Deluge', tags: false});
       });
-    await request.get('/api/client/labels').set('Cookie', [authToken]).expect(500);
-    expect(rpc.labelGetLabels).toHaveBeenCalledOnce();
-  });
-
-  it('requires authentication to retrieve native labels', async () => {
-    await request.get('/api/client/labels').expect(401);
     expect(rpc.labelGetLabels).not.toHaveBeenCalled();
   });
 
@@ -227,6 +256,20 @@ describe('native Deluge labels over the API', () => {
       expect.objectContaining({seed_mode: true}),
     );
     expect(rpc.coreForceRecheck).not.toHaveBeenCalled();
+  });
+
+  it('keeps the generated torrent available if Deluge cannot add it', async () => {
+    const sourcePath = getTempPath('deluge-add-failure.txt');
+    fs.writeFileSync(sourcePath, 'test content');
+    rpc.coreAddTorrentFile.mockRejectedValueOnce(new Error('Daemon unavailable'));
+    await request
+      .post('/api/torrents/create')
+      .set('Cookie', [authToken])
+      .send({sourcePath, trackers: [], isPrivate: false, tags: ['unused']})
+      .expect('Content-Type', /application\/x-bittorrent/)
+      .expect('x-flood-torrent-tag-warning', 'true')
+      .expect(200);
+    expect(rpc.labelSetTorrent).not.toHaveBeenCalled();
   });
 
   it('reports missing label consent when creating a torrent', async () => {

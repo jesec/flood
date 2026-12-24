@@ -78,7 +78,7 @@ describe('client capabilities', () => {
   it.each(labelMethods)('requires the Deluge RPC method %s', async (missing) => {
     const {gateway, rpc} = createDeluge(labelMethods.filter((method) => method !== missing));
     await expect(gateway.getCapabilities()).resolves.toEqual(delugeCapabilities);
-    await expect(gateway.getNativeLabels()).rejects.toThrow('Deluge does not support tags.');
+    await expect(gateway.getTags()).resolves.toBeNull();
     expect(rpc.labelGetLabels).not.toHaveBeenCalled();
     expect(rpc.coreGetEnabledPlugins).not.toHaveBeenCalled();
   });
@@ -90,7 +90,7 @@ describe('client capabilities', () => {
     await expect(gateway.getCapabilities(true)).resolves.toMatchObject({tags: true});
     rpc.coreGetEnabledPlugins.mockResolvedValue([]);
     await expect(gateway.getCapabilities(true)).resolves.toMatchObject({tags: false});
-    await expect(gateway.getNativeLabels()).rejects.toThrow('Deluge does not support tags.');
+    await expect(gateway.getTags()).resolves.toBeNull();
     expect(rpc.labelGetLabels).not.toHaveBeenCalled();
     rpc.coreGetEnabledPlugins.mockRejectedValue(new Error('Plugin state unavailable'));
     await expect(gateway.getCapabilities(true)).resolves.toMatchObject({tags: false});
@@ -239,17 +239,17 @@ describe('client capabilities', () => {
 describe('Deluge native labels', () => {
   it('lists current labels independently of torrent status, including unused labels', async () => {
     const {gateway, rpc} = createDeluge();
-    await expect(gateway.getNativeLabels()).resolves.toEqual([]);
+    await expect(gateway.getTags()).resolves.toEqual([]);
     rpc.labelGetLabels.mockResolvedValue(['movies', 'unused']);
-    await expect(gateway.getNativeLabels()).resolves.toEqual(['movies', 'unused']);
+    await expect(gateway.getTags()).resolves.toEqual(['movies', 'unused']);
     expect(rpc.coreGetTorrentsStatus).not.toHaveBeenCalled();
   });
 
   it('reports label list failures without changing the capabilities', async () => {
     const {gateway, rpc} = createDeluge();
     rpc.labelGetLabels.mockRejectedValue(new Error('Label inventory unavailable'));
-    await expect(gateway.getNativeLabels()).rejects.toThrow('Label inventory unavailable');
-    await expect(gateway.getCapabilities(true)).resolves.toMatchObject({tags: true});
+    await expect(gateway.getTags()).rejects.toThrow('Label inventory unavailable');
+    await expect(gateway.getCapabilities()).resolves.toMatchObject({tags: true});
     await expect(gateway.setTorrentsTags({hashes: ['A'], tags: ['movies']}, true)).rejects.toThrow(
       'Label inventory unavailable',
     );
