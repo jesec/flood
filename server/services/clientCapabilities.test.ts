@@ -14,6 +14,14 @@ import {resolveTransmissionCapabilities, transmissionCapabilities} from './Trans
 import TransmissionClientGatewayService from './Transmission/clientGatewayService';
 import type TransmissionClientRequestManager from './Transmission/clientRequestManager';
 
+const createDelugeWithoutPlugins = () =>
+  new DelugeClientGatewayService(
+    {} as UserInDatabase,
+    {
+      coreGetEnabledPlugins: async (): Promise<string[]> => [],
+    } as DelugeClientRequestManager,
+  );
+
 describe('client capabilities', () => {
   it('declares Deluge capabilities', () => {
     expect(delugeCapabilities).toMatchObject({
@@ -112,7 +120,7 @@ describe('client capabilities', () => {
   });
 
   it('rejects unsupported operations instead of silently succeeding', async () => {
-    const deluge = new DelugeClientGatewayService({} as UserInDatabase, {} as DelugeClientRequestManager);
+    const deluge = createDelugeWithoutPlugins();
 
     await expect(deluge.setTorrentsTags({hashes: ['HASH'], tags: []})).rejects.toThrow('Deluge does not support tags.');
     await expect(deluge.setTorrentsCategory({hashes: ['HASH'], category: 'movies'})).rejects.toThrow(
@@ -152,7 +160,7 @@ describe('client capabilities', () => {
   });
 
   it('caches capabilities per connection and recomputes after a reconnect', async () => {
-    const deluge = new DelugeClientGatewayService({} as UserInDatabase, {} as DelugeClientRequestManager);
+    const deluge = createDelugeWithoutPlugins();
     const resolve = vi.spyOn(
       deluge as unknown as {resolveCapabilities: () => Promise<ClientCapabilities>},
       'resolveCapabilities',
