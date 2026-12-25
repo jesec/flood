@@ -276,7 +276,7 @@ class FeedService extends BaseService<Record<string, never>> {
 
         Promise.all(
           itemsToDownload.map(async (item) => {
-            const {urls, destination, start, tags, ruleID} = item;
+            const {urls, destination, start, tags, isBasePath, ruleID} = item;
 
             try {
               if (this.services?.clientGatewayService == null) {
@@ -290,7 +290,7 @@ class FeedService extends BaseService<Record<string, never>> {
                 tags,
                 category: '',
                 start,
-                isBasePath: false,
+                isBasePath,
                 isCompleted: false,
                 isSequential: false,
                 isInitialSeeding: false,
