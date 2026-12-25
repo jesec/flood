@@ -53,6 +53,9 @@ export interface FloodSettings {
 
   // Show/hide the tracker warning status level
   UITrackerWarningEnabled: boolean;
+
+  // Add .torrent files dropped on the torrent list without opening the "Add Torrents" window
+  UIAddDroppedTorrentsDirectly: boolean;
 }
 
 export type FloodSetting = keyof FloodSettings;

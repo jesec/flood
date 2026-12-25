@@ -440,6 +440,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
   UISidebarFilterTag: true,
   UISidebarFilterCategory: true,
   UITrackerWarningEnabled: true,
+  UIAddDroppedTorrentsDirectly: false,
 };
 
 /**

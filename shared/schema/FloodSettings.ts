@@ -39,6 +39,7 @@ export const floodSettingKeySchema = z.enum(
     UISidebarFilterTag: true,
     UISidebarFilterCategory: true,
     UITrackerWarningEnabled: true,
+    UIAddDroppedTorrentsDirectly: true,
   }) as [keyof FloodSettings, ...Array<keyof FloodSettings>],
 );
 
@@ -179,6 +180,7 @@ export const floodSettingsSchema = z
     UISidebarFilterTag: z.boolean().default(true),
     UISidebarFilterCategory: z.boolean().default(true),
     UITrackerWarningEnabled: z.boolean().default(true),
+    UIAddDroppedTorrentsDirectly: z.boolean().default(false),
   })
   .strict();
 
