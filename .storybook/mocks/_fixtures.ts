@@ -378,6 +378,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
   ],
   torrentListColumnWidths: {
     imdbRating: 80,
+    filmwebPath: 110,
     name: 200,
     percentComplete: 100,
     downRate: 100,

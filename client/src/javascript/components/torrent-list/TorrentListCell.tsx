@@ -147,6 +147,26 @@ const DefaultTorrentListCellContent: FC<TorrentListCellContentProps> = observer(
         return <Size value={torrent[column]} />;
       case 'selectedSizeBytes':
         return <Size value={torrent[column]} />;
+      case 'filmwebPath':
+        return torrent.filmwebPath ? (
+          <a
+            href={`https://www.filmweb.pl${torrent.filmwebPath}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Filmweb: ${torrent.name}`}
+            style={{pointerEvents: 'auto', textDecoration: 'underline', color: 'inherit', paddingBlock: '4px'}}
+            onClick={(event) => event.stopPropagation()}
+            onDoubleClick={(event) => event.stopPropagation()}
+            onContextMenu={(event) => event.stopPropagation()}
+            onTouchStart={(event) => event.stopPropagation()}
+            onTouchEnd={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+          >
+            Filmweb ↗
+          </a>
+        ) : (
+          <span>—</span>
+        );
       case 'imdbRating':
         return torrent.imdbRating == null ? (
           <span>—</span>

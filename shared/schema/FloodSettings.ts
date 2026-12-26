@@ -64,6 +64,7 @@ const torrentListColumnItemSchema = z
 const torrentListColumnsSchema = z.array(torrentListColumnItemSchema).default([
   {id: 'name', visible: true},
   {id: 'imdbRating', visible: false},
+  {id: 'filmwebPath', visible: false},
   {id: 'category', visible: false},
   {id: 'percentComplete', visible: true},
   {id: 'downTotal', visible: true},
@@ -93,12 +94,17 @@ const torrentListColumnWidthShape = Object.fromEntries(
 ) as Record<TorrentListColumn, z.ZodNumber>;
 
 const torrentListColumnWidthsSchemaBase = z
-  .object({...torrentListColumnWidthShape, imdbRating: z.number().int().nonnegative().default(80)})
+  .object({
+    ...torrentListColumnWidthShape,
+    filmwebPath: z.number().int().nonnegative().default(110),
+    imdbRating: z.number().int().nonnegative().default(80),
+  })
   .strict();
 
 const torrentListColumnWidthsSchema = torrentListColumnWidthsSchemaBase.default({
   name: 200,
   imdbRating: 80,
+  filmwebPath: 110,
   percentComplete: 100,
   downTotal: 100,
   downRate: 100,

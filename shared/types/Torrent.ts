@@ -33,6 +33,7 @@ export interface TorrentProperties {
   // Upper-case hash of info section of the torrent
   hash: string;
   imdbRating?: number;
+  filmwebPath?: string;
   isPrivate: boolean;
   // If initial seeding mode (aka super seeding) is enabled
   isInitialSeeding: boolean;

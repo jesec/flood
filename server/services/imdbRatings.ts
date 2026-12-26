@@ -5,18 +5,30 @@ import {z} from 'zod';
 
 import {createLogger} from '../util/logger';
 
-const schema = z.record(z.string(), z.number().min(1).max(10));
+const scoreSchema = z.number().min(1).max(10);
+const pathSchema = z.string().regex(/^\/(film|serial)\/(?:[A-Za-z0-9._~+-]|%[0-9A-Fa-f]{2})+-[0-9]{4}-[0-9]+$/);
+const entrySchema = z.object({
+  score: scoreSchema.optional(),
+  filmweb: pathSchema.optional().catch(undefined),
+});
+type Rating = z.infer<typeof entrySchema>;
+const schema = z.record(z.string(), z.union([scoreSchema.transform((score): Rating => ({score})), entrySchema]));
 const logger = createLogger('imdb');
 
-export function applyRatings(torrents: TorrentList, ratings: ReadonlyMap<string, number>) {
+export function applyRatings(torrents: TorrentList, ratings: ReadonlyMap<string, Rating>) {
   for (const [hash, torrent] of Object.entries(torrents)) {
-    const score = ratings.get(torrent.name);
-    if (score !== torrent.imdbRating) {
+    const {score, filmweb} = ratings.get(torrent.name) ?? {};
+    if (score !== torrent.imdbRating || filmweb !== torrent.filmwebPath) {
       const updated = {...torrent};
       if (score == null) {
         delete updated.imdbRating;
       } else {
         updated.imdbRating = score;
+      }
+      if (filmweb == null) {
+        delete updated.filmwebPath;
+      } else {
+        updated.filmwebPath = filmweb;
       }
       torrents[hash] = updated;
     }
@@ -29,7 +41,7 @@ export async function readRatings(file: string) {
 }
 
 const file = process.env.FLOOD_IMDB_FILE;
-let ratings = new Map<string, number>();
+let ratings = new Map<string, Rating>();
 if (file) {
   let failed = false;
   const refresh = async () => {

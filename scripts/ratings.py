@@ -232,9 +232,20 @@ def publish(args):
                     raise ValueError('Lookup failed. Keeping previous page.')
                 rows.append((record[1],record[0],'Unavailable','-'))
             score = rating_value(rows[-1])
+            entry = {}
             if 1 <= score <= 10:
+                entry['score'] = score
+            if args.filmweb:
+                year, title = rows[-1][:2]
+                try:
+                    path = filmweb_path(title, year, record[2])
+                    if path:
+                        entry['filmweb'] = path
+                except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+                    print(f'Filmweb lookup for {title}: {exc}', file=sys.stderr)
+            if entry:
                 for name in sources[record]:
-                    scores[name] = score
+                    scores[name] = entry if args.filmweb else score
             kinds[(rows[-1][1],rows[-1][0])] = record[2]
             time.sleep(.2)
     if not rows:
@@ -338,8 +349,11 @@ def main():
     parser.add_argument('--port', type=int, default=8080)
     parser.add_argument('--html', type=Path, help='Generate a mobile HTML file, or serve this file with --serve')
     parser.add_argument('--from-text', action='store_true', help='Convert saved ratings output offline')
+    parser.add_argument('--filmweb', action='store_true', help='Look up parsed titles on Filmweb for the Flood index')
     parser.add_argument('--flood-json', type=Path, help='Write local torrent-name ratings for Flood, optionally alongside --html')
     args = parser.parse_args()
+    if args.filmweb and not args.flood_json:
+        parser.error('--filmweb requires --flood-json')
     if args.flood_json and (args.serve or args.preview or args.sort or args.from_text):
         parser.error('--flood-json requires a media directory or list without other modes')
     if (args.from_text or args.serve) and not args.html:
