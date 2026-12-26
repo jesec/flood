@@ -108,7 +108,7 @@ class TorrentService extends BaseService<TorrentServiceEvents> {
   };
 
   handleFetchTorrentListSuccess = (nextTorrentListSummary: this['torrentListSummary']) => {
-    enrichTorrents(nextTorrentListSummary.torrents);
+    enrichTorrents(nextTorrentListSummary.torrents, this.torrentListSummary.torrents);
     const diff = jsonpatch.compare(this.torrentListSummary.torrents, nextTorrentListSummary.torrents);
     if (diff.length > 0) {
       this.emit('TORRENT_LIST_DIFF_CHANGE', {
