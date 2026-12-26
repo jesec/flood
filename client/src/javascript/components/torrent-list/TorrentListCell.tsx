@@ -147,6 +147,14 @@ const DefaultTorrentListCellContent: FC<TorrentListCellContentProps> = observer(
         return <Size value={torrent[column]} />;
       case 'selectedSizeBytes':
         return <Size value={torrent[column]} />;
+      case 'imdbRating':
+        return torrent.imdbRating == null ? (
+          <span>—</span>
+        ) : (
+          <span>
+            <span style={{color: '#e4ae27'}}>★</span> {torrent.imdbRating.toFixed(1)}
+          </span>
+        );
       case 'ratio':
         return <RatioCell ratio={torrent[column]} />;
       case 'isPrivate':

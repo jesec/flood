@@ -5,6 +5,7 @@ import config from '../../config';
 import {createLogger} from '../util/logger';
 import {hasTorrentFinished} from '../util/torrentPropertiesUtil';
 import BaseService from './BaseService';
+import {enrichTorrents} from './imdbRatings';
 
 const logger = createLogger('torrent-service');
 
@@ -107,6 +108,7 @@ class TorrentService extends BaseService<TorrentServiceEvents> {
   };
 
   handleFetchTorrentListSuccess = (nextTorrentListSummary: this['torrentListSummary']) => {
+    enrichTorrents(nextTorrentListSummary.torrents);
     const diff = jsonpatch.compare(this.torrentListSummary.torrents, nextTorrentListSummary.torrents);
     if (diff.length > 0) {
       this.emit('TORRENT_LIST_DIFF_CHANGE', {

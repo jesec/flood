@@ -377,6 +377,7 @@ export const MOCK_FLOOD_SETTINGS: FloodSettings = {
     {id: 'tags', visible: true},
   ],
   torrentListColumnWidths: {
+    imdbRating: 80,
     name: 200,
     percentComplete: 100,
     downRate: 100,

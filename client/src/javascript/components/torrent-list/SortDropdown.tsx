@@ -12,6 +12,7 @@ import type {TorrentListColumn} from '../../constants/TorrentListColumns';
 
 const SORT_PROPERTIES = [
   'name',
+  'imdbRating',
   'eta',
   'downRate',
   'upRate',
