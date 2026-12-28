@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import type {TorrentStatus} from '@shared/constants/torrentStatusMap';
 import type {AddTorrentByFileOptions} from '@shared/schema/api/torrents';
 import type {TorrentProperties} from '@shared/types/Torrent';
@@ -122,10 +124,17 @@ export const getAddTorrentPropertiesCalls = ({
 }: Required<
   Pick<AddTorrentByFileOptions, 'destination' | 'isBasePath' | 'isSequential' | 'isInitialSeeding' | 'tags'>
 >) => {
+  // rTorrent evaluates a leading '$' even in a quoted argument.
+  if (!path.isAbsolute(destination)) {
+    throw new Error('rTorrent destination must be an absolute path');
+  }
+
+  // In rTorrent's load commands a backslash escapes the next character.
+  const escapedDestination = destination.replace(/["\\]/g, '\\$&');
   const result: Array<string> = [
     'd.tied_to_file.set=""',
     `d.custom.set=addtime,${Math.round(Date.now() / 1000)}`,
-    `${isBasePath ? 'd.directory_base.set' : 'd.directory.set'}="${destination}"`,
+    `${isBasePath ? 'd.directory_base.set' : 'd.directory.set'}="${escapedDestination}"`,
   ];
 
   if (tags.length > 0) {
