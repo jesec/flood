@@ -50,6 +50,34 @@ import {
 } from '../../util/fileUtil';
 import {rateLimit} from '../utils';
 
+// Only passive media may render inline on Flood's origin. In particular, SVG
+// and playlist formats cannot be trusted based on their MIME prefix.
+const inlineMediaTypes = new Set([
+  'audio/aac',
+  'audio/flac',
+  'audio/mp4',
+  'audio/mpeg',
+  'audio/ogg',
+  'audio/wav',
+  'audio/webm',
+  'audio/x-flac',
+  'image/apng',
+  'image/avif',
+  'image/gif',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'video/mp2t',
+  'video/mp4',
+  'video/mpeg',
+  'video/ogg',
+  'video/quicktime',
+  'video/webm',
+  'video/x-m4v',
+  'video/x-matroska',
+  'video/x-msvideo',
+]);
+
 async function createTorrentAsync(input: TorrentInput, option: CreateTorrentOptions): Promise<Buffer> {
   const {default: createTorrent} = await import('create-torrent');
 
@@ -963,6 +991,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         // @fastify/send expects a urlencoded path, not the actual filesystem path.
         const result = await send(request.raw, encodeURI(file), {
           acceptRanges: true,
+          contentType: false,
           lastModified: true,
           dotfiles: 'allow',
         });
@@ -1003,18 +1032,21 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         reply.status(successStatusCode);
         reply.headers(result.headers);
 
-        if (statusCode === 304) {
-          return reply.send();
-        }
+        const type = mime.lookup(fileExt) || 'application/octet-stream';
+        const inline = inlineMediaTypes.has(type);
+        reply.type(inline ? type : 'application/octet-stream');
+        reply.header('Content-Disposition', contentDisposition(fileName, {type: inline ? 'inline' : 'attachment'}));
+        reply.header('X-Content-Type-Options', 'nosniff');
+        // Standalone audio and video players need same-origin access for subsequent range requests.
+        reply.header(
+          'Content-Security-Policy',
+          inline
+            ? "sandbox allow-same-origin; default-src 'none'; media-src 'self'; img-src 'self'"
+            : "sandbox; default-src 'none'",
+        );
+        reply.header('Cache-Control', 'private, no-cache');
 
-        const processedType: string = mime.lookup(fileExt) || 'application/octet-stream';
-        if (!result.headers['content-type'] && !result.headers['Content-Type']) {
-          reply.type(processedType);
-        }
-
-        reply.header('Content-Disposition', contentDisposition(fileName, {type: 'inline'}));
-
-        return reply.send(result.stream);
+        return statusCode === 304 ? reply.send() : reply.send(result.stream);
       }
 
       const archiveRootFolder = sanitizePath(selectedTorrent.directory);
