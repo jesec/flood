@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import {homedir} from 'node:os';
 import path from 'node:path';
 
-import {afterAll, beforeAll, describe, expect, it} from 'vitest';
+import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest';
 
+import config from '../../config';
 import {getTempPath} from '../models/TemporaryStorage';
 import {
   accessDeniedError,
@@ -12,6 +13,7 @@ import {
   fileNotFoundError,
   isAllowedPath,
   isAllowedPathAsync,
+  isPathInside,
   notAllowedPathError,
   removeDirectoryIfEmpty,
   sanitizePath,
@@ -39,39 +41,111 @@ describe('errors', () => {
   });
 });
 
-describe('isAllowedPath', () => {
-  it('Allows paths under an allowed path', () => {
-    expect(isAllowedPath(testDirectory)).toBe(true);
-  });
-
-  it('Allows paths whose parent exists under an allowed path', () => {
-    expect(isAllowedPath(path.join(testDirectory, 'does', 'not', 'exist'))).toBe(true);
-  });
-
-  it('Rejects paths outside the allowed paths', () => {
-    expect(isAllowedPath('/root')).toBe(false);
-  });
-
-  it('Rejects symlinks that resolve outside the allowed paths', () => {
-    const link = path.join(testDirectory, 'outside-link');
-    fs.rmSync(link, {force: true});
-    fs.symlinkSync('/root', link);
-
-    expect(isAllowedPath(link)).toBe(false);
+describe('isPathInside', () => {
+  it('Requires a strict descendant even for filesystem roots', () => {
+    const root = path.parse(testDirectory).root;
+    expect(isPathInside(root, root)).toBe(false);
+    expect(isPathInside(root, testDirectory)).toBe(true);
+    expect(isPathInside(testDirectory, testDirectory)).toBe(false);
+    expect(isPathInside(testDirectory, `${testDirectory}-sibling`)).toBe(false);
   });
 });
 
-describe('isAllowedPathAsync', () => {
+describe('configured roots', () => {
+  // The module pins the configured roots at startup.
+  const loadWithRoot = async (root: string) => {
+    const previous = config.allowedPaths;
+    try {
+      config.allowedPaths = [root];
+      vi.resetModules();
+      return await import('./fileUtil');
+    } finally {
+      config.allowedPaths = previous;
+      vi.resetModules();
+    }
+  };
+
+  it('Uses filesystem casing consistently in sync and async checks', async () => {
+    const actual = path.join(testDirectory, 'Downloads');
+    const configured = path.join(testDirectory, 'downloads');
+    fs.mkdirSync(actual);
+    const sameDirectory = fs.existsSync(configured);
+    const checks = await loadWithRoot(configured);
+    for (const check of [checks.isAllowedPath, checks.isAllowedPathAsync]) {
+      expect(await check(actual)).toBe(sameDirectory);
+      expect(await check(configured)).toBe(sameDirectory);
+    }
+  });
+
+  it('Pins an existing symlinked ancestor while keeping all missing root components', async () => {
+    const original = path.join(testDirectory, 'original');
+    const alias = path.join(testDirectory, 'alias');
+    const configured = path.join(alias, 'future', 'root');
+    fs.mkdirSync(original);
+    fs.symlinkSync(original, alias, 'dir');
+    const checks = await loadWithRoot(configured);
+    fs.mkdirSync(configured, {recursive: true});
+    for (const check of [checks.isAllowedPath, checks.isAllowedPathAsync]) {
+      expect(await check(configured)).toBe(true);
+      expect(await check(path.dirname(configured))).toBe(false);
+    }
+
+    fs.unlinkSync(alias);
+    fs.mkdirSync(configured, {recursive: true});
+    for (const check of [checks.isAllowedPath, checks.isAllowedPathAsync]) {
+      expect(await check(configured)).toBe(false);
+      expect(await check(path.join(original, 'future', 'root'))).toBe(true);
+    }
+  });
+
+  it('Does not pin a dangling symlink as a missing directory', async () => {
+    const configured = path.join(testDirectory, 'dangling-root');
+    fs.symlinkSync(path.join(testDirectory, 'missing-target'), configured, 'dir');
+    const checks = await loadWithRoot(configured);
+    fs.unlinkSync(configured);
+    fs.mkdirSync(configured);
+    expect(checks.isAllowedPath(configured)).toBe(false);
+    expect(await checks.isAllowedPathAsync(configured)).toBe(false);
+  });
+});
+
+describe.each([
+  {name: 'isAllowedPath', checkPath: isAllowedPath},
+  {name: 'isAllowedPathAsync', checkPath: isAllowedPathAsync},
+])('$name', ({name, checkPath}) => {
+  const [root] = config.allowedPaths!;
+
+  it('Allows the configured root itself', async () => {
+    expect(await checkPath(root)).toBe(true);
+  });
+
   it('Allows paths under an allowed path', async () => {
-    await expect(isAllowedPathAsync(testDirectory)).resolves.toBe(true);
+    expect(await checkPath(testDirectory)).toBe(true);
   });
 
   it('Allows paths whose parent exists under an allowed path', async () => {
-    await expect(isAllowedPathAsync(path.join(testDirectory, 'does', 'not', 'exist'))).resolves.toBe(true);
+    expect(await checkPath(path.join(testDirectory, 'does', 'not', 'exist'))).toBe(true);
   });
 
   it('Rejects paths outside the allowed paths', async () => {
-    await expect(isAllowedPathAsync('/root')).resolves.toBe(false);
+    expect(await checkPath(path.dirname(root))).toBe(false);
+  });
+
+  it('Rejects a sibling with the same prefix, including through symlinks', async () => {
+    const sibling = fs.mkdtempSync(`${root}-private-`);
+    const link = path.join(testDirectory, `outside-${name}`);
+    fs.symlinkSync(sibling, link, 'dir');
+
+    expect(await checkPath(sibling)).toBe(false);
+    expect(await checkPath(path.join(sibling, 'new', 'file'))).toBe(false);
+    expect(await checkPath(link)).toBe(false);
+  });
+
+  it('Rejects a dangling symlink even when its parent is allowed', async () => {
+    const link = path.join(testDirectory, `dangling-${name}`);
+    fs.symlinkSync(`${root}-missing`, link);
+
+    expect(await checkPath(link)).toBe(false);
   });
 });
 
