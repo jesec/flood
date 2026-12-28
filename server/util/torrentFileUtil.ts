@@ -147,7 +147,14 @@ export const setCompleted = async (torrent: Buffer, destination: string, isBaseP
   } catch (error) {
     if (error.code !== 'ENOENT') return null;
   }
-  if (!(await isAllowedPathAsync(root ?? destination))) return null;
+  if (!(await isAllowedPathAsync(root ?? destination))) {
+    // Creating a torrent from an individually allowed file passes its parent
+    // as the destination. Only the named regular file may be used in that case.
+    if (root == null || info.length == null) return null;
+    const source = path.join(root, name);
+    const stat = await fs.promises.lstat(source).catch(() => undefined);
+    if (!stat?.isFile() || !(await isAllowedPathAsync(source))) return null;
+  }
 
   const completedFileResumeTree = await Promise.all(
     contentPathsWithLengths.map(async ([components, contentLength]) => {

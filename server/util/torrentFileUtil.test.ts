@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import bencode from 'bencode';
-import {afterAll, beforeAll, describe, expect, it} from 'vitest';
+import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest';
 
 import config from '../../config';
 import {LibTorrentFilePriority} from '../../shared/types/TorrentFile';
@@ -51,6 +51,35 @@ describe('getContentSize', () => {
 });
 
 describe('setCompleted', () => {
+  it('Accepts an individually allowed source file without allowing its parent or siblings', async () => {
+    const directory = path.join(testDirectory, 'individual');
+    const source = path.join(directory, 'movie.mp4');
+    fs.mkdirSync(directory);
+    fs.writeFileSync(source, 'data');
+    fs.writeFileSync(path.join(directory, 'movie.mp4.bak'), 'data');
+    fs.symlinkSync(source, path.join(directory, 'alias.mp4'));
+    const single = (name: string) => encode({info: {name, length: 4, 'piece length': 4}});
+
+    const previous = config.allowedPaths;
+    try {
+      config.allowedPaths = [source];
+      vi.resetModules();
+      const checks = await import('./torrentFileUtil');
+      const result = await checks.setCompleted(single('movie.mp4'), directory);
+      expect(result).not.toBeNull();
+      expect(decode(result as Buffer).libtorrent_resume.files[0].completed).toBe(1);
+      expect(await checks.hasCompleteFiles(single('movie.mp4'), directory)).toBe(true);
+      for (const name of ['movie.mp4.bak', 'alias.mp4', 'missing.mp4']) {
+        expect(await checks.setCompleted(single(name), directory)).toBeNull();
+      }
+      const multi = encode({info: {name: 'folder', 'piece length': 4, files: [{path: ['movie.mp4'], length: 4}]}});
+      expect(await checks.setCompleted(multi, directory)).toBeNull();
+    } finally {
+      config.allowedPaths = previous;
+      vi.resetModules();
+    }
+  });
+
   it.each(['', '.', '..', '../file', '/file', 'sub/file', 'sub\\file', 'C:foo', 'bad\0name'])(
     'Rejects %j as a torrent name or path component',
     async (part) => {
