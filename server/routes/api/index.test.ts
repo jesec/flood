@@ -90,6 +90,15 @@ describe('GET /api/directory-list', () => {
     fs.symlinkSync(path.join(directory, 'missing'), path.join(directory, 'broken-link'));
   });
 
+  it('Requires authentication before checking the requested path', async () => {
+    await request.get('/api/directory-list').query({path: directory}).expect(401);
+    await request.get('/api/directory-list').query({path: '/root'}).expect(401);
+  });
+
+  it('Rejects an invalid session', async () => {
+    await request.get('/api/directory-list').query({path: directory}).set('Cookie', 'jwt=invalid').expect(401);
+  });
+
   it('Lists directories and files', async () => {
     const res = await request
       .get('/api/directory-list')
