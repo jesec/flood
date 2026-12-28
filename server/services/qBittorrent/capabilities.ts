@@ -4,6 +4,7 @@ export const qBittorrentCapabilities: ClientCapabilities = {
   client: 'qBittorrent',
   tags: true,
   categories: true,
+  forceStart: true,
   initialSeeding: true,
   sequential: true,
   torrentPriority: 'queue',

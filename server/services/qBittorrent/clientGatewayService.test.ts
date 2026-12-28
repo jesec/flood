@@ -133,3 +133,57 @@ describe('qBittorrent daemon', () => {
     await expect(gateway.getClientSettings()).resolves.toMatchObject(NORMAL);
   });
 });
+
+// Two torrents that cannot download anything, for a client that only allows one active download
+const queueTestTorrents = ['a', 'b'].map((name) =>
+  Buffer.from(`d4:infod6:lengthi16384e4:name1:${name}12:piece lengthi16384e6:pieces20:${name.repeat(20)}ee`).toString(
+    'base64',
+  ),
+);
+
+// Uses the qBittorrent daemon started by qbittorrent.setup.js
+describe('qBittorrent queue', () => {
+  const {url} = config.configUser as QBittorrentConnectionSettings;
+  const gateway = QBittorrentClientGatewayService.create({client: config.configUser} as UserInDatabase);
+  const getStates = async (): Promise<Array<string>> =>
+    (await axios.get<Array<{state: string}>>(`${url}/api/v2/torrents/info`)).data.map(({state}) => state).sort();
+
+  beforeAll(async () => {
+    await vi.waitFor(() => axios.get(`${url}/api/v2/app/version`), {timeout: 20000, interval: 250});
+    // The name of the start request depends on the version of qBittorrent
+    await gateway.testGateway();
+    const preferences = {queueing_enabled: true, max_active_downloads: 1, dont_count_slow_torrents: false};
+    await axios.post(`${url}/api/v2/app/setPreferences`, `json=${JSON.stringify(preferences)}`);
+  }, 30000);
+
+  afterAll(() => {
+    gateway.destroyTimer();
+  });
+
+  it('respects the queue, unless the start is forced', async () => {
+    const hashes = await gateway.addTorrentsByFile({
+      files: queueTestTorrents,
+      destination: config.tempPath,
+      tags: [],
+      category: '',
+      isBasePath: false,
+      isCompleted: false,
+      isSequential: false,
+      isInitialSeeding: false,
+      start: false,
+    });
+    await vi.waitFor(async () => expect(await getStates()).toHaveLength(2), {timeout: 10000, interval: 250});
+
+    await gateway.startTorrents({hashes});
+    await vi.waitFor(async () => expect(await getStates()).toEqual(['queuedDL', 'stalledDL']), {
+      timeout: 10000,
+      interval: 250,
+    });
+
+    await gateway.startTorrents({hashes, isForced: true});
+    await vi.waitFor(async () => expect(await getStates()).toEqual(['forcedDL', 'forcedDL']), {
+      timeout: 10000,
+      interval: 250,
+    });
+  }, 40000);
+});

@@ -43,7 +43,10 @@ const displayContextMenu = (hash: string, event: KeyboardEvent | MouseEvent | To
         return true;
       }
 
-      return torrentContextMenuActions.some((action) => action.id === item.action && action.visible === true);
+      // Saved settings do not have the actions added by later versions
+      const isAction = ({id}: {id: string}) => id === item.action;
+      return (torrentContextMenuActions.find(isAction) ?? defaultFloodSettings.torrentContextMenuActions.find(isAction))
+        ?.visible;
     }),
   });
 };

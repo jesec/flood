@@ -352,9 +352,9 @@ class TransmissionClientGatewayService extends BaseClientGatewayService implemen
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }
 
-  async startTorrents({hashes}: StartTorrentsOptions): Promise<void> {
+  async startTorrents({hashes, isForced}: StartTorrentsOptions): Promise<void> {
     return this.clientRequestManager
-      .startTorrents(hashes)
+      .startTorrents(hashes, isForced)
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }
 

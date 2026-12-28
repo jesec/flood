@@ -9,6 +9,8 @@ export const clientCapabilitiesSchema = strictObject({
   client: zodEnum(['Deluge', 'Neptune', 'qBittorrent', 'rTorrent', 'Transmission']),
   tags: boolean(),
   categories: boolean().optional(),
+  // Whether torrents can start without waiting in the queue of the client
+  forceStart: boolean().optional(),
   initialSeeding: boolean(),
   sequential: boolean(),
   torrentPriority: torrentPriorityModelSchema,

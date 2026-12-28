@@ -422,10 +422,12 @@ class QBittorrentClientGatewayService extends BaseClientGatewayService implement
       .then(this.processClientRequestSuccess, this.processClientRequestError);
   }
 
-  async startTorrents({hashes}: StartTorrentsOptions): Promise<void> {
-    return this.clientRequestManager
-      .torrentsResume(hashes)
-      .then(this.processClientRequestSuccess, this.processClientRequestError);
+  async startTorrents({hashes, isForced}: StartTorrentsOptions): Promise<void> {
+    return (
+      isForced
+        ? this.clientRequestManager.torrentsSetForceStart(hashes)
+        : this.clientRequestManager.torrentsResume(hashes)
+    ).then(this.processClientRequestSuccess, this.processClientRequestError);
   }
 
   async stopTorrents({hashes}: StopTorrentsOptions): Promise<void> {

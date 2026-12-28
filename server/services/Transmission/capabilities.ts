@@ -3,6 +3,7 @@ import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 export const transmissionCapabilities: ClientCapabilities = {
   client: 'Transmission',
   tags: true,
+  forceStart: true,
   initialSeeding: false,
   sequential: false,
   torrentPriority: 'bandwidth',
