@@ -37,17 +37,15 @@ import {UnauthorizedError} from '../../errors';
 import {authWithContentToken, getAuthContext, getRequiredAuthContext} from '../../middleware/authenticate';
 import {getTempPath} from '../../models/TemporaryStorage';
 import type {ServiceInstances} from '../../services';
-import {asyncFilter} from '../../util/async';
 import {getContentToken} from '../../util/authUtil';
 import {
   accessDeniedError,
-  existAsync,
   fileNotFoundError,
   isAllowedPath,
-  isAllowedPathAsync,
   notAllowedPathError,
   sanitizePath,
 } from '../../util/fileUtil';
+import {resolveTorrentFiles} from '../../util/torrentContent';
 import {rateLimit} from '../utils';
 
 // Only passive media may render inline on Flood's origin. In particular, SVG
@@ -77,6 +75,27 @@ const inlineMediaTypes = new Set([
   'video/x-matroska',
   'video/x-msvideo',
 ]);
+
+type ArchiveEntry = {root: string; file: string; name: string};
+
+function packTorrentFiles(entries: ArchiveEntry[], index = 0, pack?: Pack): Pack {
+  const {root, file, name} = entries[index];
+  return tar.pack(root, {
+    pack,
+    entries: [path.relative(root, file)],
+    map: (header) => ({...header, name}),
+    strict: true,
+    dereference: false,
+    finalize: false,
+    finish: (current) => {
+      if (index + 1 === entries.length) {
+        current.finalize();
+      } else {
+        packTorrentFiles(entries, index + 1, current);
+      }
+    },
+  });
+}
 
 async function createTorrentAsync(input: TorrentInput, option: CreateTorrentOptions): Promise<Buffer> {
   const {default: createTorrent} = await import('create-torrent');
@@ -863,7 +882,7 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
           return reply.status(400).send({error: 'Only all contents can be downloaded for multiple torrents.'});
         }
 
-        const archiveEntries: Array<{root: string; entry: string; archiveName: string}> = [];
+        const archiveEntries: ArchiveEntry[] = [];
 
         for (const torrentHash of hashes) {
           const torrent = services.torrentService.getTorrent(torrentHash);
@@ -876,74 +895,26 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
             return reply.status(404).send({error: 'Torrent contents not found'});
           }
 
-          const archiveRootFolder = sanitizePath(torrent.directory);
-          let filePathsToDownload = contents.map((content) => sanitizePath(path.join(archiveRootFolder, content.path)));
-
-          filePathsToDownload = filePathsToDownload.filter((filePath) => isAllowedPath(filePath));
-
-          if (filePathsToDownload.length !== contents.length) {
-            const {code, message} = notAllowedPathError();
-            return reply.status(403).send({code, message});
-          }
-
-          filePathsToDownload = filePathsToDownload.filter((filePath) => fs.existsSync(filePath));
-
-          if (filePathsToDownload.length < 1 || filePathsToDownload.length !== contents.length) {
-            const {code, message} = fileNotFoundError();
-            return reply.status(404).send({code, message});
+          const resolved = await resolveTorrentFiles(torrent.directory, contents);
+          if ('error' in resolved) {
+            const {code, message} = resolved.error;
+            return reply.status(resolved.status).send({code, message});
           }
 
           const archiveName = sanitize(torrent.name) || torrentHash;
 
-          for (const filePath of filePathsToDownload) {
+          for (const {file, name} of resolved.files) {
             archiveEntries.push({
-              root: archiveRootFolder,
-              entry: filePath.replace(`${archiveRootFolder}${path.sep}`, ''),
-              archiveName,
+              root: resolved.root,
+              file,
+              name: name.startsWith(`${archiveName}/`) ? name : `${archiveName}/${name}`,
             });
           }
         }
 
         reply.header('Content-Disposition', contentDisposition(`torrents-${Date.now()}.tar`));
 
-        const renameArchiveEntry =
-          (archiveName: string) =>
-          <T extends {name: string}>(header: T): T => {
-            if (!header.name.startsWith(`${archiveName}/`)) {
-              header.name = `${archiveName}/${header.name}`;
-            }
-            return header;
-          };
-
-        const appendNextEntry = (prevPack: Pack) => {
-          const nextEntry = archiveEntries.shift();
-
-          if (nextEntry == null) {
-            prevPack.finalize();
-          } else {
-            tar.pack(nextEntry.root, {
-              pack: prevPack,
-              entries: [nextEntry.entry],
-              map: renameArchiveEntry(nextEntry.archiveName),
-              strict: true,
-              dereference: false,
-              finalize: false,
-              finish: appendNextEntry,
-            });
-          }
-        };
-
-        const firstEntry = archiveEntries.shift() as {root: string; entry: string; archiveName: string};
-        const tarStream = tar.pack(firstEntry.root, {
-          entries: [firstEntry.entry],
-          map: renameArchiveEntry(firstEntry.archiveName),
-          strict: true,
-          dereference: false,
-          finalize: false,
-          finish: appendNextEntry,
-        });
-
-        return reply.send(tarStream);
+        return reply.send(packTorrentFiles(archiveEntries));
       }
 
       const selectedTorrent = services.torrentService.getTorrent(hash);
@@ -964,29 +935,23 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         indices = stringIndices.split(',').map((value) => Number(value));
       }
 
-      let filePathsToDownload = contents
-        .filter((content) => indices.includes(content.index))
-        .map((content) => sanitizePath(path.join(selectedTorrent.directory, content.path)));
-
-      filePathsToDownload = filePathsToDownload.filter((filePath) => isAllowedPath(filePath));
-
-      if (filePathsToDownload.length !== indices.length) {
-        const {code, message} = notAllowedPathError();
+      const selectedContents = contents.filter((content) => indices.includes(content.index));
+      if (selectedContents.length !== indices.length) {
+        const {code, message} = accessDeniedError();
         return reply.status(403).send({code, message});
       }
 
-      filePathsToDownload = filePathsToDownload.filter((filePath) => fs.existsSync(filePath));
-
-      if (filePathsToDownload.length < 1 || filePathsToDownload.length !== indices.length) {
-        const {code, message} = fileNotFoundError();
-        return reply.status(404).send({code, message});
+      const resolved = await resolveTorrentFiles(selectedTorrent.directory, selectedContents);
+      if ('error' in resolved) {
+        const {code, message} = resolved.error;
+        return reply.status(resolved.status).send({code, message});
       }
 
-      if (filePathsToDownload.length === 1) {
-        const file = filePathsToDownload[0];
+      if (resolved.files.length === 1) {
+        const {file, name} = resolved.files[0];
 
-        const fileName = path.basename(file);
-        const fileExt = path.extname(file);
+        const fileName = path.basename(name);
+        const fileExt = path.extname(name);
 
         // @fastify/send expects a urlencoded path, not the actual filesystem path.
         const result = await send(request.raw, encodeURI(file), {
@@ -1049,42 +1014,8 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         return statusCode === 304 ? reply.send() : reply.send(result.stream);
       }
 
-      const archiveRootFolder = sanitizePath(selectedTorrent.directory);
-      const relativeFilePaths = filePathsToDownload.map((filePath) =>
-        filePath.replace(`${archiveRootFolder}${path.sep}`, ''),
-      );
-
       reply.header('Content-Disposition', contentDisposition(`${selectedTorrent.name}.tar`));
-
-      const tarOptions: tar.PackOptions = {
-        strict: true,
-        dereference: false,
-      };
-
-      const appendEntry = (prevPack: Pack) => {
-        const entry = relativeFilePaths.shift();
-
-        if (entry == null) {
-          prevPack.finalize();
-        } else {
-          tar.pack(archiveRootFolder, {
-            pack: prevPack,
-            entries: [entry],
-            ...tarOptions,
-            finalize: false,
-            finish: appendEntry,
-          });
-        }
-      };
-
-      const tarStream = tar.pack(archiveRootFolder, {
-        entries: [relativeFilePaths.shift() as string],
-        ...tarOptions,
-        finalize: false,
-        finish: appendEntry,
-      });
-
-      return reply.send(tarStream);
+      return reply.send(packTorrentFiles(resolved.files.map((entry) => ({root: resolved.root, ...entry}))));
     },
   );
 
@@ -1151,24 +1082,14 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
         return reply.status(404).send({message: 'Failed to fetch info of torrent.'});
       }
 
-      let torrentContentPaths = torrentContents?.map((content) =>
-        sanitizePath(path.join(torrentDirectory, content.path)),
-      );
-
-      torrentContentPaths = await asyncFilter(torrentContentPaths, (contentPath) => isAllowedPathAsync(contentPath));
-      if (torrentContentPaths.length < 1) {
-        const {code, message} = notAllowedPathError();
-        return reply.status(403).send({code, message});
+      const resolved = await resolveTorrentFiles(torrentDirectory, torrentContents, {skipMissing: true});
+      if ('error' in resolved) {
+        const {code, message} = resolved.error;
+        return reply.status(resolved.status).send({code, message});
       }
 
-      torrentContentPaths = await asyncFilter(torrentContentPaths, (contentPath) => existAsync(contentPath));
-      if (torrentContentPaths.length < 1) {
-        const {code, message} = fileNotFoundError();
-        return reply.status(404).send({code, message});
-      }
-
-      const args = torrentContentPaths.filter((x) => {
-        const fn = x.toLowerCase();
+      const args = resolved.files.filter(({name}) => {
+        const fn = name.toLowerCase();
         for (const ext of ['.mp4', '.mkv', '.ts', '.avi', '.rmvb', '.dat', '.wmv', '.iso']) {
           if (fn.endsWith(ext)) {
             return true;
@@ -1186,8 +1107,8 @@ const torrentsRoutes = async (fastify: FastifyInstance) => {
 
       const mediainfoProcess = childProcess.execFile(
         'mediainfo',
-        args.map((x) => path.relative(torrentDirectory, x)),
-        {maxBuffer: 1024 * 2000, timeout: 1000 * 10, cwd: torrentDirectory},
+        args.map(({file}) => `.${path.sep}${path.relative(resolved.root, file)}`),
+        {maxBuffer: 1024 * 2000, timeout: 1000 * 10, cwd: resolved.root},
         (error, stdout) => {
           if (error) {
             return reply.status(500).send({code: error.code, message: error.message});
