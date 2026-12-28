@@ -222,6 +222,7 @@
   "settings.tabs.heading": "Settings",
   "settings.tabs.resources": "Resources",
   "settings.tabs.userinterface": "User Interface",
+  "settings.ui.add.dropped.torrents.directly": "Add dropped torrent files without confirmation",
   "settings.ui.displayed.context.menu.items": "Context Menu Items",
   "settings.ui.displayed.details": "Torrent Detail Columns",
   "settings.ui.language": "Language",

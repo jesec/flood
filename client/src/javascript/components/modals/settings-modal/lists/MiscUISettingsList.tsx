@@ -28,6 +28,9 @@ const MiscUISettingsList: FC<MiscUISettingsListProps> = ({onSettingsChange}: Mis
   const [trackerWarningEnabled, setTrackerWarningEnabled] = useState<FloodSettings['UITrackerWarningEnabled']>(
     SettingStore.floodSettings.UITrackerWarningEnabled,
   );
+  const [addDroppedDirectly, setAddDroppedDirectly] = useState<FloodSettings['UIAddDroppedTorrentsDirectly']>(
+    SettingStore.floodSettings.UIAddDroppedTorrentsDirectly,
+  );
 
   const handlePageTitleSpeedToggle = () => {
     const nextValue = !pageTitleSpeedEnabled;
@@ -58,6 +61,11 @@ const MiscUISettingsList: FC<MiscUISettingsListProps> = ({onSettingsChange}: Mis
     const nextValue = !trackerWarningEnabled;
     setTrackerWarningEnabled(nextValue);
     onSettingsChange({UITrackerWarningEnabled: nextValue});
+  };
+  const handleAddDroppedDirectlyToggle = () => {
+    const nextValue = !addDroppedDirectly;
+    setAddDroppedDirectly(nextValue);
+    onSettingsChange({UIAddDroppedTorrentsDirectly: nextValue});
   };
   return (
     <ToggleList
@@ -91,6 +99,11 @@ const MiscUISettingsList: FC<MiscUISettingsListProps> = ({onSettingsChange}: Mis
           label: 'settings.ui.tracker.warning.enabled',
           checked: trackerWarningEnabled,
           onClick: handleTrackerWarningToggle,
+        },
+        {
+          label: 'settings.ui.add.dropped.torrents.directly',
+          checked: addDroppedDirectly,
+          onClick: handleAddDroppedDirectlyToggle,
         },
       ]}
     />
