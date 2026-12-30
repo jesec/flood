@@ -5,7 +5,7 @@ import type {Rule} from '../../shared/types/Feed';
 import {cdata as matchCDATA} from '../../shared/util/regEx';
 
 interface PendingDownloadItems extends Required<
-  Pick<AddTorrentByURLOptions, 'urls' | 'destination' | 'tags' | 'start'>
+  Pick<AddTorrentByURLOptions, 'urls' | 'destination' | 'tags' | 'start' | 'isBasePath'>
 > {
   matchTitle: string;
   ruleID: string;
@@ -79,6 +79,7 @@ export const getFeedItemsMatchingRules = (
             ruleLabel: rule.label,
             destination: rule.destination,
             start: rule.startOnLoad,
+            isBasePath: rule.isBasePath ?? false,
           });
         }
       }

@@ -75,17 +75,18 @@ const FeedActions = {
     return Promise.resolve();
   },
 
-  removeFeed: (id: string) => {
-    console.log('[MockFeedActions] Removing feed:', id);
+  removeFeedMonitor: (id: string) => {
+    console.log('[MockFeedActions] Removing feed or rule:', id);
 
     const state = mockStateStore.getState();
     const feeds = state.feeds.filter((f: Feed) => f._id !== id);
-    mockStateStore.setState({feeds});
+    const feedRules = state.feedRules.filter((r: Rule) => r._id !== id);
+    mockStateStore.setState({feeds, feedRules});
 
     // Update MobX store
     FeedStore.handleFeedMonitorsFetchSuccess({
       feeds,
-      rules: state.feedRules,
+      rules: feedRules,
     });
 
     return Promise.resolve();

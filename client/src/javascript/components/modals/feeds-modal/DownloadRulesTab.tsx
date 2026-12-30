@@ -133,10 +133,6 @@ const DownloadRulesTab: FC = () => {
         if (isFormChanged && isFormValid) {
           setIsSubmitting(true);
 
-          if (currentRule?._id != null) {
-            await FeedActions.removeFeedMonitor(currentRule._id);
-          }
-
           await FeedActions.addRule({
             label: formData.label ?? initialRule.label,
             feedIDs: [formData.feedID ?? ''],
@@ -144,11 +140,15 @@ const DownloadRulesTab: FC = () => {
             match: formData.match ?? initialRule.match,
             exclude: formData.exclude ?? initialRule.exclude,
             destination: formData.destination ?? initialRule.destination,
-            tags: formData.tags?.split(',') ?? initialRule.tags,
+            tags: formData.tags?.split(',').filter((tag) => tag.length > 0) ?? initialRule.tags,
             startOnLoad: formData.startOnLoad ?? initialRule.startOnLoad,
             isBasePath: formData.isBasePath ?? false,
           }).then(
-            () => {
+            async () => {
+              // Only remove the old version once the new one is saved, so that an error does not lose the rule
+              if (currentRule?._id != null) {
+                await FeedActions.removeFeedMonitor(currentRule._id);
+              }
               formRef.current?.resetForm();
               setErrors({});
               setCurrentRule(null);
