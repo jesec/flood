@@ -53,6 +53,9 @@ export interface FloodSettings {
 
   // Show/hide the tracker warning status level
   UITrackerWarningEnabled: boolean;
+
+  // Add the previous sessions of the torrent client to the transfer totals
+  keepTransferTotals: boolean;
 }
 
 export type FloodSetting = keyof FloodSettings;

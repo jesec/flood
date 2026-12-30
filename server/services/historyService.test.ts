@@ -8,7 +8,9 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import config from '../../config';
 import migrateHistoryEra from '../bin/migrations/02-HistoryEra';
 import Users from '../models/Users';
+import type {ServiceInstances} from '.';
 import HistoryService, {accumulateTotals} from './historyService';
+import SettingService from './settingService';
 
 const rtorrent = {client: 'rTorrent', type: 'socket', version: 1, socket: '/tmp/a.sock'} as const;
 const user = {_id: 'historyServiceTest', client: rtorrent} as UserInDatabase;
@@ -94,6 +96,31 @@ describe('HistoryService transfer totals', () => {
       password: '',
     });
     expect(await poll(service, 3, 4)).toEqual([3, 4]);
+    await service.destroy(true);
+  });
+
+  it('only show the current session when the user turns them off, without losing the others', async () => {
+    const service = await start();
+    const settingService = new SettingService(user);
+    service.services = {settingService} as ServiceInstances;
+
+    // kept by default
+    await poll(service, 100, 50);
+    expect(await poll(service, 10, 5)).toEqual([110, 55]);
+
+    await settingService.set({keepTransferTotals: false});
+    expect(await poll(service, 20, 10)).toEqual([20, 10]);
+    // torrent client restarted while the setting is off
+    expect(await poll(service, 1, 2)).toEqual([1, 2]);
+
+    await settingService.set({keepTransferTotals: true});
+    expect(await poll(service, 3, 4)).toEqual([123, 64]);
+
+    // an unreadable setting does not stop the updates
+    vi.spyOn(settingService, 'get').mockRejectedValue(new Error('unreadable'));
+    expect(await poll(service, 4, 5)).toEqual([124, 65]);
+
+    await settingService.destroy(true);
     await service.destroy(true);
   });
 
