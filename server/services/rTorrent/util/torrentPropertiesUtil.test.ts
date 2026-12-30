@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import {getTorrentStatusFromProperties} from './torrentPropertiesUtil';
+import {getAddTorrentPropertiesCalls, getTorrentStatusFromProperties} from './torrentPropertiesUtil';
 
 const baseProperties = {
   isHashing: false,
@@ -11,6 +11,37 @@ const baseProperties = {
   state: 1,
   message: '',
 };
+
+describe('getAddTorrentPropertiesCalls', () => {
+  const options = {isBasePath: false, isSequential: false, isInitialSeeding: false, tags: ['linux']};
+
+  it.each([
+    {isBasePath: false, method: 'd.directory.set'},
+    {isBasePath: true, method: 'd.directory_base.set'},
+  ])('quotes the entire destination as one $method argument', ({isBasePath, method}) => {
+    const calls = getAddTorrentPropertiesCalls({
+      ...options,
+      isBasePath,
+      destination: String.raw`/data/a";b,\"c`,
+    });
+
+    expect(calls[2]).toBe(String.raw`${method}="/data/a\";b,\\\"c"`);
+  });
+
+  it('preserves literal directory names and the other load commands', () => {
+    const destination = '/data/日本語 100%/$archive';
+    expect(getAddTorrentPropertiesCalls({...options, destination})).toEqual([
+      'd.tied_to_file.set=""',
+      expect.stringMatching(/^d\.custom\.set=addtime,\d+$/),
+      `d.directory.set="${destination}"`,
+      'd.custom1.set="linux"',
+    ]);
+  });
+
+  it('rejects relative destinations that could start with a command substitution', () => {
+    expect(() => getAddTorrentPropertiesCalls({...options, destination: '$archive'})).toThrow('absolute path');
+  });
+});
 
 describe('getTorrentStatusFromProperties', () => {
   it('maps Tracker: messages to warning instead of error', () => {

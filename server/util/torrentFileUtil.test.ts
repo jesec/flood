@@ -2,8 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import bencode from 'bencode';
-import {afterAll, beforeAll, describe, expect, it} from 'vitest';
+import {afterAll, beforeAll, describe, expect, it, vi} from 'vitest';
 
+import config from '../../config';
 import {LibTorrentFilePriority} from '../../shared/types/TorrentFile';
 import {getTempPath} from '../models/TemporaryStorage';
 import {getComment, getContentSize, setCompleted, setTrackers} from './torrentFileUtil';
@@ -50,6 +51,88 @@ describe('getContentSize', () => {
 });
 
 describe('setCompleted', () => {
+  it('Accepts an individually allowed source file without allowing its parent or siblings', async () => {
+    const directory = path.join(testDirectory, 'individual');
+    const source = path.join(directory, 'movie.mp4');
+    fs.mkdirSync(directory);
+    fs.writeFileSync(source, 'data');
+    fs.writeFileSync(path.join(directory, 'movie.mp4.bak'), 'data');
+    fs.symlinkSync(source, path.join(directory, 'alias.mp4'));
+    const single = (name: string) => encode({info: {name, length: 4, 'piece length': 4}});
+
+    const previous = config.allowedPaths;
+    try {
+      config.allowedPaths = [source];
+      vi.resetModules();
+      const checks = await import('./torrentFileUtil');
+      const result = await checks.setCompleted(single('movie.mp4'), directory);
+      expect(result).not.toBeNull();
+      expect(decode(result as Buffer).libtorrent_resume.files[0].completed).toBe(1);
+      expect(await checks.hasCompleteFiles(single('movie.mp4'), directory)).toBe(true);
+      for (const name of ['movie.mp4.bak', 'alias.mp4', 'missing.mp4']) {
+        expect(await checks.setCompleted(single(name), directory)).toBeNull();
+      }
+      const multi = encode({info: {name: 'folder', 'piece length': 4, files: [{path: ['movie.mp4'], length: 4}]}});
+      expect(await checks.setCompleted(multi, directory)).toBeNull();
+    } finally {
+      config.allowedPaths = previous;
+      vi.resetModules();
+    }
+  });
+
+  it.each(['', '.', '..', '../file', '/file', 'sub/file', 'sub\\file', 'C:foo', 'bad\0name'])(
+    'Rejects %j as a torrent name or path component',
+    async (part) => {
+      const single = {name: part, length: 4, 'piece length': 4};
+      const multi = {name: part, files: [{length: 4, path: ['file']}], 'piece length': 4};
+      const nested = {...multi, name: 'safe', files: [{length: 4, path: [part, 'file']}]};
+      for (const info of [single, multi, nested]) {
+        await expect(setCompleted(encode({info}), testDirectory)).resolves.toBeNull();
+      }
+    },
+  );
+
+  it('Rejects symlinked parents outside the destination without --allowedpath', async () => {
+    const destination = path.join(testDirectory, 'root');
+    const sibling = path.join(testDirectory, 'root-private');
+    fs.mkdirSync(destination);
+    fs.mkdirSync(sibling);
+    fs.writeFileSync(path.join(sibling, 'file'), 'test');
+    fs.symlinkSync(sibling, path.join(destination, 'link'), 'dir');
+
+    const previous = config.allowedPaths;
+    try {
+      config.allowedPaths = undefined;
+      for (const isBasePath of [true, false]) {
+        const parts = isBasePath ? ['link', 'file'] : ['file'];
+        const info = {name: 'link', files: [{length: 4, path: parts}], 'piece length': 4};
+        await expect(setCompleted(encode({info}), destination, isBasePath)).resolves.toBeNull();
+      }
+    } finally {
+      config.allowedPaths = previous;
+    }
+  });
+
+  it('Does not follow a leaf symlink or mark a missing parent as complete', async () => {
+    const destination = path.join(testDirectory, 'leaf');
+    fs.mkdirSync(destination);
+    fs.writeFileSync(path.join(destination, 'target'), 'test');
+    fs.symlinkSync(path.join(destination, 'target'), path.join(destination, 'link'));
+    const info = {
+      name: 'leaf',
+      'piece length': 4,
+      files: [
+        {length: 4, path: ['link']},
+        {length: 4, path: ['missing', 'file']},
+      ],
+    };
+    const result = await setCompleted(encode({info}), destination);
+    expect(decode(result as Buffer).libtorrent_resume.files).toEqual([
+      {completed: 0, mtime: 0, priority: LibTorrentFilePriority.OFF},
+      {completed: 0, mtime: 0, priority: LibTorrentFilePriority.NORMAL},
+    ]);
+  });
+
   it('Marks a completed single-file torrent', async () => {
     const destination = path.join(testDirectory, 'single');
     fs.mkdirSync(destination, {recursive: true});

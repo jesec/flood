@@ -24,31 +24,45 @@ export const fileNotFoundError = () => {
   return error;
 };
 
+// A dangling symlink exists, so stop there and let realpath fail closed.
+const resolveExistingAncestor = (input: string) => {
+  let candidate = input;
+  try {
+    while (!fs.lstatSync(candidate, {throwIfNoEntry: false})) {
+      const parent = path.dirname(candidate);
+      if (parent === candidate) return;
+      candidate = parent;
+    }
+
+    // Match the filesystem casing returned by fs.promises.realpath.
+    return {candidate, realPath: fs.realpathSync.native(candidate)};
+  } catch {
+    return;
+  }
+};
+
+// Pin existing ancestors once, even when a configured root will be created later.
+const allowedRoots = (config.allowedPaths ?? []).filter(Boolean).flatMap((root) => {
+  const absolute = path.resolve(root);
+  const ancestor = resolveExistingAncestor(absolute);
+  return ancestor ? [path.join(ancestor.realPath, path.relative(ancestor.candidate, absolute))] : [];
+});
+
+// Both arguments must be canonical absolute paths. The root itself is not a descendant.
+export const isPathInside = (root: string, candidate: string) =>
+  candidate !== root && candidate.startsWith(path.join(root, path.sep));
+
+// Only use on the absolute, canonical result of realpath.
+export const isAllowedRealPath = (realPath: string) =>
+  config.allowedPaths == null || allowedRoots.some((root) => realPath === root || isPathInside(root, realPath));
+
 export const isAllowedPath = (resolvedPath: string) => {
   if (config.allowedPaths == null) {
     return true;
   }
 
-  let realPath: string | null = null;
-  let parentPath: string = resolvedPath;
-  while (realPath == null) {
-    try {
-      realPath = fs.realpathSync(parentPath);
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === 'ENOENT') {
-        parentPath = path.resolve(parentPath, '..');
-      } else {
-        return false;
-      }
-    }
-  }
-
-  return config.allowedPaths.some((allowedPath) => {
-    if (realPath?.startsWith(allowedPath)) {
-      return true;
-    }
-    return false;
-  });
+  const ancestor = resolveExistingAncestor(resolvedPath);
+  return ancestor != null && isAllowedRealPath(ancestor.realPath);
 };
 
 export async function isAllowedPathAsync(resolvedPath: string) {
@@ -56,26 +70,23 @@ export async function isAllowedPathAsync(resolvedPath: string) {
     return true;
   }
 
-  let realPath: string | null = null;
-  let parentPath: string = resolvedPath;
-  while (realPath == null) {
+  let candidate = resolvedPath;
+  while (true) {
     try {
-      realPath = await fsp.realpath(parentPath);
+      await fsp.lstat(candidate);
+      break;
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === 'ENOENT') {
-        parentPath = path.resolve(parentPath, '..');
-      } else {
-        return false;
-      }
+      const parent = path.dirname(candidate);
+      if (e.code !== 'ENOENT' || parent === candidate) return false;
+      candidate = parent;
     }
   }
 
-  return config.allowedPaths.some((allowedPath) => {
-    if (realPath?.startsWith(allowedPath)) {
-      return true;
-    }
+  try {
+    return isAllowedRealPath(await fsp.realpath(candidate));
+  } catch {
     return false;
-  });
+  }
 }
 
 export async function existAsync(path: string): Promise<boolean> {

@@ -14,8 +14,7 @@ import type {FastifyInstance, FastifyReply} from 'fastify';
 import {ZodTypeProvider} from 'fastify-type-provider-zod';
 import {z} from 'zod';
 
-import {authenticateHook} from '../../middleware/authenticate';
-import {getRequiredAuthContext} from '../../middleware/authenticate';
+import {authenticateHook, getRequiredAuthContext} from '../../middleware/authenticate';
 import clientActivityStream from '../../middleware/clientActivityStream';
 import {isAllowedPath, notAllowedPathError, sanitizePath} from '../../util/fileUtil';
 import authRoutes from './auth';
@@ -80,12 +79,14 @@ const apiRoutes = async (fastify: FastifyInstance) => {
                 files: z.array(z.string()),
               })
               .strict(),
+            401: errorResponseSchema,
             403: errorResponseSchema,
             404: errorResponseSchema,
           },
         },
       },
       async (req, reply) => {
+        getRequiredAuthContext(req);
         const {path: inputPath} = req.query;
 
         const resolvedPath = sanitizePath(inputPath);

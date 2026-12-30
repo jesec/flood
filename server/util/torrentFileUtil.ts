@@ -5,6 +5,8 @@ import bencode from 'bencode';
 
 import type {LibTorrentResume, RTorrentFile, TorrentFile} from '../../shared/types/TorrentFile';
 import {LibTorrentFilePriority} from '../../shared/types/TorrentFile';
+import {isAllowedPathAsync, isPathInside} from './fileUtil';
+import {isTorrentPathComponent} from './torrentContent';
 
 /**
  * Recursively converts Uint8Array values to Buffer.
@@ -102,6 +104,8 @@ export const setTrackers = async (torrent: string, trackers: Array<string>): Pro
   return true;
 };
 
+const isValidComponent = (value: Buffer) => Buffer.isBuffer(value) && isTorrentPathComponent(value.toString());
+
 export const setCompleted = async (torrent: Buffer, destination: string, isBasePath = true): Promise<Buffer | null> => {
   const torrentData: TorrentFile | null = convertToBuffer(bencode.decode(torrent)) as TorrentFile;
 
@@ -110,39 +114,63 @@ export const setCompleted = async (torrent: Buffer, destination: string, isBaseP
   }
 
   const {info} = torrentData;
-  if (info == null) {
+  if (info == null || !isValidComponent(info.name) || !path.isAbsolute(destination)) {
+    return null;
+  }
+
+  const contentPathsWithLengths: Array<[string[], number]> = [];
+  const name = info.name.toString();
+  if (info.length != null && info.files == null) {
+    contentPathsWithLengths.push([[name], info.length]);
+  } else if (info.length == null && Array.isArray(info.files)) {
+    for (const content of info.files) {
+      if (!Array.isArray(content.path) || content.path.length === 0 || !content.path.every(isValidComponent)) {
+        return null;
+      }
+      const components = content.path.map((part) => part.toString());
+      if (!isBasePath) components.unshift(name);
+      contentPathsWithLengths.push([components, content.length]);
+    }
+  } else {
     return null;
   }
 
   const contentSize = await getContentSize(info);
   const pieceSize = Number(info['piece length']);
-  if (contentSize === 0 || pieceSize == null || pieceSize === 0) {
+  if (contentSize === 0 || !pieceSize) {
     return null;
   }
 
-  const contentPathsWithLengths: Array<[string, number]> = [];
-
-  if (info.length != null) {
-    // Single file torrent
-    contentPathsWithLengths.push([path.resolve(path.join(destination, info.name.toString())), info.length]);
-  } else if (info.files != null) {
-    // Multi file torrent
-    const basePath = isBasePath ? destination : path.join(destination, info.name.toString());
-    info.files.forEach((content) => {
-      contentPathsWithLengths.push([
-        path.resolve(path.join(basePath, content.path.map((pathBuffer) => pathBuffer.toString()).join('/'))),
-        content.length,
-      ]);
-    });
-  } else {
-    return null;
+  let root: string | undefined;
+  try {
+    root = await fs.promises.realpath(destination);
+  } catch (error) {
+    if (error.code !== 'ENOENT') return null;
+  }
+  if (!(await isAllowedPathAsync(root ?? destination))) {
+    // Creating a torrent from an individually allowed file passes its parent
+    // as the destination. Only the named regular file may be used in that case.
+    if (root == null || info.length == null) return null;
+    const source = path.join(root, name);
+    const stat = await fs.promises.lstat(source).catch(() => undefined);
+    if (!stat?.isFile() || !(await isAllowedPathAsync(source))) return null;
   }
 
-  const completedFileResumeTree: LibTorrentResume['files'] = await Promise.all(
-    contentPathsWithLengths.map(async (contentPathWithLength) => {
-      const [contentPath, contentLength] = contentPathWithLength;
+  const completedFileResumeTree = await Promise.all(
+    contentPathsWithLengths.map(async ([components, contentLength]) => {
+      const missing = {completed: 0, mtime: 0, priority: LibTorrentFilePriority.NORMAL};
+      if (root == null) return missing;
 
       try {
+        // Resolve each parent before looking up the next component, but never
+        // follow a link at the leaf to obtain its target's size or timestamp.
+        let parent = root;
+        for (const part of components.slice(0, -1)) {
+          parent = await fs.promises.realpath(path.join(parent, part));
+          if (!isPathInside(root, parent)) return null;
+        }
+        const contentPath = path.join(parent, components[components.length - 1]);
+        if (!isPathInside(root, contentPath)) return null;
         const fileStat = await fs.promises.lstat(contentPath);
 
         if (!fileStat.isFile() || fileStat.size !== contentLength) {
@@ -158,15 +186,13 @@ export const setCompleted = async (torrent: Buffer, destination: string, isBaseP
           mtime: Math.trunc(fileStat.mtimeMs / 1000),
           priority: LibTorrentFilePriority.OFF,
         };
-      } catch {
-        return {
-          completed: 0,
-          mtime: 0,
-          priority: LibTorrentFilePriority.NORMAL,
-        };
+      } catch (error) {
+        return error.code === 'ENOENT' ? missing : null;
       }
     }),
   );
+
+  if (!completedFileResumeTree.every((file) => file != null)) return null;
 
   const completedResume: LibTorrentResume = {
     bitfield: Math.ceil(contentSize / pieceSize),

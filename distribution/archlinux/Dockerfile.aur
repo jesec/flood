@@ -2,7 +2,6 @@ FROM docker.io/archlinux@sha256:41533ff3bb032b592d715e3b9cb77853bb2135778af096eb
 
 ARG AUR_FOLDER
 ARG AUR_REPO
-ARG AUR_KEY
 ARG AUR_USER
 ARG COMMIT_USERNAME
 ARG COMMIT_EMAIL
@@ -10,7 +9,7 @@ ARG COMMIT_MESSAGE
 
 RUN pacman -Sy --noconfirm base-devel curl openssh git pacman-contrib
 
-RUN useradd -m ${AUR_USER}
+RUN useradd -m -u 1000 ${AUR_USER}
 
 USER ${AUR_USER}
 
@@ -21,12 +20,10 @@ RUN curl -fL \
     https://gitlab.archlinux.org/archlinux/infrastructure/-/raw/main/docs/ssh-known_hosts.txt \
     -o .ssh/known_hosts \
     && ssh-keygen -F aur.archlinux.org -f .ssh/known_hosts
-RUN echo ${AUR_KEY} | base64 -d > .ssh/id_rsa
-RUN chmod 0400 .ssh/id_rsa
 
 RUN git config --global user.name ${COMMIT_USERNAME}
 RUN git config --global user.email ${COMMIT_EMAIL}
-RUN git clone ${AUR_REPO} aur
+RUN --mount=type=ssh,uid=1000,required=true git clone ${AUR_REPO} aur
 
 WORKDIR /home/${AUR_USER}/aur
 
@@ -39,4 +36,4 @@ RUN makepkg --printsrcinfo > .SRCINFO
 
 RUN git add .
 RUN git diff --staged --quiet || git commit -m "${COMMIT_MESSAGE}"
-RUN git push
+RUN --mount=type=ssh,uid=1000,required=true git push

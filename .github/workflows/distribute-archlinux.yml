@@ -27,12 +27,24 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
+      - name: Load AUR deploy key
+        id: aur_agent
+        env:
+          AUR_KEY: ${{ secrets.AUR_KEY }}
+        run: |
+          agent=$(env -u AUR_KEY ssh-agent -s)
+          eval "$agent"
+          printf '%s' "$AUR_KEY" | base64 --decode | ssh-add -t 30m -
+          echo "socket=$SSH_AUTH_SOCK" >> "$GITHUB_OUTPUT"
+
       - name: Publish to AUR
         uses: docker/build-push-action@v7
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
         with:
+          ssh: default=${{ steps.aur_agent.outputs.socket }}
           build-args: |
             AUR_FOLDER=./flood
-            AUR_KEY=${{ secrets.AUR_KEY }}
             AUR_REPO=ssh://aur@aur.archlinux.org/nodejs-flood.git
             AUR_USER=jesec
             "COMMIT_USERNAME=""github-actions[bot]"""
