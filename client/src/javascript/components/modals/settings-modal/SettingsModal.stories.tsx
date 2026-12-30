@@ -6,6 +6,7 @@ import type {ClientCapabilities} from '@shared/schema/ClientCapabilities';
 import FloodActions from '@client/actions/FloodActions';
 import MockStateStore from '@client/storybook-mocks/MockStateStore';
 import {MOCK_CLIENT_CAPABILITIES} from '@client/storybook-mocks/_fixtures';
+import SettingStore from '@client/stores/SettingStore';
 import UIStore from '@client/stores/UIStore';
 
 import SettingsModal from './SettingsModal';
@@ -83,5 +84,26 @@ export const RestrictedClient: Story = {
     await userEvent.click(canvas.getByRole('button', {name: 'Resources'}));
     await waitFor(() => expect(canvas.queryByText('Memory')).not.toBeInTheDocument());
     expect(canvas.getByText('Disk')).toBeInTheDocument();
+  },
+};
+
+export const TransferTotals: Story = {
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const resetLabel = 'Reset downloaded and uploaded totals';
+
+    await userEvent.click(await canvas.findByRole('button', {name: 'User Interface'}));
+    const label = await canvas.findByText('Keep totals when the torrent client restarts');
+    const toggle = within(label.closest('li') as HTMLElement).getByRole('checkbox', {hidden: true});
+    expect(toggle).toBeChecked();
+    expect(canvas.getByRole('button', {name: resetLabel})).toBeInTheDocument();
+
+    // Without kept totals there is nothing to reset
+    await userEvent.click(toggle);
+    await waitFor(() => expect(toggle).not.toBeChecked());
+    expect(canvas.queryByRole('button', {name: resetLabel})).not.toBeInTheDocument();
+
+    await userEvent.click(canvas.getByRole('button', {name: 'Save Settings'}));
+    await waitFor(() => expect(SettingStore.floodSettings.keepTransferTotals).toBe(false));
   },
 };

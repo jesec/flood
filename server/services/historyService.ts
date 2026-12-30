@@ -112,6 +112,14 @@ class HistoryService extends BaseService<HistoryServiceEvents> {
     );
   };
 
+  private isKeepingTotals = async (): Promise<boolean> => {
+    const settings = await this.services?.settingService.get('keepTransferTotals').catch((error: unknown) => {
+      logger.warn({err: error}, 'Failed to read the transfer totals setting');
+      return undefined;
+    });
+    return settings?.keepTransferTotals ?? true;
+  };
+
   async resetTransferTotals(): Promise<void> {
     const previous = this.totals;
     const {downLast, upLast} = previous;
@@ -154,11 +162,15 @@ class HistoryService extends BaseService<HistoryServiceEvents> {
       });
     }
 
-    const nextTransferSummary: TransferSummary = {
-      ...clientTransferSummary,
-      downTotal: totals.downBase + clientTransferSummary.downTotal,
-      upTotal: totals.upBase + clientTransferSummary.upTotal,
-    };
+    // Previous sessions are recorded even when they are not shown, so that turning
+    // the setting on again gives complete totals.
+    const nextTransferSummary: TransferSummary = (await this.isKeepingTotals())
+      ? {
+          ...clientTransferSummary,
+          downTotal: totals.downBase + clientTransferSummary.downTotal,
+          upTotal: totals.upBase + clientTransferSummary.upTotal,
+        }
+      : clientTransferSummary;
 
     this.emit('TRANSFER_SUMMARY_FULL_UPDATE', {
       summary: nextTransferSummary,
